@@ -239,9 +239,9 @@ Para cambios directos sobre algo ya construido —renombrar, mover una pieza, co
 Tiene **cinco pasos por cambio**:
 
 1. **Preguntas cortas**: solo si el pedido es ambiguo, 1-2 preguntas para entender el porqué o el resultado buscado.
-2. **Enriquecimiento de contexto**: el orquestador lee el código, las convenciones, git y la memoria, y abre el registro del cambio.
-3. **Worker**: un **subagente `worker-fast`** hace el cambio; el orquestador revisa el diff y commitea.
-4. **Auditoría exprés**: el orquestador levanta el proyecto y un **`auditor-fast`** prueba el cambio por UI o API, una sola pasada. Siempre se intenta; reporta y no bloquea.
+2. **Enriquecimiento de contexto**: el agente lee el código, las convenciones, git y la memoria, y abre el registro del cambio.
+3. **Implementación**: el **mismo agente** hace el cambio —sin subagentes de trabajo—, relee su diff y commitea.
+4. **Auditoría exprés visual**: el agente levanta el proyecto y un **`auditor-fast`** —el único subagente— prueba el cambio en el navegador, o por API si no hay UI, en una sola pasada. Siempre se intenta; reporta y no bloquea.
 5. **Entrega**: el humano recibe "probalo así" o "está listo", con la auditoría a la vista. Nada más.
 
 | | HD (flujo completo) | Vía rápida |
@@ -256,8 +256,8 @@ Tiene **cinco pasos por cambio**:
 | Invocación | Al inicio del trabajo | Pedido directo del humano, en cualquier conversación |
 | Para qué | Trabajo que tiene que ser confiable | Cambio que el humano asume y prueba, con un mínimo de auditoría |
 
-- **El orquestador no edita código**: delega, revisa que el diff sea el pedido y commitea.
-- **El worker lleva el modelo calidad/precio** del catálogo. **Los precios se buscan en internet**, nunca consultándole al provider; los premium (más de 5 USD/M publicado) solo con permiso del humano.
+- **El mismo agente escribe el código**: no se lanzan subagentes para el trabajo; el único subagente es el `auditor-fast`. Revisa su propio diff y commitea.
+- **El auditor lleva el modelo calidad/precio** del catálogo. **Los precios se buscan en internet**, nunca consultándole al provider; los premium (más de 5 USD/M publicado) solo con permiso del humano.
 - **Cada cambio tiene su commit**; no hay squash ni se reescribe historia.
 - **No hay revisión de código ni gate**: hay una **auditoría exprés** que se intenta siempre —un auditor, un recorrido sobre el cambio— y que reporta sin bloquear. No hay revisor, ni fixer, ni corrección automática, ni segunda pasada. La confianza final la pone el humano al probar.
 - **Nada bloquea**: si el cambio es grande, riesgoso o mezcla objetivos, no se deriva ni se frena — se **registra el riesgo** y se sigue. La decisión de usar la vía rápida es del humano, y la responsabilidad también.
@@ -279,7 +279,7 @@ Entender una parte de la app también tiene su skill, y no es una fase: **`hd-lo
 
 El costo crece con **el contexto del orquestador**, no con el de sus subagentes: los subagentes nacen limpios y mueren al terminar; el orquestador acumula lo que lee. Cuatro reglas lo mantienen acotado:
 
-- **Subagentes para el trabajo pesado**: investigación, prototipo, implementación, revisión, auditoría y corrección las hacen agentes que nacen y mueren.
+- **Subagentes para el trabajo pesado**: investigación, prototipo, implementación, revisión, auditoría y corrección las hacen agentes que nacen y mueren. La vía rápida es la excepción: ahí implementa el mismo agente y solo el auditor es subagente.
 - **Sin scripts en los subagentes**: el team no compila ni lintea; el orquestador corre el gate una vez sobre la rama. Menos ruido en el contexto y una sola fuente de evidencia.
 - **Un worktree por ola**: el team entero comparte el árbol y ve el trabajo de sus compañeros; las dependencias se enlazan por symlink en vez de reinstalarse.
 - **Rutas, no contenido**: los planes, los diffs y los logs se leen por ruta.
