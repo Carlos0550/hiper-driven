@@ -1,6 +1,6 @@
 ---
 name: hd-implement
-description: "Fase 3 del framework Hiper-driven (HD), autónoma. Se invoca en una conversación nueva, con la ruta del paquete que dejó hd-spec, para que el orquestador arranque con el contexto limpio. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, suite completa en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
+description: "Fase 3 del framework Hiper-driven (HD), autónoma. Se invoca en una conversación nueva, con la ruta del paquete que dejó hd-spec, para que el orquestador arranque con el contexto limpio. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano (dev, testing o la que sea) y commitea ahí el paquete: nunca trabaja sobre la rama del humano. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, suite completa en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
 ---
 
 # HD — Fase 3: Implementación
@@ -16,7 +16,7 @@ El humano invoca la skill con la ruta. Si no te la da, pedila. Validá que exist
 - `review-progress.md` con el bloque `Paquete (fase 2)` en **APROBADO**;
 - el prototipo, si el spec dice que hay UI;
 - `.hd/memory.md` (si no existe, creala vacía y anotá que faltó);
-- la rama del spec, con el commit del paquete.
+- la **rama base** del spec (donde está parado el humano), con el paquete sin commitear en el árbol; o, si se retoma, la rama `hd/<trabajo>` con el paquete ya commiteado.
 
 Si falta algo o el QA está denegado, **frená**: el paquete se completa con `hd-spec`. No improvises el contrato.
 
@@ -64,7 +64,7 @@ Antes de despachar, consultá el catálogo del harness con `list_subagent_models
 8. **La unidad es la ola.** Un worktree, dos commits (código y tests) y un gate por ola. Los commits se conservan.
 9. **Los tests siguen las reglas de `hd-suite-test`**: un test por comportamiento (los casos de una misma regla, parametrizados), **3 segundos de objetivo y 5 de tope**, sin red real ni `sleep` ni reloj real, asserts que muerden y sin certificar bugs.
 10. **El alcance es del humano.** Vos decidís lo técnico (planes, orden, teams, interfaces internas, worktrees); no cambiás el producto. Si hace falta, enmienda con el humano.
-11. **Nunca `--force`, nunca push a `main` ni a una rama ajena.**
+11. **Todo el trabajo va en `hd/<trabajo>`, y solo se pushea esa rama y `hd-backup/<trabajo>`.** Nunca un commit ni un push a la rama base del humano, a la default, y jamás a `main` o `master`. Nunca `--force`.
 12. **El humano no está presente.** Lo que falte se resuelve con la memoria, con el código o con un ruling anotado en el ledger. Solo un cambio de alcance vuelve al humano, y eso es un freno real. La única excepción es la pregunta única por un modelo premium.
 13. **Cada agente se despacha con el modelo que corresponde a su tarea**; los premium solo con permiso explícito.
 14. **La fase 3 no revisa.** El control de esta fase es el gate (mecánico) y la inspección de zonas (contrato).
@@ -98,10 +98,17 @@ Confirmá el modo del spec. **El modo sigue al alcance real**, en las dos direcc
 
 Cada cambio de modo es un `Ruling` con su motivo, en el ledger y en `waves.md`. "Ya casi está" no es un motivo para bajar.
 
-## Paso 2 — Rama, base, suite y baseline
+## Paso 2 — Rama de trabajo, base, suite y baseline
 
-- **Rama**: verificá que estés en la rama del spec. Si no, y el árbol está limpio, cambiate; si no existe, frená. Nunca trabajes sobre la default.
-- **Base**: el commit del paquete. `git status` limpio y `HEAD` en el commit base (o en el último commit del trabajo si retomás).
+- **Rama de trabajo (siempre nueva)**: el trabajo nunca se hace sobre la rama del humano. Desde donde está parado (`dev`, `testing`, la default o la que sea), creá `hd/<trabajo>`:
+  1. Verificá que estás en la rama base que anotó el spec. Si no, frená: el paquete se escribió sobre otra base.
+  2. `git status --short`: lo único sin commitear tiene que ser el paquete (`.hd/<trabajo>/` y `.hd/memory.md`). Si hay otros cambios del humano, **frená**: la rama de trabajo no se los lleva.
+  3. `git switch -c hd/<trabajo>`. Los archivos del paquete viajan con el árbol.
+  4. **Primer commit**: `hd(<trabajo>): contrato — spec, technical spec y prototipo`, con el paquete y la memoria. Sin `logs/` y sin forzar lo ignorado con `-f`.
+  5. Si hay remote, subilo al respaldo: `git push <remote> HEAD:refs/heads/hd-backup/<trabajo>`. Nunca `--force`. Si falla, anotá y seguí.
+  6. Anotá en el ledger `Rama de trabajo: hd/<trabajo> (desde <rama base> @ <sha>)` y `Paquete: commit <sha>`.
+  - **Si se retoma** y `hd/<trabajo>` ya existe con el paquete commiteado, cambiate a ella y seguí desde el último commit del trabajo.
+- **Base de las olas**: el commit del paquete (o el último commit del trabajo si retomás), con `git status` limpio.
 - **Suite de tests**: mirá el `Test:` y el `Cobertura:` del spec y la memoria.
   - **Si el repo no tiene suite**, o la tiene por debajo de 90% de líneas y ramas, **cargá `hd-suite-test`** y ejecutala completa en la rama del trabajo, **sin preguntar**: el runner lo eligió el humano en discovery y está en la memoria. Si no está, usá el recomendado por `hd-suite-test` y anotá el ruling. Los commits `hd(suite): ...` quedan en la rama, antes de la ola 1. Si la suite no llega al 90% y `hd-suite-test` frena, es **freno real**: sin suite no hay contra qué medir las olas.
 - **Baseline**: con el árbol limpio, corré **build, lint, estándares y la suite completa con cobertura y duraciones**, una vez y en la rama. Registrá los fallos conocidos (nombre y firma), la cobertura y el test más lento.
@@ -113,7 +120,7 @@ Cada cambio de modo es un `Ruling` con su motivo, en el ledger y en `waves.md`. 
 
 ### Si el trabajo toca varios repos
 
-- Cada repo tiene su rama, su base, su remote, su suite y su baseline; anotá todo por repo.
+- Cada repo tiene su rama base, su rama de trabajo `hd/<trabajo>` (creada desde la rama donde está parado ese repo), su remote, su suite y su baseline; anotá todo por repo.
 - Un plan no debería tocar dos repos; si lo hace, partilo o justificalo como un cambio de contrato coordinado.
 - El gate se corre en cada repo tocado: una ola está verde solo si todos sus repos lo están.
 - Los worktrees y los commits van por repo.
@@ -345,13 +352,14 @@ NINGUNA AFIRMACIÓN DE ÉXITO SIN EVIDENCIA FRESCA EN ESTE TURNO.
 
 Con todas las olas cerradas y su evidencia en el ledger, **cargá la skill `hd-review` VOS MISMO** y arrancá la fase 4 en el mismo flujo. No hay pausa humana.
 
-Los cambios quedan en la rama **como dos commits por ola** (código y tests), con los worktrees borrados y los commits respaldados en `hd-backup/<trabajo>`.
+Los cambios quedan en `hd/<trabajo>` **como dos commits por ola** (código y tests), con los worktrees borrados y los commits respaldados en `hd-backup/<trabajo>`.
 
 ## Racionalizaciones comunes (y su realidad)
 
 | Excusa | Realidad |
 |---|---|
 | "Ya tengo el contexto de discovery, no hace falta una conversación nueva" | La conversación nueva es a propósito: el orquestador arranca limpio y la única fuente es el paquete. |
+| "Ya estoy en dev, trabajo acá y me ahorro la rama" | El trabajo siempre va en `hd/<trabajo>`, creada desde donde está el humano. Su rama queda intacta hasta que él decida integrar. |
 | "El paquete está aprobado, ejecuto y listo" | El paquete se escribió antes. La re-derivación es tu primer trabajo. |
 | "Los planes ya los podría haber hecho hd-spec" | Los planes se escriben con el código verificado delante, recién en esta fase. |
 | "El repo no tiene tests, sigo sin ellos" | Sin suite no hay contra qué medir. Primero `hd-suite-test`, con el runner que se eligió en discovery. |

@@ -33,7 +33,7 @@
 - **Paquete**: .hd/<trabajo>/
 - **Memoria**: .hd/memory.md
 - **Modo**: directo | cambio chico | mega cambio (cambios: <de → a, motivo>)
-- **Rama**: <rama> (base: <sha>)
+- **Rama de trabajo**: hd/<trabajo> (desde <rama base> @ <sha>)
 - **Fecha**: <fecha>
 - **Estado**: en curso | cerrado
 

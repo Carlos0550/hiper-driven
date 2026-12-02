@@ -1,6 +1,6 @@
 ---
 name: hd-fast-implement
-description: "Vía rápida de Hiper-driven (HD), fuera de la cadena de fases. Usar cuando el humano pide un cambio directo sobre algo ya construido y quiere velocidad, no trazabilidad: renombrar, mover una pieza, ajustar un comportamiento, arreglar un bug, tocar una migración, sumar una dependencia o una feature que él decide asumir. Como hd-implement, va siempre de la mano de los tests: si el repo no tiene suite, primero se monta con hd-suite-test; después, el mismo agente hace el cambio, escribe los tests que lo cubren (cada test de 5 segundos como máximo) y corre la suite completa. Seis pasos por cambio: preguntas cortas solo si el pedido es ambiguo, contexto, implementación, tests, una auditoría visual exprés solo si el cambio toca frontend o agrega vistas, y entrega. Cada cambio deja un registro en .hd/fast/ con qué se pidió, cuándo, por qué, qué riesgos tiene y qué vieron los tests y la auditoría. Nada bloquea: si el cambio es grande, riesgoso o son varios objetivos, se anota el riesgo y se sigue, porque la decisión es del humano."
+description: "Vía rápida de Hiper-driven (HD), fuera de la cadena de fases. Siempre trabaja en una rama nueva, creada desde la rama donde está parado el humano, y la pushea al entregar; nunca commitea ni pushea a la rama del humano, a la default ni a main/master. Usar cuando el humano pide un cambio directo sobre algo ya construido y quiere velocidad, no trazabilidad: renombrar, mover una pieza, ajustar un comportamiento, arreglar un bug, tocar una migración, sumar una dependencia o una feature que él decide asumir. Como hd-implement, va siempre de la mano de los tests: si el repo no tiene suite, primero se monta con hd-suite-test; después, el mismo agente hace el cambio, escribe los tests que lo cubren (cada test de 5 segundos como máximo) y corre la suite completa. Seis pasos por cambio: preguntas cortas solo si el pedido es ambiguo, contexto, implementación, tests, una auditoría visual exprés solo si el cambio toca frontend o agrega vistas, y entrega. Cada cambio deja un registro en .hd/fast/ con qué se pidió, cuándo, por qué, qué riesgos tiene y qué vieron los tests y la auditoría. Nada bloquea: si el cambio es grande, riesgoso o son varios objetivos, se anota el riesgo y se sigue, porque la decisión es del humano."
 ---
 
 # HD — Vía rápida: `/hd-fast-implement`
@@ -24,7 +24,7 @@ Lo que **no** se resigna es la red de tests: un cambio rápido que rompe una reg
 
 **Cada cambio tiene su commit y su registro.** El commit del cambio lleva el código **y sus tests**. No hay squash, amend ni rebase.
 
-**No tiene**: spec, technical spec, planes, rama nueva, worktree ni revisión. Sí tiene **tests**, **registro** y, si hay interfaz, **auditoría visual exprés**.
+**No tiene**: spec, technical spec, planes, worktree ni revisión. Sí tiene **rama de trabajo propia**, **tests**, **registro** y, si hay interfaz, **auditoría visual exprés**.
 
 ## Nada bloquea, salvo la falta de tests
 
@@ -64,14 +64,15 @@ Preguntá **solo si el pedido es demasiado ambiguo**, y solo para entender **por
 
 Es el paso que evita romper algo. Antes de editar:
 
-1. **Código y repos**: `git status --short`, `HEAD` y rama actual (no se crean ramas). El archivo que vas a tocar, sus llamadores, el patrón que ya usa el repo y las convenciones. Si hay archivos modificados que no son del cambio, no los tocás ni los commiteás.
-2. **Memoria**: si existe `.hd/memory.md`, leela para no contradecir decisiones ya tomadas. La vía rápida la **lee**; solo escribe en ella el runner decidido y el estado de la suite, si los monta acá.
-3. **Suite**:
+1. **Código y repos**: `git status --short`, `HEAD` y la rama donde está parado el humano (la **rama base**). El archivo que vas a tocar, sus llamadores, el patrón que ya usa el repo y las convenciones. Si hay archivos modificados que no son del cambio, no los tocás ni los commiteás.
+2. **Rama de trabajo (siempre, antes de cualquier commit)**: el cambio nunca va sobre la rama del humano. El primer cambio de la conversación crea `hd-fast/<slug>` desde la rama base (`git switch -c hd-fast/<slug>`); los cambios siguientes de la misma conversación van en esa misma rama, salvo que el humano pida otra. Los archivos modificados que no son del pedido viajan en el árbol pero no se commitean. Anotá la rama y su base en el registro.
+3. **Memoria**: si existe `.hd/memory.md`, leela para no contradecir decisiones ya tomadas. La vía rápida la **lee**; solo escribe en ella el runner decidido y el estado de la suite, si los monta acá.
+4. **Suite**:
    - **Si existe**: runner, comando y dónde viven los tests del área que vas a tocar. Corré la suite completa una vez para tener el **baseline** (qué estaba rojo antes) y anotalo en el registro.
    - **Si no existe** o está por debajo del 90%: **cargá `hd-suite-test`** con el runner decidido, ejecutala completa y recién después seguí. Si `hd-suite-test` frena sin llegar al 90%, se registra el riesgo y se sigue con la suite que haya: el humano ya eligió la vía rápida.
-4. **Migraciones**: cómo se generan y dónde se aplican. Las escribís vos; se aplican solo donde el humano diga.
-5. **Superficie**: ¿el cambio toca frontend (componentes, vistas, estilos, estados de UI) o agrega una vista? Eso decide si hay auditoría visual en el Paso 5.
-6. **Abrí el registro antes de editar**: `.hd/fast/<YYYY-MM-DD-HHmm>-<slug>.md` y una fila en `.hd/fast/index.md` (fecha | cambio | commit | riesgo | tests | auditoría).
+5. **Migraciones**: cómo se generan y dónde se aplican. Las escribís vos; se aplican solo donde el humano diga.
+6. **Superficie**: ¿el cambio toca frontend (componentes, vistas, estilos, estados de UI) o agrega una vista? Eso decide si hay auditoría visual en el Paso 5.
+7. **Abrí el registro antes de editar**: `.hd/fast/<YYYY-MM-DD-HHmm>-<slug>.md` y una fila en `.hd/fast/index.md` (fecha | cambio | commit | riesgo | tests | auditoría).
 
 ```md
 # <slug>
@@ -82,6 +83,7 @@ Es el paso que evita romper algo. Antes de editar:
 **Alcance**: <archivos, módulos o repos>
 **Riesgo**: bajo | medio | alto — <motivos de la tabla>
 **Decisión**: vía rápida por pedido directo del humano
+**Rama**: hd-fast/<slug> (desde <rama base> @ <sha>) — push: ok | sin remote | falló (<motivo>)
 **Excepción asumida**: <si el cambio es grande o riesgoso, decilo acá>
 **Suite**: existía (<runner>, baseline <verdes>/<total>) | montada con hd-suite-test (<sha>)
 **Tests**: <archivos de test nuevos o modificados> — <qué reglas cubren>
@@ -141,6 +143,8 @@ Cuando corre:
 
 Antes de decir nada: completá el registro (commit, tests, suite después, auditoría, evidencia, riesgos), commitealo con su evidencia (`hd-fast: <slug> — registro`) y actualizá la fila del índice.
 
+Después, **push de la rama de trabajo**: `git push --set-upstream <remote> hd-fast/<slug>`. Es automático y es el único push de esta vía: nunca a la rama base, a la default ni a `main` o `master`, y nunca `--force`. Si no hay remote o el push falla, se anota y se entrega igual. **Te quedás parado en `hd-fast/<slug>`**: el humano ve el cambio en `git log` y decide cuándo integrarlo a su rama.
+
 Tres formas, según el cambio:
 
 - **"Probalo"**: pasos exactos para que el humano lo valide (qué abrir, qué clickear, qué caso raro probar).
@@ -151,6 +155,7 @@ Tres formas, según el cambio:
 
 ```
 **Cambio**: <2-3 líneas de qué se hizo y por qué>
+**Rama**: hd-fast/<slug> (desde <rama base>) — push <ok | sin remote | falló>
 **Commit**: <sha> — <mensaje>
 **Archivos**: <código y tests, por repo>
 **Riesgo**: <bajo/medio/alto + el motivo que importa>
@@ -165,6 +170,7 @@ Tres formas, según el cambio:
 
 - **Un cambio a la vez en el árbol.** Si el humano pide otro mientras uno está en curso, terminás y commiteás el actual (con sus tests) y después arrancás el nuevo.
 - **Un commit de código y tests, y un registro, por cambio.** La evidencia de la auditoría viaja en el commit del registro.
+- **Una rama por conversación**: los cambios de la misma conversación se apilan en la `hd-fast/<slug>` del primero, cada uno con sus commits.
 
 ## Relación con las otras skills
 
@@ -193,3 +199,4 @@ Tres formas, según el cambio:
 | "Commiteo el código ahora y los tests después" | El commit del cambio lleva sus tests. |
 | "La suite tenía rojos antes, uno más no se nota" | Por eso se toma el baseline: un rojo nuevo es tuyo. |
 | "No hace falta registrar, está en el chat" | El chat se pierde. El registro dice qué se pidió, por qué y con qué riesgo. |
+| "Ya estoy en dev, commiteo directo ahí" | El cambio va en `hd-fast/<slug>`, creada desde dev. Dev queda intacta hasta que el humano decida integrarlo. |

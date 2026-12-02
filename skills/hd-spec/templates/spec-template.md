@@ -13,9 +13,10 @@
 - **Humano**: <nombre>
 - **Agente principal**: <quién conduce>
 - **Modo**: directo | cambio chico | mega cambio (sigue al alcance: sube o baja con ruling)
-- **Rama**: <rama-de-trabajo> (base: <rama-base>, commit base: <sha>) — nueva | existente | default — por repo involucrado
+- **Rama base**: <rama donde está parado el humano> @ <sha> — por repo involucrado
+- **Rama de trabajo**: hd/<trabajo> — la crea hd-implement desde la rama base; el paquete es su primer commit
 - **Remote**: <origin> | sin remote — por repo involucrado
-- **Respaldo**: habilitado (rama de respaldo: hd-backup/<trabajo>) | no aplica (<motivo>) — por repo involucrado
+- **Respaldo**: hd-backup/<trabajo> (se borra en el cierre) | no aplica (sin remote) — por repo involucrado
 - **Build**: <comando de build o typecheck> | no aplica
 - **Lint**: <comando de lint y formato> | no aplica
 - **Estándares**: <comando único de chequeo: make check | pnpm verify | npm run check> | no aplica
@@ -25,6 +26,7 @@
 - **Worktrees**: .git/hd-wt/<trabajo>/ — symlinks de dependencias: <node_modules | .venv | target | no aplica>
 - **Baseline**: pendiente (se corre antes de la ola 1) | <sha> — <n> hallazgos preexistentes
 - **Prototipo**: .hd/<trabajo>/prototype/ | no aplica (<motivo>)
+- **Resumen visual al cierre**: sí | no — decidido por el humano en discovery
 - **Technical spec**: .hd/<trabajo>/technical_spec.md
 - **QA de artefactos**: review-progress.md (bloque "Paquete (fase 2)")
 - **Fecha**: <fecha>

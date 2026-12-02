@@ -157,6 +157,11 @@
 - **Qué cubre / qué no**: <...>
 - **Revisión del orquestador**: <ok | una ronda de ajustes>
 
+## Resumen visual al cierre
+
+- **Decidido**: sí | no — humano, <fecha> | preferencia de proyecto en memoria
+- **Memoria**: [decidido] Resumen visual: ...
+
 ## Aprobación del humano
 
 - **Fecha**: <fecha>

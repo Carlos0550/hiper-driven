@@ -52,7 +52,7 @@ Los escritores son la **única excepción** a la regla de HD de que los subagent
 2. Por cada repo del workspace: lenguaje, framework, gestor de paquetes, runner y tests existentes, comando de tests, herramienta de cobertura y su último número si se puede medir, CI.
 3. **Workspace multi-repo**: listá los repos y **cómo se conectan** (un front que consume una API, servicios que se hablan por HTTP o colas, paquetes compartidos, eventos). Cada conexión es un contrato que la suite tiene que cubrir de los dos lados.
 4. Corré la suite existente, si hay, y anotá el baseline: verdes, rojos, cobertura y tiempos. Un rojo previo no se arregla acá: se reporta.
-5. Rama: si la invoca el humano sobre la rama default, creá `hd/suite-test`; si la invoca la cadena, trabajá en la rama del trabajo.
+5. **Rama**: si la invoca la cadena, trabajá en la rama de trabajo que ya existe (`hd/<trabajo>` o `hd-fast/<slug>`). Si la invoca el humano, creá siempre `hd/suite-test` desde la rama donde está parado (`dev`, `testing` o la que sea): nunca se commitea en la rama del humano.
 
 ## Paso 1 — Recomendación y elección del runner
 
@@ -146,7 +146,8 @@ Si sigue por debajo, **no se baja el umbral ni se excluye código para llegar**:
 
 - **`.hd/suite/estado.md`**: runner por repo, comandos (`Test:`, `Cobertura:`), cobertura de líneas y de ramas (global y por módulo), duración de la suite, tests lentos, exclusiones con motivo, fallos esperados con su hallazgo, contratos entre repos cubiertos y fecha.
 - **Memoria**: `[hecho] Suite <repo>: <runner>, comando <...>, cobertura <...> — fuente: .hd/suite/estado.md`.
-- **Commits**: uno por área (`hd(suite): tests de <área>`) más el de estado y mapa (`hd(suite): estado y mapa`). Sin push.
+- **Commits**: uno por área (`hd(suite): tests de <área>`) más el de estado y mapa (`hd(suite): estado y mapa`).
+- **Push**: si la invocó el humano, al final `git push --set-upstream <remote> hd/suite-test` y quedate parado en esa rama. Si la invocó la cadena, el push lo hace la skill que la llamó. Nunca a la rama base, a la default ni a `main`/`master`, y nunca `--force`.
 - **Entrega**, si la invocó el humano: cobertura alcanzada, duración de la suite, hallazgos (los bugs aparentes primero), qué quedó sin cubrir y cómo correr la suite. Si la invocó la cadena, vuelve a la skill que la llamó con la ruta de `estado.md`.
 
 ## Workspace con varios repos

@@ -23,6 +23,7 @@ El tiempo del humano es lo más caro de esta fase. Las preguntas se reservan par
 - **Datos en producción**: si los hay, si se pueden respaldar y probar en seco. Siempre que el trabajo toque datos existentes.
 - **Costos y riesgos que el humano asume**: un servicio pago, un modelo premium, algo irreversible.
 - **Runner de tests**, solo si el repo no tiene suite (ver más abajo).
+- **Resumen visual al cierre**: si quiere que `hd-close` arme la web que explica el cambio. Se pregunta siempre, salvo que la memoria ya tenga su preferencia para el proyecto.
 
 **Lo decide el modelo** (y lo declara en el resumen como auto-decisión):
 
@@ -153,6 +154,7 @@ Reglas:
 - **Si el pedido toca datos existentes**, la pregunta de datos en producción va sí o sí en la primera ronda.
 - **Si el repo no tiene suite de tests**, una pregunta por repo con la recomendación de `hd-suite-test`: qué runner encaja en ese ecosistema y por qué, las 2 o 3 opciones con su costo y, si hay frontend, si se suman flujos con Playwright. La respuesta va a la memoria como `[decidido] Suite <repo>: <runner> ...`. Así `hd-implement` monta la suite sin volver a preguntar.
 - **Si conviene un modelo premium**, la pregunta va en la misma ronda, con precio y tareas. Una sola vez.
+- **El resumen visual** va en la última ronda, como pregunta corta: *"¿Querés que al cerrar arme el resumen visual del cambio (una web con el antes y el después, el flujo nuevo, las piezas y cómo probarlo)?"*. Opciones: sí / no / sí, siempre en este proyecto / no, nunca en este proyecto. La respuesta va a la memoria como `[decidido] Resumen visual: sí | no (este trabajo | siempre en el proyecto)`. Si la memoria ya tiene una preferencia de proyecto, no se pregunta.
 - **Cada respuesta se vuelca el mismo turno** a la memoria como `[decidido]` y a `notes.md`.
 
 La etapa de preguntas cierra cuando no queda ninguna decisión del humano abierta.
@@ -201,6 +203,7 @@ El resumen trae, en lenguaje de producto:
 7. **El prototipo**: cómo abrirlo y qué mirar.
 8. **La estrategia de modelos**, si el catálogo está disponible.
 9. **El modo** (directo, chico o mega) y por qué.
+10. **Resumen visual al cierre**: sí o no, según lo que respondió.
 
 Pedí una aprobación explícita: *"¿Aprobás este resumen, las auto-decisiones y el prototipo?"*. Opciones: aprobar, corregir.
 

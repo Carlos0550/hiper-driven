@@ -1,6 +1,6 @@
 ---
 name: hd-spec
-description: Fase 2 del framework Hiper-driven (HD), autónoma. Con el resumen y el prototipo ya aprobados por el humano en discovery, el orquestador escribe el paquete de contrato —spec.md, technical_spec.md, prototipo, ledger y QA—, con la estrategia de tests incluida (runner, comandos, cobertura mínima de 90% y tope de 5 segundos por test, y si hace falta montar la suite con hd-suite-test). Lee y actualiza .hd/memory.md, crea la rama y commitea el paquete. No escribe planes ni olas: eso es de hd-implement. Al terminar, siempre le pide al humano que abra una conversación nueva e invoque hd-implement con la ruta del paquete, para que el orquestador arranque con el contexto limpio. No vuelve a preguntar; las dudas se resuelven con la memoria o con un ruling, y solo un cambio de alcance despierta al humano. No escribe código de producción.
+description: Fase 2 del framework Hiper-driven (HD), autónoma. Con el resumen y el prototipo ya aprobados por el humano en discovery, el orquestador escribe el paquete de contrato —spec.md, technical_spec.md, prototipo, ledger y QA—, con la estrategia de tests incluida (runner, comandos, cobertura mínima de 90% y tope de 5 segundos por test, y si hace falta montar la suite con hd-suite-test). Lee y actualiza .hd/memory.md y deja el paquete listo sin commitear: esta fase no crea ramas ni commitea; la rama de trabajo y el commit del paquete los hace hd-implement. No escribe planes ni olas: eso es de hd-implement. Al terminar, siempre le pide al humano que abra una conversación nueva e invoque hd-implement con la ruta del paquete, para que el orquestador arranque con el contexto limpio. No vuelve a preguntar; las dudas se resuelven con la memoria o con un ruling, y solo un cambio de alcance despierta al humano. No escribe código de producción.
 ---
 
 # HD — Fase 2: El paquete de contrato
@@ -19,8 +19,9 @@ Esta fase escribe el **qué** y el **cómo encaja**. El **cómo se ejecuta** (pl
 6. **El orquestador no escribe código de producción.** Escribe artefactos.
 7. **El paquete es un contrato técnico, no una nota de proceso.** No contiene instrucciones de conversación.
 8. **No le preguntás nada al humano.** Lo que falta se resuelve leyendo el código, con la memoria o con un ruling en el ledger. La única excepción es un **cambio de alcance**, que vuelve al humano como freno real.
-9. **La memoria se actualiza, no se ignora.** El paquete la referencia, la incorpora al commit y el QA verifica que no se contradigan.
+9. **La memoria se actualiza, no se ignora.** El paquete la referencia, viaja con él y el QA verifica que no se contradigan.
 10. **Esta fase termina en un traspaso.** No carga `hd-implement`: le pide al humano que abra una conversación nueva y la invoque.
+11. **Esta fase no crea ramas ni commitea.** El paquete queda en el árbol, sin commitear, sobre la rama donde está parado el humano. `hd-implement` crea la rama de trabajo desde ahí y hace del paquete su primer commit: así nada del trabajo cae en `dev`, `testing` ni en ninguna rama del humano.
 
 ## El paquete
 
@@ -61,13 +62,12 @@ Si es mega cambio, anotá UNA vez en el ledger (y en el reporte final) que:
 
 Anotá el modo en el spec, en el technical spec y en el ledger.
 
-## Paso 2 — Rama, respaldo y comandos (antes de escribir)
+## Paso 2 — Ramas, respaldo y comandos (antes de escribir)
 
-- **Rama**: si discovery ya fijó una, usala. Si no, y estás en la rama default, creá `hd/<trabajo>` desde ahí; si ya estás en una rama no-default, usá esa. Nunca trabajes sobre la default salvo que el humano lo haya pedido.
-- **Anotá por repo**: `Rama: <nombre> (nueva | existente | default)`, `base: <rama>`, `commit base: <sha>` y `Remote: <origin> | sin remote`.
+- **Ramas**: esta fase **no crea ramas**. Anotá por repo la rama donde está parado el humano como **rama base** (`Rama base: <nombre> @ <sha>`), sea `dev`, `testing`, la default o la que sea, y la rama de trabajo que va a crear `hd-implement` desde ahí (`Rama de trabajo: hd/<trabajo>`). Anotá también `Remote: <origin> | sin remote`.
 - **Comandos de verificación**: `Build:`, `Lint:`, `Estándares:` (`make check`, `pnpm verify`, `npm run check`), **`Test:`** y **`Cobertura:`**. Si el repo no tiene alguno, `no aplica`; no lo inventes.
 - **Suite**: si el repo tiene suite, su runner, su cobertura actual (de la memoria o del research) y su ubicación. Si no tiene, o no llega al 90%, `Suite: se monta con hd-suite-test antes de la ola 1 — runner <X> (decidido en discovery)`. Si discovery no dejó el runner decidido, anotá el recomendado como ruling.
-- **Respaldo temporal**: si hay remote y la rama de trabajo no es la default, `hd-backup/<trabajo>` queda habilitado. Si se trabaja sobre la default o una rama ajena, `Respaldo: no aplica (<motivo>)`.
+- **Respaldo temporal**: si hay remote, `hd-backup/<trabajo>` queda habilitado desde el primer commit de `hd-implement` y se borra en el cierre. Sin remote, `Respaldo: no aplica (sin remote)`.
 - **`.hd/` ignorado**: si el repo lo ignora, el paquete no se versiona. Anotalo y seguí; no lo fuerces con `git add -f`.
 - **Worktrees**: van en `.git/hd-wt/<trabajo>/`. Anotá qué dependencias se linkean (`node_modules`, `.venv`, `vendor`, `target/`).
 
@@ -89,6 +89,7 @@ Usá `templates/spec-template.md`. Es el documento que el humano puede leer y qu
 - **Memoria**: qué entradas nuevas dejó el trabajo.
 - **Datos en producción**, si aplica: respaldo, prueba en seco, ventana y rollback.
 - **Prototipo**: ruta, cómo abrirlo, qué cubre (o `no aplica` con motivo).
+- **Resumen visual al cierre**: sí o no, como lo decidió el humano en discovery.
 - **`technical_spec.md`**: ruta y una línea de qué contiene.
 - **Enmiendas**: vacío al crear.
 - **Aprobación**: fecha, qué aprobó el humano y que el paquete pasó el QA.
@@ -124,7 +125,7 @@ Si no hay UI, o es un ajuste visual trivial, el spec y el technical spec dicen `
 
 Creá `.hd/<trabajo>/ledger.md` con primera línea `# HD ledger — trabajo: <nombre>`. Anotá:
 
-- `Orquestador: <quién conduce>`, `Modo: ...`, `Rama: ...`, `Base: <sha>`, `Remote: ...`, `Respaldo: ...`
+- `Orquestador: <quién conduce>`, `Modo: ...`, `Rama base: <nombre> @ <sha>`, `Rama de trabajo: hd/<trabajo> (la crea hd-implement)`, `Remote: ...`, `Respaldo: ...`
 - `Memoria: .hd/memory.md (<N> entradas nuevas)`
 - `Build: ...`, `Lint: ...`, `Estándares: ...`, `Test: ...`, `Cobertura: ...`
 - `Suite: existe (<n>%) | se monta con hd-suite-test — runner <X>`
@@ -132,11 +133,12 @@ Creá `.hd/<trabajo>/ledger.md` con primera línea `# HD ledger — trabajo: <no
 - `Decisión: ... — ...` (las auto-decisiones aprobadas en el resumen)
 - `Prototipo: ... | no aplica`
 - `Paquete: QA APROBADO (<fecha>)`
-- `Paquete: commit <sha>`
+- `Resumen visual: sí | no`
+- `Paquete: listo, sin commitear — lo commitea hd-implement como primer commit de hd/<trabajo>`
 
 ## Paso 7 — QA del paquete
 
-Antes de commitear, un **subagente independiente** `qa-artefactos` audita el paquete. **No ejecuta comandos**: lee archivos.
+Antes de dar el paquete por listo, un **subagente independiente** `qa-artefactos` lo audita. **No ejecuta comandos**: lee archivos.
 
 Pasale **rutas**: `spec.md`, `technical_spec.md`, el prototipo, las notas, la memoria y el ledger. El QA busca:
 
@@ -150,21 +152,21 @@ Pasale **rutas**: `spec.md`, `technical_spec.md`, el prototipo, las notas, la me
 8. **Sin lógica ni implementaciones**: solo contratos cuando son Ola 0.
 9. **Sin planes ni olas**: las piezas son hechos, no un reparto.
 10. **Modo correcto** y riesgos y datos cubiertos.
-11. **Implementable**: rutas, comandos, rama, base y respaldo anotados.
+11. **Implementable**: rutas, comandos, rama base, rama de trabajo y respaldo anotados; resumen visual decidido (sí o no).
 12. **Memoria coherente**: el paquete no contradice `.hd/memory.md`.
 
 Veredicto **APROBADO** o **DENEGADO** en `.hd/<trabajo>/review-progress.md`, bloque `Paquete (fase 2)`, con hallazgos, archivo y qué falta.
 
 **Corrección (una sola):** si hay hallazgos, corregí los artefactos —un hallazgo, un cambio— y pedile al QA **una confirmación acotada a los hallazgos**. Verde → seguí. Si sigue rojo → **freno real**: el paquete no se implementa y se lo decís al humano con diagnóstico.
 
-## Paso 8 — Commit y respaldo del paquete
+## Paso 8 — Dejar el paquete listo (sin commitear)
 
 Con el QA verde:
 
-- Commiteá el paquete: `hd(<trabajo>): contrato — spec, technical spec y prototipo`. Incluí `spec.md`, `technical_spec.md`, `prototype/`, `discovery/`, `ledger.md`, `review-progress.md` y `.hd/memory.md`. Excluí `logs/` y lo que git ignore; **no fuerces** con `-f`.
-- Si el respaldo está habilitado: `git push <remote> HEAD:refs/heads/hd-backup/<trabajo>`. Nunca `--force`. Si falla, anotá `Push: FALLIDO (<motivo>)` y seguí.
-- Anotá en el ledger `Paquete: commit <sha>` y el resultado del push.
-- Verificá que el árbol quedó limpio (salvo los logs) y que la rama es la del spec.
+- **No commitees ni crees ramas.** El paquete queda en el árbol, sobre la rama base: `spec.md`, `technical_spec.md`, `prototype/`, `discovery/`, `ledger.md`, `review-progress.md` y los cambios de `.hd/memory.md`.
+- Verificá con `git status --short` que lo único sin commitear es el paquete y la memoria. Si hay cambios del humano fuera de `.hd/`, no los toques: anotalos en el ledger, porque `hd-implement` va a frenar si siguen ahí cuando cree la rama de trabajo.
+- Anotá en el ledger `Paquete: listo, sin commitear`.
+- Si `.hd/` está ignorado por git, anotalo: el paquete viaja igual en el disco, pero no va a quedar en el historial.
 
 ## Paso 9 — Traspaso a una conversación nueva (siempre)
 
@@ -172,9 +174,9 @@ La implementación **no sigue en esta conversación**. El orquestador de la fase
 
 Cerrá con este mensaje, sin pedir nada más:
 
-> **Paquete listo** en `.hd/<trabajo>/` (commit `<sha>`, rama `<rama>`).
+> **Paquete listo** en `.hd/<trabajo>/`, sin commitear, sobre `<rama base>`.
 > <Si corresponde: "El repo no tiene suite: hd-implement la va a montar con hd-suite-test (<runner>) antes de la ola 1.">
-> Para seguir: **abrí una conversación nueva** e invocá `hd-implement .hd/<trabajo>/`. Desde ahí la cadena corre sola hasta el cierre.
+> Para seguir: **abrí una conversación nueva**, parado en `<rama base>`, e invocá `hd-implement .hd/<trabajo>/`. Va a crear la rama `hd/<trabajo>` desde ahí, commitear el paquete como primer commit y seguir sola hasta el cierre. No descartes ni stashees los archivos de `.hd/` mientras tanto.
 
 **No cargues `hd-implement` vos mismo**, aunque te sobre contexto.
 
@@ -196,3 +198,4 @@ La fuente es `.hd/<trabajo>/`: spec, technical spec, prototipo, notas, ledger y 
 | "El repo no tiene tests, lo dejo para después" | Se anota que la suite se monta con `hd-suite-test` antes de la ola 1, con el runner decidido. |
 | "El alcance se achicó pero dejo el modo mega por las dudas" | El modo sigue al alcance. Si se achicó, baja, con ruling. |
 | "Me falta un dato, le pregunto al humano" | Se resuelve con la memoria, el código o un ruling. Solo un cambio de alcance lo despierta. |
+| "Commiteo el paquete acá, total ya está aprobado" | Commitearlo acá lo deja en la rama del humano (`dev`, `testing`). El paquete es el primer commit de la rama de trabajo, y esa rama la crea `hd-implement`. |
