@@ -3,21 +3,25 @@
   Lo escribe el orquestador en hd-spec, después de la aprobación del humano en discovery.
   REGLA DURA: no contiene snippets de código ni la implementación.
   Comportamiento esperado y contratos: sí. Lógica: nunca.
-  NO HAY TESTS: la verificación es build + lint + estándares, y el
-  comportamiento lo auditan los revisores contra este spec y los planes.
+  TESTS: cada ola de hd-implement termina con tests escritos desde los
+  planes, que salen de los comportamientos de este spec. Cobertura >= 90%
+  de líneas y ramas sobre lo tocado; ningún test por encima de 5 s.
 -->
 
 # Spec: <nombre-del-trabajo>
 
 - **Humano**: <nombre>
 - **Agente principal**: <quién conduce>
-- **Modo**: directo | cambio chico | mega cambio
+- **Modo**: directo | cambio chico | mega cambio (sigue al alcance: sube o baja con ruling)
 - **Rama**: <rama-de-trabajo> (base: <rama-base>, commit base: <sha>) — nueva | existente | default — por repo involucrado
 - **Remote**: <origin> | sin remote — por repo involucrado
 - **Respaldo**: habilitado (rama de respaldo: hd-backup/<trabajo>) | no aplica (<motivo>) — por repo involucrado
 - **Build**: <comando de build o typecheck> | no aplica
 - **Lint**: <comando de lint y formato> | no aplica
 - **Estándares**: <comando único de chequeo: make check | pnpm verify | npm run check> | no aplica
+- **Test**: <comando> | se crea con hd-suite-test
+- **Cobertura**: <comando> | se crea con hd-suite-test
+- **Suite**: existe (<runner>, <n>%) | se monta con hd-suite-test antes de la ola 1 (<runner>)
 - **Worktrees**: .git/hd-wt/<trabajo>/ — symlinks de dependencias: <node_modules | .venv | target | no aplica>
 - **Baseline**: pendiente (se corre antes de la ola 1) | <sha> — <n> hallazgos preexistentes
 - **Prototipo**: .hd/<trabajo>/prototype/ | no aplica (<motivo>)
@@ -57,11 +61,19 @@
 
 - <...>
 
+## Comportamientos
+
+<!-- Cada comportamiento aprobado en discovery, numerado. Es la fuente de
+     los planes y, a través de ellos, de los tests. -->
+
+| # | Comportamiento | Dispara | Hace | Muestra | Si falla | Qué NO cambia |
+|---|---|---|---|---|---|---|
+| 1 | <...> | <...> | <...> | <...> | <...> | <...> |
+
 ## Criterios de aceptación
 
 <!-- Lista verificable. Cada criterio se responde sí/no mirando el sistema
-     (no leyendo el código). Sin tests, esta lista es la checklist con la
-     que el humano prueba el trabajo y el último respaldo de los revisores. -->
+     (no leyendo el código), y cada uno termina cubierto por un test. -->
 
 - [ ] <criterio 1>
 - [ ] <criterio 2>
@@ -71,16 +83,27 @@
 <!-- Datos, contratos rotos, consumidores afectados, performance, seguridad,
      despliegue. Qué puede salir mal y cómo se mitiga. -->
 
+## Tests
+
+- **Runner**: <...>
+- **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola
+- **Tiempo por test**: objetivo 3 s, tope 5 s
+- **Suite previa**: existe | se monta con hd-suite-test antes de la ola 1
+
 ## Decisiones y supuestos
 
-<!-- Lo que se decidió en la Q&A y lo que se confirmó en la investigación.
-     Los supuestos que quedaron abiertos no deberían existir: si hay, el
-     paquete no está listo. -->
+<!-- Las decisiones del humano (Q&A) y las auto-decisiones del modelo que el
+     humano vio listadas en el resumen y aprobó con él. Los supuestos
+     abiertos no deberían existir: si hay, el paquete no está listo. -->
+
+### Auto-decisiones aprobadas en el resumen
+
+- <decisión> — <por qué> — <cómo se revierte>
 
 ## Preguntas y respuestas (Q&A)
 
-<!-- Registro COMPLETO de discovery: cada pregunta hecha
-     (de a una por turno) y la respuesta del humano. -->
+<!-- Registro COMPLETO de discovery: cada pregunta hecha (en rondas
+     agrupadas) y la respuesta del humano. -->
 
 ### Research y verificación
 

@@ -45,7 +45,7 @@
 - **Build / typecheck**: <comando>
 - **Lint / formato**: <comando>
 - **Estándares**: <comando o "no aplica">
-- **Tests existentes**: <dónde están; no se tocan>
+- **Tests existentes**: <runner, ubicación, comando, cobertura si se puede medir | no hay suite>
 - **Convenciones de la casa**: <nombres, capas, manejo de errores>
 
 ## Riesgos y trampas

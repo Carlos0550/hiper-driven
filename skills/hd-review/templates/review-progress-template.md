@@ -1,18 +1,14 @@
 <!--
   Template de progreso de revisión — Framework Hiper-driven (HD)
-  Bloques: "Paquete (fase 2)" (lo escribe el QA de artefactos) y el bloque
-  de la fase 4 (revisores por ola + auditoría visual + corrección + re-prueba).
-  La fase 4 corre en dos subfases EN SERIE: primero revisores de código
-  (uno por ola, todos los que permita el harness, en una sola tanda) y,
-  después de corregir y con el gate verde, la auditoría visual en tres
-  tramos: recon (entorno, credenciales, modo UI o API), entre 2 y 4 áreas
-  en paralelo (UI, o API con curl/fetch si no hay frontend) y consolidación.
-  Los revisores escriben SOLO hallazgos en su archivo; el orquestador
-  consolida acá.
-
-  No hay prueba del humano ni tests: la evidencia es build + lint +
-  estándares, la revisión semántica y la prueba de comportamiento de punta
-  a punta del auditor visual.
+  Bloques:
+  - "Paquete (fase 2)": lo escribe el QA de artefactos en hd-spec.
+  - "Planes (fase 3)": lo escribe el QA de planes en hd-implement.
+  - "Revisión (fase 4)": por ola, revisor de código y revisor de tests;
+    mutaciones de control; auditoría adversarial; corrección; confirmación.
+  La fase 4 despacha todo en una sola tanda. Los revisores y el auditor
+  escriben en sus archivos; el orquestador consolida acá.
+  No hay auditoría visual: el comportamiento lo protegen los tests y la
+  resistencia la prueba el auditor adversarial.
 -->
 
 # Progreso de revisión: <nombre-del-trabajo>
@@ -24,12 +20,23 @@
 
 ## Paquete (fase 2) — APROBADO | DENEGADO
 
-<!-- Lo escribe el QA de artefactos en hd-spec. La fase 3 no lo reescribe. -->
+<!-- Lo escribe el QA de artefactos en hd-spec. Nadie lo reescribe después. -->
 
-**Auditado**: spec.md + technical_spec.md + plans/ + prototype/ + discovery/ + ledger.md + .hd/memory.md
+**Auditado**: spec.md + technical_spec.md + prototype/ + discovery/ + ledger.md + .hd/memory.md
 **Hallazgos**:
 
 1. <hallazgo> — <archivo> — <qué falta para pasar a verde>
+
+**Por qué**: <justificación del veredicto>
+
+## Planes (fase 3) — APROBADO | DENEGADO
+
+<!-- Lo escribe el qa-planes en hd-implement, antes de despachar la ola 1. -->
+
+**Auditado**: plans/ + waves.md contra spec.md y technical_spec.md
+**Hallazgos**:
+
+1. <hallazgo> — <plan> — <qué falta para pasar a verde>
 
 **Por qué**: <justificación del veredicto>
 
@@ -37,108 +44,78 @@
 
 # Revisión (fase 4)
 
-## Ola <N> — SIN_HALLAZGOS | CON_HALLAZGOS
+**Tanda**: <N> agentes — <M> revisores de código, <M> revisores de tests, <K> auditores adversariales — modelos <...>
+**Evidencia commiteada**: <sha de "revisión — reportes, mutaciones y ataques">
 
-**Revisor**: revisor-ola-<N>
-**Reporte de hallazgos**: .hd/<trabajo>/reports/revision-ola-<N>.md
-**Diff revisado**: <ruta del patch> — <sha base>..<sha ola>
+## Ola <N>
 
-### Hallazgos
+### Código — SIN_HALLAZGOS | CON_HALLAZGOS
 
-<!-- Los revisores escriben solo hallazgos; el orquestador los consolida
-     acá, deduplicados y ordenados por severidad.
-     Buscar: seguridad, bugs lógicos, trampas del lenguaje, desviaciones
-     spec/plan, comportamiento esperado, prototipo, estándares, footprints. -->
+**Revisor**: revisor-ola-<N> — .hd/<trabajo>/reports/revision-ola-<N>.md
+**Diff**: <ruta del patch> — <sha base>..<sha código>
+
+1. [alta|media|baja] <hallazgo> — archivo:línea — <por qué> — <cómo verificarlo>
+
+### Tests — SIN_HALLAZGOS | CON_HALLAZGOS
+
+**Revisor**: revisor-tests-ola-<N> — .hd/<trabajo>/reports/revision-tests-ola-<N>.md
+**Diff**: <ruta del patch> — <sha código>..<sha tests>
+**Cobertura de la ola**: líneas <n>% · ramas <n>% · test más lento <s>
 
 1. [alta|media|baja] <hallazgo> — archivo:línea — <por qué> — <cómo verificarlo>
 
 ---
 
-<!-- Repetir el bloque por cada ola revisada. Se lanza un revisor por ola,
-     todos a la vez, hasta el máximo de agentes simultáneos del harness.
-     Si el harness no alcanza, se cubren olas consecutivas en tandas y se
-     anota acá. -->
+<!-- Repetir el bloque por cada ola. -->
 
-## Auditoría visual — OK | CON_FALLOS | NO_VERIFICABLE
+## Mutaciones de control — <muertas>/<total>
 
-**Recon**: recon-auditoria — .hd/<trabajo>/reports/auditoria/entorno.md
-**Modo**: UI | API (navegador no disponible: <motivo>) — decidido en el recon
-**Entorno**: <comando de arranque, puerto, usuarios, seeds> · nada instalado dentro del repo; herramientas en <ruta fuera del árbol>
-**Presupuesto usado**: recon <min/turnos> · auditorías <min/turnos por área> · consolidación <min/turnos>
+**Reporte**: .hd/<trabajo>/reports/mutaciones.md
 
-### Áreas
-
-| Área | Auditor | Alcance | Veredicto | Presupuesto usado |
+| # | Ola | Mutación (archivo:línea, antes → después) | Test esperado | Resultado |
 |---|---|---|---|---|
-| <área> | auditor-auditoria-<área> | <flujos que cubre> | OK | CON_FALLOS | <min/turnos> |
+| M1 | <N> | <...> | <...> | muere | SOBREVIVE | inválida |
 
-<!-- Si el trabajo era una sola pantalla indivisible, va un solo auditor y acá
-     se escribe el motivo. Nunca más de 4 áreas ni un corte por cantidad de casos. -->
+## Auditoría adversarial — RESISTE | SE_ROMPE | NO_VERIFICABLE
 
-**Reporte consolidado**: .hd/<trabajo>/reports/auditoria-visual.md
-**Evidencia**: .hd/<trabajo>/reports/evidencia/<área>/recorrido.<ext>
-**Evidencia commiteada**: <sha de "auditoría visual — reportes y evidencia">
-**Árbol**: sin residuos del entorno (verificado contra reports/auditoria/arbol-antes.txt) | diferencia revertida: <qué era>
+**Proyecto**: <comando, puerto, base local>
+**Auditores**: <auditor-adversarial | auditor-adversarial-<superficie>>
+**Árbol**: sin residuos (verificado contra reports/adversarial/arbol-antes.txt) | diferencia revertida: <qué era>
 
-### Fallos
-
-1. [alta|media|baja] <flujo> — <pasos> — <esperado> — <obtenido> — <evidencia>
-
-### No verificable
-
-<!-- NO_VERIFICABLE (el recon no consiguió entorno ni modo API) frena el
-     cierre y se reporta al humano: no es verde y no hay corrección posible.
-     Lo que el entorno no permitió probar tampoco cuenta como verde.
-     Si la auditoría corrió en modo API porque el navegador no arrancó,
-     acá van los flujos de UI sin probar (clicks, estados visuales,
-     responsive, consola del cliente) y el motivo. -->
-
-- <...>
-
-## Corrección de los hallazgos de código
-
-<!-- Solo si los revisores devolvieron hallazgos. Corre antes del auditor
-     visual: el visual prueba el árbol ya corregido. -->
-
-- **Fixer**: fixer-review
-- **Hallazgos asignados**: <N>
-- **Reporte**: .hd/<trabajo>/reports/fixer-review.md
-- **Commit**: <sha>
-- **Gate en la rama**: build <r> · lint <r> · estándares <r> — logs <rutas>
-
-| # | Hallazgo | Cambio | Estado |
+| Superficie | Veredicto | Reporte | Script |
 |---|---|---|---|
-| 1 | <...> | <archivo> | corregido |
+| <superficie> | RESISTE | SE_ROMPE | reports/adversarial/<superficie>.md | reports/adversarial/<superficie>/ataque.<ext> |
 
-## Corrección de la auditoría visual
+### Rompió
 
-<!-- Solo si la auditoría devolvió fallos. Una sola pasada. -->
+1. [alta|media|baja] <ataque> — <request o pasos> — <esperado> — <obtenido> — <evidencia>
 
-- **Fixer**: fixer-visual
-- **Fallos asignados**: <N>
-- **Reporte**: .hd/<trabajo>/reports/fixer-visual.md
-- **Commit**: <sha>
-- **Gate en la rama**: build <r> · lint <r> · estándares <r> — logs <rutas>
+### No probado
 
-| # | Fallo | Cambio | Estado |
-|---|---|---|---|
-| 1 | <...> | <archivo> | corregido |
+- <ataque>: <motivo> — residual declarado, no verde
 
-## Re-prueba visual — OK | CON_FALLOS
+## Corrección
 
-**Reporte**: .hd/<trabajo>/reports/auditoria-visual-reprueba.md
-**Alcance**: feature completa, no solo los fallos: los mismos roles y los mismos scripts por área.
-**Evidencia commiteada**: <sha de "re-prueba visual — veredicto y evidencia">
-**Presupuesto usado**: <tiempo de los scripts + min/turnos por área>
+<!-- Solo si hubo hallazgos. Una sola pasada: fixer-review y test-review a la vez. -->
 
-### Resultado
+- **fixer-review**: <N> hallazgos — reports/fixer-review.md — commit <sha>
+- **test-review**: <N> hallazgos de tests, <n> mutaciones, <n> regresiones — reports/test-review.md — commit <sha>
+- **Gate en la rama**: build <r> · lint <r> · estándares <r> · suite <r> · cobertura <n>% · test más lento <s> — logs <rutas>
 
-- **Flujos re-probados**: <...>
-- **Fallos restantes**: <ninguno | ...>
+| # | Origen | Hallazgo | Cambio | Test de regresión | Estado |
+|---|---|---|---|---|---|
+| 1 | código | ataque | tests | mutación | <...> | <archivo> | <test> | corregido |
+
+## Confirmación — OK | FALLA
+
+**Reporte**: .hd/<trabajo>/reports/confirmacion.md
+**Commit**: <sha>
+
+- **Mutaciones re-aplicadas**: <n> — ahora mueren: <n>
+- **Scripts de ataque re-corridos**: <superficies> — resisten: <sí/no>
 
 ## Veredicto global
 
-<!-- Verde: revisores sin hallazgos abiertos + re-prueba visual OK + gate
-     limpio. El orquestador carga hd-close automáticamente, sin humano.
-     Rojo después de la corrección: freno real, reporte al humano con
-     diagnóstico. No hay segunda ronda. -->
+<!-- Verde: sin hallazgos abiertos + gate limpio (suite, cobertura y tiempos)
+     + confirmación OK. El orquestador carga hd-close automáticamente.
+     Rojo después de la corrección: freno real con diagnóstico. -->

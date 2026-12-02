@@ -14,6 +14,7 @@
 - **Orquestador**: <quién conduce>
 - **Fecha de inicio**: <fecha>
 - **Estado**: research | preguntas | prototipo | aprobado para el paquete
+- **Modo**: directo | cambio chico | mega cambio (cambios: <de → a, motivo>)
 - **Slug**: <kebab-case>
 - **Memoria**: `.hd/memory.md` — <N> entradas nuevas de este trabajo
 
@@ -42,20 +43,32 @@
 
 - <...>
 
+## Suite de tests
+
+- **Existe**: sí (<runner>, <comando>, <n>% líneas / <n>% ramas) | no | parcial
+- **Runner decidido** (si no existe): <runner + cobertura (+ flujos en navegador)> — humano, <fecha> — memoria: [decidido] Suite ...
+
 ## Preguntas y respuestas
 
-<!-- Una por turno, en orden. Cada respuesta tiene su entrada [decidido]
-     en la memoria; acá va el puntero y el resumen. -->
+<!-- Rondas de hasta 4 preguntas, agrupadas por comportamiento o tema, solo
+     sobre lo que es del humano: negocio, comportamiento, bordes, qué pasa si
+     no se cumple, alcance, datos, costos. Cada respuesta tiene su entrada
+     [decidido] en la memoria. Si dijo "no sé", se aplicó la recomendada y
+     pasó a auto-decisión. -->
 
-| # | Pregunta | Respuesta | Memoria |
-|---|---|---|---|
-| 1 | <...> | <...> | [decidido] ... |
+| Ronda | # | Pregunta (caso concreto) | Respuesta | Memoria |
+|---|---|---|---|---|
+| 1 | 1 | <si X pasa a mitad de Y, ¿qué hace el sistema?> | <...> | [decidido] ... |
 
-### Preguntas abiertas
+## Auto-decisiones
 
-<!-- El humano dijo "no sé" o quedó pendiente. No se rellenan con supuestos. -->
+<!-- Lo que decidió el modelo (nombres, estructura, defaults técnicos,
+     librerías del repo). Se muestran en el resumen y entran a la memoria
+     como [decidido] — modelo, aprobado con el resumen. -->
 
-- <...>
+| # | Decisión | Por qué | Cómo se revierte | Corregida por el humano |
+|---|---|---|---|---|
+| 1 | <...> | <...> | <...> | no |
 
 ## Requisitos
 
@@ -107,13 +120,12 @@
 
 ## Comportamientos nuevos en detalle
 
-<!-- Cada comportamiento nuevo o cambiado, explicado con lujo y detalle en el
-     Paso 5 y confirmado por el humano ("¿es esto exactamente lo que se requiere?").
-     Lo que no está confirmado acá no entra al spec. -->
+<!-- Cada comportamiento nuevo o cambiado, como va en el resumen único del
+     Paso 5. Lo que no se aprobó acá no entra al spec. -->
 
-| # | Comportamiento | Dispara | Hace | Muestra | Si falla | Qué NO cambia | Confirmado |
-|---|---|---|---|---|---|---|---|
-| 1 | <...> | <...> | <...> | <...> | <...> | <...> | sí |
+| # | Comportamiento | Dispara | Hace | Muestra | Si falla o no se cumple | Qué NO cambia |
+|---|---|---|---|---|---|---|
+| 1 | <...> | <...> | <...> | <...> | <...> | <...> |
 
 ## Estrategia de modelos
 
@@ -125,7 +137,7 @@
 
 - **Catálogo disponible**: sí | no (default, anotado en memoria)
 - **Research**: <modelo> — <por qué>
-- **Prototipo / implementación**: <modelo> — <por qué>
+- **Prototipo / implementación / tests**: <modelo> — <por qué>
 - **Auditoría con criterio**: <modelo> — <por qué>
 - **Premium aprobados (más de 5 USD/M)**: <modelo, tareas, fecha> | ninguno
 - **Memoria**: <punteros a las entradas>
@@ -148,8 +160,8 @@
 ## Aprobación del humano
 
 - **Fecha**: <fecha>
-- **Comportamientos confirmados**: sí ("¿es esto exactamente lo que se requiere?") | no
-- **Aprobó**: resumen | prototipo | ambos
+- **Aprobó**: resumen + auto-decisiones + prototipo (una sola aprobación)
+- **Correcciones antes de aprobar**: <qué cambió> | ninguna
 - **Observaciones**: <...>
 - **Memoria**: `[decidido] aprobado ...`
-- **Siguiente**: hd-spec (automático, sin volver a preguntar)
+- **Siguiente**: hd-spec (automático, sin volver a preguntar); al terminar, el humano abre una conversación nueva para hd-implement

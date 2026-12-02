@@ -1,23 +1,29 @@
 <!--
   Template de waves.md — Framework Hiper-driven (HD)
-  Lo escribe el orquestador al entrar al paquete, antes de la ola 1.
-  Es su plan de ejecución: re-derivación, teams y olas.
-  La propuesta del technical spec es una propuesta; este archivo es la
-  fuente autoritativa. No cambia el alcance.
+  Lo escribe el orquestador en hd-implement, en una conversación nueva,
+  antes de la ola 1. Es su plan de ejecución: re-derivación, suite,
+  planes, teams y olas. El technical spec lista piezas y dependencias;
+  este archivo es la fuente autoritativa. No cambia el alcance.
 
   MODELO DE EJECUCIÓN:
   - Las olas van SECUENCIALES: una ola no se lanza hasta que la anterior
-    está cerrada (commit, gate verde, worktree borrado). Así el daño queda
+    está cerrada (commits, gate verde, worktree borrado). Así el daño queda
     contenido en una ola y no se multiplica.
   - El paralelismo vive DENTRO de la ola: un team de 2 a 5 agentes en un
     mismo worktree, trabajando A LA VEZ como un equipo. Cada uno tiene una
     zona (archivos + regiones) y todos escriben sus decisiones en el tablero
     de la ola. El reparto se corta para que las piezas arranquen juntas: si
     hay agentes esperando, el corte está mal y se re-corta antes de despachar.
-  - Los agentes del team NO ejecutan scripts ni commitean. El orquestador
-    corre el gate y commitea.
+  - Al terminar los devs, un equipo test-<zona> APARTE cubre el
+    comportamiento de la ola desde el plan, en el mismo worktree. Solo
+    corren sus archivos de test; 5 s de tope por test, 3 de objetivo.
+  - Los devs NO ejecutan scripts; nadie commitea salvo el orquestador, que
+    hace dos commits por ola (código y tests) y corre el gate: build, lint,
+    estándares, suite completa, cobertura >= 90% de lo que tocó la ola y
+    ningún test por encima de 5 s.
   - Cada agente se despacha con el modelo del catálogo que corresponde a su
-    tarea (research barato, implementación calidad/precio, auditoría el mejor);
+    tarea (research barato, implementación y tests calidad/precio, QA y
+    revisión el mejor);
     los premium (más de 5 USD/M) solo con permiso del humano en la memoria.
 -->
 
@@ -26,7 +32,7 @@
 - **Orquestador**: <quién conduce>
 - **Paquete**: .hd/<trabajo>/
 - **Memoria**: .hd/memory.md
-- **Modo**: directo | cambio chico | mega cambio
+- **Modo**: directo | cambio chico | mega cambio (cambios: <de → a, motivo>)
 - **Rama**: <rama> (base: <sha>)
 - **Fecha**: <fecha>
 - **Estado**: en curso | cerrado
@@ -35,12 +41,25 @@
 
 <!-- Qué verificó el orquestador por su cuenta, antes de ejecutar. -->
 
-- **Leí**: technical_spec.md, spec.md, plans/, prototype/, ledger.md, review-progress.md, .hd/memory.md
+- **Leí**: technical_spec.md, spec.md, prototype/, ledger.md, review-progress.md, .hd/memory.md
 - **Verifiqué en el código**: <entry points, contratos, datos, comandos, consumidores, convenciones>
 - **Coincide**: <...>
 - **No coincide**: <...> → <ruling / enmienda / freno real>
 - **Footprints**: <ok | ajustes>
-- **Baseline**: <sha> — <n> hallazgos (<firmas>)
+- **Baseline**: <sha> — <n> hallazgos (<firmas>) — suite <verdes>/<total>, cobertura <n>% líneas / <n>% ramas
+
+## Suite de tests
+
+- **Runner**: <runner> — decidido en discovery (memoria) | ruling
+- **Comandos**: Test: <...> · Cobertura: <...>
+- **Estado al entrar**: existía (<n>% líneas / <n>% ramas) | no existía
+- **hd-suite-test**: no hizo falta | corrida — .hd/suite/estado.md — commits <shas>
+
+## Planes
+
+- **Planes**: .hd/<trabajo>/plans/ (<N>)
+- **QA de planes**: APROBADO | DENEGADO → corrección → APROBADO — review-progress.md, bloque "Planes (fase 3)"
+- **Commit**: <sha de "planes y olas">
 
 ## Estrategia de modelos
 
@@ -52,8 +71,8 @@
 
 - **Catálogo consultado**: sí | no (default, ruling)
 - **Research**: <modelo>
-- **Implementación / fixers**: <modelo>
-- **Auditoría (fase 4)**: <modelo>
+- **Implementación / tests / fixers**: <modelo>
+- **QA de planes y revisión (fase 4)**: <modelo>
 - **Premium aprobados**: <modelo, tareas, fecha> | ninguno
 - **Pregunta única premium**: <fecha, respuesta> | no hizo falta
 
@@ -73,12 +92,21 @@
 
 **Arrancan juntas**: <n> de <total> — <nota si hubo que re-cortar>
 
+### Equipo de tests por ola
+
+<!-- Se despacha cuando los devs terminaron, en el mismo worktree. Los
+     esperados salen del Comportamiento esperado de cada plan. -->
+
+| Ola | Agente | Planes que cubre | Archivos de test | Modelo |
+|---|---|---|---|---|
+| 1 | test-<zona> | plan-01, plan-02 | ... | <provider/model> |
+
 ## Olas
 
-| Ola | Team | Depende de | Worktree | Base | Estado | Commit | Gate | Tablero |
-|---|---|---|---|---|---|---|---|---|
-| 0 | <team> | — | ola-0 | <sha> | pendiente | — | — | — |
-| 1 | <team> | — | ola-1 | <sha> | pendiente | — | — | — |
+| Ola | Team | Tests | Depende de | Worktree | Base | Estado | Código | Tests | Gate | Cobertura | Tablero |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | <team> | <test-*> | — | ola-0 | <sha> | pendiente | — | — | — | — | — |
+| 1 | <team> | <test-*> | — | ola-1 | <sha> | pendiente | — | — | — | — | — |
 
 ## Tablero de la ola
 
@@ -98,8 +126,9 @@
 
 ## Ola 0 — contratos
 
-<!-- Solo si hay contratos nuevos que otras olas consumen. Va sola (sin team),
-     con un agente o team mínimo, y se cierra antes de la Ola 1: commit + gate.
+<!-- Solo si hay contratos nuevos que otras olas consumen. Va primero, con
+     un dev o un team mínimo, lleva sus tests y se cierra antes de la Ola 1:
+     commits + gate.
      La Ola 1 se despacha enseguida; no hay pausa ni revisión humana.
      Si no hay, "No aplica". -->
 
@@ -119,7 +148,8 @@
 - **Confirmación del humano**: <fecha>
 - **Respaldo**: <...>
 - **Prueba en seco**: <...>
-- **Migración escrita por**: subagente implementador
+- **Migración escrita por**: dev-<zona>
+- **Tests de la migración**: test-<zona> (base local de prueba)
 - **Migración aplicada por**: orquestador
 - **Resultado**: <...>
 
@@ -137,8 +167,8 @@
      - Olas: <N> cerradas
      - Teams: <N agentes en total>, <n> tableros archivados en reports/
      - Paralelismo: <n> piezas arrancaron juntas por ola; <n> TRABADO por espera>
-     - Commits: <shas>
-     - Gate final: <resultado>
+     - Commits: <shas de código> / <shas de tests>
+     - Gate final: <resultado> — cobertura <n>% / <n>%, test más lento <s>
      - Worktrees: 0
      - Respaldo: <...>
      - Listo para hd-review -->

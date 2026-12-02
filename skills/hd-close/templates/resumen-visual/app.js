@@ -259,7 +259,7 @@ window.HD_RESUMEN = {
     { nombre: "Technical spec", ruta: "../technical_spec.md", descripcion: "Cómo se resolvió, contratos y trampas." },
     { nombre: "Olas", ruta: "../waves.md", descripcion: "Cómo se repartió el trabajo." },
     { nombre: "Ledger", ruta: "../ledger.md", descripcion: "Evidencia, commits y rulings." },
-    { nombre: "Revisión", ruta: "../review-progress.md", descripcion: "Revisores, auditoría visual y re-prueba." }
+    { nombre: "Revisión", ruta: "../review-progress.md", descripcion: "Revisión de código y de tests, mutaciones y auditoría adversarial." }
   ]
 };
 

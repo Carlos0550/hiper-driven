@@ -1,6 +1,6 @@
 ---
 name: hd-debug
-description: Skill transversal del framework Hiper-driven (HD). Usar ante CUALQUIER bug, build o lint roto, o comportamiento inesperado, y de forma OBLIGATORIA para los fixers de hd-implement y hd-review y para pedidos directos de arreglo. No hay tests (la prueba de un fix es la reproducción original que deja de fallar, más build, lint y estándares limpios). Nunca proponer fixes sin investigar la causa raíz primero; 3 fixes fallidos significan cuestionar la arquitectura, no intentar un cuarto.
+description: Skill transversal del framework Hiper-driven (HD). Usar ante CUALQUIER bug, build o lint roto, o comportamiento inesperado, y de forma OBLIGATORIA para los fixers de hd-implement y hd-review y para pedidos directos de arreglo. La reproducción se convierte en un test: falla antes del fix, pasa después y queda en la suite como regresión, junto con build, lint, estándares y la suite completa limpios. Nunca proponer fixes sin investigar la causa raíz primero; 3 fixes fallidos significan cuestionar la arquitectura, no intentar un cuarto.
 ---
 
 # HD — Debugging sistemático
@@ -15,23 +15,23 @@ Si no completaste la Fase 1, no podés proponer fixes. Arreglar síntomas es fra
 
 ## Quién ejecuta los comandos
 
-En HD los subagentes que tocan código **no ejecutan scripts**: no corren build, lint, tests ni servidores, y no commitean.
+En HD los subagentes que tocan código de producción **no ejecutan scripts**: no corren build, lint, tests ni servidores, y no commitean.
 
-- **hd-implement**: el orquestador corre el build, el lint y los estándares en la rama consolidada.
-- **hd-review**: el auditor visual corre el proyecto y produce la reproducción; el orquestador corre el gate después de la corrección.
-- **Un fixer** recibe la reproducción ya ejecutada (output, pasos y resultado esperado) y razona sobre eso. Si no la recibió, la pide en su reporte; no la inventa ni la ejecuta por su cuenta.
-- Las excepciones son el **auditor visual** de `hd-review` y el **`auditor-fast`** de la vía rápida, que necesitan ejecutar y navegar para probar comportamiento.
+- **hd-implement**: el orquestador corre build, lint, estándares y la suite en la rama consolidada.
+- **hd-review**: el auditor adversarial y las mutaciones producen la reproducción; el orquestador corre el gate después de la corrección.
+- **Un fixer** recibe la reproducción ya ejecutada (output, test rojo, request o pasos, y resultado esperado) y razona sobre eso. Si no la recibió, la pide en su reporte; no la inventa ni la ejecuta por su cuenta.
+- Ejecutan para probar: los **escritores de tests** (`test-*`, solo sus archivos), el **auditor adversarial** de `hd-review`, el **`auditor-fast`** y el agente de la vía rápida.
 
 ## Cuándo se usa
 
 - Cualquier bug, build o lint roto, comportamiento inesperado o problema de performance.
-- **Obligatoria** para los fixers de hd-implement (gate de ola) y de hd-review (corrección de revisión): no se arregla lo que no se entendió.
+- **Obligatoria** para los fixers de hd-implement (gate de ola) y de hd-review (corrección de revisión), y para el agente de la vía rápida ante un bug: no se arregla lo que no se entendió.
 - **Especialmente** cuando hay presión ("es un fix rápido", "ya probé dos cosas"): apurarse acá es la forma más lenta de avanzar.
 
 ## Fase 1 — Investigación de causa raíz
 
 1. **Leé el error completo.** Stack trace entero, números de línea, códigos. El error suele contener la solución; saltearlo es elegir adivinar.
-2. **Conseguí una reproducción consistente.** Pasos exactos, ¿pasa siempre? La produce quien ejecuta (orquestador o auditor visual); el fixer la usa tal cual. Si no es reproducible: juntá más datos, no supongas.
+2. **Conseguí una reproducción consistente.** Un test rojo, un request o pasos exactos: ¿pasa siempre? La produce quien ejecuta (orquestador, auditor o escritor de tests); el fixer la usa tal cual. Si no es reproducible: juntá más datos, no supongas.
 3. **Revisá cambios recientes.** Diff, commits nuevos, dependencias, config, diferencias de entorno.
 4. **Instrumentá los límites entre componentes** (API → servicio → DB, CI → build → deploy): logueá qué entra y qué sale de cada capa, corré UNA vez para juntar evidencia de DÓNDE se rompe, y recién ahí investigá ese componente.
 5. **Trazá el dato malo hacia atrás.** ¿De dónde salió ese valor? ¿Quién llamó con eso? Seguí la cadena hasta el origen. **Se arregla en la fuente, no en el síntoma.**
@@ -49,9 +49,9 @@ En HD los subagentes que tocan código **no ejecutan scripts**: no corren build,
 
 ## Fase 4 — Implementación del fix
 
-1. **Reproducción ANTES del fix, y la misma reproducción después.** HD no escribe tests: la prueba es un caso concreto y repetible —un comando, un input, unos pasos— que falla hoy y deja de fallar con el fix. Si no podés reproducirlo, o no entendiste la causa (volvé a la Fase 1) o es intermitente y necesitás más instrumentación, no un fix a ciegas. La reproducción queda escrita en el reporte y en el ledger.
+1. **Test de regresión ANTES del fix, y el mismo test después.** La reproducción se escribe como test (por quien escribe tests en esa fase: `test-*`, `test-review` o el agente de la vía rápida): falla hoy, pasa con el fix y se queda en la suite para que el bug no vuelva. Mismas reglas que `hd-suite-test`: un comportamiento, 5 s de tope, sin red real. Si no podés reproducirlo, o no entendiste la causa (volvé a la Fase 1) o es intermitente y necesitás más instrumentación, no un fix a ciegas.
 2. **Un solo cambio** que ataca la causa raíz. Nada de "ya que estoy" ni refactors colados. **Sin comentarios**: el fix no agrega ninguno y borra los del archivo que toca, salvo directivas de herramienta, shebang y licencia.
-3. **El fix no está listo hasta que build, lint y estándares pasan limpios en la rama.** Los subagentes no ejecutan nada: las corridas que cuentan las hace el orquestador **sobre la rama consolidada**, y en revisión el auditor visual re-prueba el comportamiento.
+3. **El fix no está listo hasta que build, lint, estándares y la suite completa pasan limpios en la rama.** Las corridas que cuentan las hace el orquestador **sobre la rama consolidada**; en revisión, además, se re-aplican las mutaciones y se re-corren los ataques.
 4. Si el fix **no funciona**: STOP y contá. Menos de 3 intentos → volvé a Fase 1 con la información nueva. **3 o más fixes fallidos = problema de arquitectura**: frená, cuestioná los fundamentos y reportalo como freno real. El cuarto fix sin esa conversación está prohibido.
 
 ## Red flags — si te escuchás pensando esto, volvé a Fase 1
@@ -71,8 +71,8 @@ En HD los subagentes que tocan código **no ejecutan scripts**: no corren build,
 |--------|----------|
 | "Es simple, no necesita proceso" | Los bugs simples también tienen causa raíz. El proceso es rápido en bugs simples. |
 | "Es una emergencia, no hay tiempo" | Sistemático es MÁS RÁPIDO que prueba y error a ciegas. |
-| "Escribo un test después de confirmar que anda" | HD no escribe tests. La prueba es la reproducción que fallaba y ya no falla: sin ella escrita, el fix no se puede re-verificar mañana. |
-| "Sin tests no puedo probar el fix" | Sí podés: la reproducción la ejecuta el orquestador (o el auditor visual) y se repite igual antes y después. Es más lento que un test y es lo que hay. |
+| "Escribo el test después de confirmar que anda" | El test va antes: si no lo viste fallar, no sabés si reproduce el bug. |
+| "Ajusto el test para que pase con el fix" | El esperado sale del plan o del pedido. Si el fix no lo cumple, el fix está mal. |
 | "Corro el build yo para asegurarme" | Los subagentes no ejecutan scripts. Tu corrida no es evidencia: la rama la verifica el orquestador. |
 
 ## Cierre

@@ -16,7 +16,7 @@ description: "Skill suelta de Hiper-driven (HD), fuera de la cadena de fases y s
 - No es discovery: no pregunta para construir un contrato ni aprueba nada.
 - No es `hd-review`: no es un gate, no corrige y no audita la app.
 - No es `hd-debug`: no busca la causa raíz de un fix ni aplica uno.
-- No es `hd-e2e`: no levanta la app ni ejecuta flujos; esta skill es lectura estática.
+- No levanta la app ni ejecuta flujos: esta skill es lectura estática.
 - No es una fase HD: no escribe `spec.md`, `technical_spec.md`, planes, `waves.md`, ledger ni review-progress.
 
 ## Paso 0 — Delimitar el pedido

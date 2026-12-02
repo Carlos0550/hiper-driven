@@ -1,10 +1,13 @@
 <!--
   Template de technical spec — Framework Hiper-driven (HD)
   Lo escribe el orquestador para la implementación.
-  Es la entrada de la fase 3: la implementación no tiene el chat de discovery.
+  Es la entrada de la fase 3, que arranca en una conversación nueva: la
+  implementación no tiene el chat de discovery ni el de hd-spec.
   REGLA DURA: sin lógica ni implementaciones. Contratos (firmas, tipos,
   constantes, formatos): sí. Código: nunca.
-  NO HAY TESTS: la verificación es build + lint + estándares + revisión.
+  Sin planes ni olas: los escribe hd-implement. Acá van piezas y dependencias.
+  TESTS: cada ola termina con tests; cobertura >= 90% de líneas y ramas
+  sobre lo que toca, y ningún test por encima de 5 s.
 -->
 
 # Technical spec: <nombre-del-trabajo>
@@ -13,7 +16,7 @@
 - **De**: el orquestador
 - **Paquete**: .hd/<trabajo>/
 - **Spec**: .hd/<trabajo>/spec.md
-- **Planes**: .hd/<trabajo>/plans/
+- **Planes y olas**: los escribe hd-implement (plans/, waves.md)
 - **Prototipo**: .hd/<trabajo>/prototype/ | no aplica
 - **Memoria**: .hd/memory.md
 - **Modo**: directo | cambio chico | mega cambio
@@ -32,7 +35,6 @@
 |---|---|---|
 | technical_spec.md | este brief | primero |
 | spec.md | contrato con el humano | segundo |
-| plans/ | unidades de ejecución | después |
 | prototype/ | referencia visual | si hay UI |
 | discovery/ | notas y research | para dudas de contexto |
 | .hd/memory.md | hechos verificados y decisiones del humano | antes de preguntar cualquier cosa |
@@ -59,16 +61,15 @@
      formatos. Nada de implementación.
      Si no hay, "No aplica". -->
 
-## Mapa de planes, olas y teams (propuesta)
+## Piezas y dependencias
 
-<!-- La propuesta del orquestador. Se puede re-olear y rearmar teams,
-     nunca cambiar el alcance. La fuente autoritativa es waves.md, que se
-     escribe en la fase 3. Las olas van secuenciales; el paralelismo vive
-     dentro de la ola, en el team (máximo 5 agentes en un worktree). -->
+<!-- Hechos, no un reparto: qué piezas hay, qué archivos tocan
+     probablemente y de qué dependen. hd-implement las convierte en planes,
+     olas y teams con el código verificado delante. -->
 
-| Plan | Ola propuesta | Team (agente → pieza) | Objetivo | Depende de | Archivos |
-|---|---|---|---|---|---|
-| plan-01-... | 1 | dev-<zona> | ... | — | ... |
+| Pieza | Archivos probables | Depende de | Toca datos | Comportamientos que cubre |
+|---|---|---|---|---|
+| <...> | <...> | — | no | <#1, #2 del spec> |
 
 ## Resultado esperado
 
@@ -80,14 +81,19 @@
 <!-- Ruta, cómo abrirlo, qué cubre (flujos, estados, validaciones) y qué
      queda afuera. Si no hay UI: "No aplica (<motivo>)". -->
 
-## Verificación
+## Verificación y tests
 
 - **Build**: <comando> | no aplica
 - **Lint**: <comando> | no aplica
 - **Estándares**: <comando> | no aplica
-- **Baseline**: pendiente (se corre antes de la ola 1)
-- **Tests existentes**: <dónde están; no se tocan>
-- **Chequeos manuales**: <qué prueba el auditor visual al final>
+- **Test**: <comando> | se crea con hd-suite-test
+- **Cobertura**: <comando> | se crea con hd-suite-test
+- **Suite**: existe — <runner>, <n>% líneas / <n>% ramas | se monta con hd-suite-test antes de la ola 1 — runner <X> (decidido en discovery | ruling)
+- **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola; la global no baja
+- **Tiempo por test**: objetivo 3 s, tope 5 s
+- **Comportamiento existente a proteger**: <reglas que la suite tiene que seguir cubriendo>
+- **Baseline**: pendiente (lo corre hd-implement antes de la ola 1)
+- **Proyecto en local** (para el auditor adversarial de la fase 4): <comando de arranque, puerto, base local, seeds, cómo crear usuarios>
 
 ## Restricciones y convenciones
 
@@ -108,10 +114,10 @@
 ## Definición de terminado
 
 - Build + lint + estándares limpios en la rama, con evidencia fresca del orquestador.
-- Cada ola consolidada, commiteada y con gate verde.
-- Revisores independientes por ola sin hallazgos abiertos.
-- Auditor visual probó la feature completa de punta a punta, y la re-probó después de la corrección.
-- Sin tests: no se escriben, no se piden, no se aceptan.
+- Cada ola consolidada, con su commit de código y su commit de tests, y gate verde: suite completa, cobertura >= 90% de lo tocado y ningún test por encima de 5 s.
+- Revisores de código y de tests por ola sin hallazgos abiertos.
+- Mutaciones de control muertas: si se rompe una regla, algún test se pone rojo.
+- Auditoría adversarial resistida (o lo que rompió, corregido con su test de regresión).
 
 ## Preguntas abiertas
 

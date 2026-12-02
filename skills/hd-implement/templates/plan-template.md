@@ -1,12 +1,13 @@
 <!--
   Template de plan — Framework Hiper-driven (HD)
+  Lo escribe el orquestador en hd-implement (fase 3), antes de armar las olas.
   REGLA DURA: sin lógica ni implementaciones. Comportamiento esperado: en prosa.
   EXCEPCIÓN (contratos): firmas exactas, nombres de tipos, constantes,
   valores literales y formatos se fijan acá cuando otras olas los consumen.
 
-  NO HAY TESTS. El plan no declara archivos de tests ni flujos A/B:
-  el implementador escribe solo código, y el "Comportamiento esperado"
-  es lo que el revisor audita después, leyendo el diff contra este texto.
+  El "Comportamiento esperado" es la fuente de dos cosas: los tests que
+  escribe el equipo test-<zona> al final de la ola, y la revisión de la
+  fase 4. Si falta un caso borde acá, falta su test.
 
   El plan es la unidad de trabajo de un agente dentro del team de su ola.
   El paralelismo se CALCULA con Archivos/Interfaces/Depende de: dos piezas
@@ -27,6 +28,7 @@
 - **Crea (código)**: <ruta/exacta/archivo.ext>
 - **Modifica (código)**: <ruta/exacta/existente.ext>
 - **Elimina (código)**: <ruta/exacta/existente.ext> | no aplica
+- **Tests (los escribe test-<zona> al final de la ola)**: <ruta/exacta/del/test.ext> — crea | modifica
 
 ## Interfaces
 
@@ -42,16 +44,30 @@
 <!-- Qué se toca y qué NO se toca. Los límites son para que los agentes del
      mismo team no se pisen: cada uno conoce los archivos de los demás. -->
 
-## Comportamiento esperado (fuente de la auditoría)
+## Comportamiento esperado (fuente de los tests y de la revisión)
 
-<!-- Este apartado es lo que el revisor compara contra el código.
-     Tiene que incluir, en prosa:
+<!-- En prosa, y numerado para que cada punto tenga su test:
      - entradas y salidas exactas;
+     - cada regla y cada rama (qué condición, qué resultado);
      - casos borde;
      - errores y códigos;
-     - qué NO cambia (para que el implementador no invente alcance).
-     Si falta algo, el plan no está listo: el revisor va a denegar por
-     comportamiento no especificado, y la corrección va a ser adivinanza. -->
+     - qué NO cambia (comportamiento existente que los tests tienen que
+       seguir protegiendo).
+     Si falta algo, el plan no está listo: el test-<zona> no tiene de dónde
+     sacar el esperado y la revisión no tiene contra qué comparar. -->
+
+1. <regla o comportamiento>
+2. <caso borde>
+3. <error>
+
+## Tests esperados
+
+<!-- Qué tiene que cubrir el test-<zona>: un punto del comportamiento
+     esperado → al menos un test. Los tests existentes que este plan puede
+     afectar se listan para que sigan verdes. Tope: 5 s por test, objetivo 3. -->
+
+- **Cubre**: <punto 1, 2, 3...>
+- **Tests existentes que tienen que seguir verdes**: <rutas>
 
 ## Criterios de aceptación
 
@@ -64,15 +80,17 @@
      conocidas del lenguaje/librerías, interfaces congeladas con el resto
      del team.
 
-     Contrato del team (no negociable):
-     - trabaja en el worktree compartido de la ola, en sus archivos y en
-       ningún otro; puede leer lo de sus compañeros, nunca editarlo;
+     Contrato del dev-<zona> (no negociable):
+     - trabaja en el worktree compartido de la ola, en su zona; puede leer
+       lo de sus compañeros y corregirlo solo si está roto, anotándolo en
+       el tablero;
      - NO ejecuta scripts de ningún tipo: ni build, ni lint, ni tests, ni
        migraciones, ni servidores. El orquestador corre la evidencia.
-     - no commitea, no toca git, no crea archivos de verificación;
-     - no escribe tests: si el plan no dice qué pasa en un caso borde,
-       reporta NECESITA_CONTEXTO; no inventa comportamiento.
-     - NO escribe comentarios en el código: ni explicativos, ni TODOs, ni
-       separadores. Lo que haya que explicar va al ledger, al tablero o al
-       reporte; si el archivo que toca ya los trae, los borra en ese cambio
-       (salvo directivas de herramienta, shebang y licencia). -->
+     - no commitea, no toca git;
+     - NO escribe tests: los escribe el equipo test-<zona> al final de la
+       ola, desde este plan;
+     - si el plan no dice qué pasa en un caso borde, reporta
+       NECESITA_CONTEXTO; no inventa comportamiento;
+     - NO escribe comentarios en el código. Si el archivo que toca ya los
+       trae, los borra en ese cambio (salvo directivas de herramienta,
+       shebang y licencia). -->
