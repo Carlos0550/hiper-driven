@@ -20,7 +20,7 @@ En HD los subagentes que tocan código de producción **no ejecutan scripts**: n
 - **hd-implement**: el orquestador corre build, lint, estándares y la suite en la rama consolidada.
 - **hd-review**: el auditor adversarial y las mutaciones producen la reproducción; el orquestador corre el gate después de la corrección.
 - **Un fixer** recibe la reproducción ya ejecutada (output, test rojo, request o pasos, y resultado esperado) y razona sobre eso. Si no la recibió, la pide en su reporte; no la inventa ni la ejecuta por su cuenta.
-- Ejecutan para probar: los **escritores de tests** (`test-*`, solo sus archivos), el **auditor adversarial** de `hd-review`, el **`auditor-fast`** y el agente de la vía rápida.
+- Ejecutan para probar: los **escritores de tests** (`test-*`, solo sus archivos), el **auditor adversarial** de `hd-review` y el agente de la vía rápida.
 
 ## Cuándo se usa
 

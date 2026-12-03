@@ -232,7 +232,7 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 9. **Ola 0 (contratos) va primero y se cierra antes de seguir**, con sus tests. No es un checkpoint humano.
 10. **El paralelismo vive dentro de la ola.** Devs a la vez en el mismo worktree con zonas, interfaces congeladas y tablero; después, el equipo de tests. **Las olas van en serie.**
 11. **La ola de datos va última, sola, nunca en paralelo**: confirmación de datos en producción, respaldo y prueba en seco.
-12. **El orquestador no escribe código de producción ni tests.** **Los devs y los fixers no ejecutan scripts.** Ejecutan para probar: los escritores de tests (solo sus archivos), el auditor adversarial, el `auditor-fast` y el agente de la vía rápida.
+12. **El orquestador no escribe código de producción ni tests.** **Los devs y los fixers no ejecutan scripts.** Ejecutan para probar: los escritores de tests (solo sus archivos), el auditor adversarial y el agente de la vía rápida.
 13. **Una corrección por gate.** Si después de corregir sigue rojo, es **freno real**. Para bugs, **3 fixes fallidos = cuestionar la arquitectura**.
 14. **La unidad es la ola**: un worktree, dos commits (código y tests) y un gate. Los commits van **antes** del gate.
 15. **Todo trabajo va en una rama nueva, creada desde donde estás parado**: `hd/<trabajo>` en la cadena, `hd-fast/<slug>` en la vía rápida. Tu rama no recibe commits. **Solo se pushea la rama de trabajo y `hd-backup/<trabajo>`**: nunca la rama base, nunca la default, jamás `main` ni `master`, nunca `--force`.
@@ -267,14 +267,13 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 
 Para cambios directos sobre algo ya construido está `hd-fast-implement`, una **vía rápida fuera de la cadena de 5 fases**. **La invoca el humano**, en cualquier conversación, cuando quiere velocidad y no trazabilidad.
 
-Tiene **seis pasos por cambio**:
+Tiene **cinco pasos por cambio**:
 
 1. **Preguntas cortas**: solo si el pedido es ambiguo, más el runner si el repo no tiene suite.
 2. **Contexto y suite**: el agente crea la rama `hd-fast/<slug>` desde donde estás parado, lee el código, las convenciones, git y la memoria, toma el baseline de la suite y abre el registro. **Si no hay suite, primero `hd-suite-test`**, sin excepción.
 3. **Implementación**: el **mismo agente** hace el cambio, sin subagentes de trabajo.
 4. **Tests**: el mismo agente escribe los tests que cubren el cambio y corre la suite completa: verde, 90% de lo tocado y nada por encima de 5 s. El commit lleva código y tests juntos.
-5. **Auditoría visual exprés, solo si el cambio toca frontend o agrega vistas**: un `auditor-fast` lo prueba en el navegador. Si no hay frontend, no se lanza y la verificación son los tests.
-6. **Entrega**: pushea `hd-fast/<slug>`, te deja parado en ella y te dice "probalo", "está listo" o "no está listo".
+5. **Entrega**: pushea `hd-fast/<slug>`, te deja parado en ella y te dice "probalo", "está listo" o "no está listo".
 
 | | HD (flujo completo) | Vía rápida |
 |---|---|---|
@@ -283,7 +282,7 @@ Tiene **seis pasos por cambio**:
 | Rama y worktree | Rama nueva `hd/<trabajo>` y un worktree por ola | Rama nueva `hd-fast/<slug>`, sin worktree |
 | Tests | Por ola, escritos por agentes aparte | Por cambio, escritos por el mismo agente |
 | Commit | Código y tests por ola | Uno por cambio (código + tests), más el del registro |
-| Revisión | Código + tests + mutaciones + adversarial | No hay; auditoría visual exprés solo si hay frontend |
+| Revisión | Código + tests + mutaciones + adversarial | No hay, ni auditoría visual: el comportamiento lo cubren los tests |
 | Artefactos `.hd/` | Paquete, planes, waves, ledger | Un registro por cambio en `.hd/fast/` |
 | Para qué | Trabajo que tiene que ser confiable | Cambio que el humano asume, con su red de tests |
 
