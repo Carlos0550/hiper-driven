@@ -1,6 +1,6 @@
 ---
 name: hd-review
-description: "Fase 4 del framework Hiper-driven (HD), autónoma. Con todas las olas cerradas, despacha en una sola tanda, avisando el costo en tokens, tres lecturas independientes del trabajo: por ola, un revisor de código y un revisor de tests que juzga si los tests protegen el comportamiento o solo dan verde y propone mutaciones de control; y un auditor adversarial que levanta el proyecto en local e intenta romper lo construido como lo haría un usuario descuidado o malintencionado (entradas imposibles, archivos que no se piden, permisos salteados, carreras, ráfagas de miles de requests). Mientras tanto, el orquestador aplica las mutaciones: si la suite sigue verde con el código roto, el test no sirve. Una sola corrección —un fixer de código y un escritor de tests en paralelo—, gate con la suite completa, cobertura y tiempos, y una confirmación: las mutaciones que sobrevivieron ahora mueren y los ataques que rompían ahora no rompen. Si sale bien, hd-close se invoca solo. No hay auditoría visual ni prueba del humano."
+description: "Fase 4 del framework Hiper-driven (HD), autónoma. Con todas las olas cerradas, despacha en una sola tanda, avisando el costo en tokens, tres lecturas independientes del trabajo: por ola, un revisor de código y un revisor de tests que juzga si los tests protegen el comportamiento o solo dan verde y propone mutaciones de control; y un auditor adversarial que levanta el proyecto en local e intenta romper lo construido como lo haría un usuario descuidado o malintencionado (entradas imposibles, archivos que no se piden, permisos salteados, carreras, ráfagas de miles de requests). Mientras tanto, el orquestador aplica las mutaciones: si los tests del área siguen verdes con el código roto, el test no sirve. Los rojos de la CI, que corre la suite completa en la nube, entran como hallazgos. Una sola corrección —un fixer de código y un escritor de tests en paralelo—, gate con los tests afectados, cobertura, tiempos y la CI en verde (la suite completa nunca corre en local), y una confirmación: las mutaciones que sobrevivieron ahora mueren y los ataques que rompían ahora no rompen. Si sale bien, hd-close se invoca solo. No hay auditoría visual ni prueba del humano."
 ---
 
 # HD — Fase 4: Revisión
@@ -84,6 +84,7 @@ La fija quien reporta. La consolidación puede **subirla**, nunca bajarla: bajar
 13. **Nada se instala dentro del repo.** Las herramientas del auditor viven fuera del árbol; lo que haya que tocar en el repo lo hace el orquestador.
 14. **Un comentario en el código o en un test es un hallazgo.** Se corrige borrándolo. Excepción: directivas de compilador o linter, shebang y licencia.
 15. **El contexto no autoriza a cortar.** Si aprieta, se delega más y se lee por ruta; la fase no se entrega a medias.
+16. **La suite completa nunca corre en local.** En local corren los tests afectados y los del área de cada mutación; la suite completa es la corrida de la CI sobre el commit (ver "La suite completa corre en la nube" en `hd-suite-test`). La CI se espera sin poll corto y sin frenar lo que se puede hacer mientras.
 
 ## Paso 0 — Estado de cierre y preparación
 
@@ -92,7 +93,7 @@ Verificá:
 - todas las olas de `waves.md` en `cerrada`, con sus dos commits (código y tests) y el gate verde;
 - los worktrees del trabajo eliminados (`git worktree list`) y la rama limpia, salvo artefactos `.hd/`;
 - el `ledger.md`, `waves.md` y `review-progress.md` al día, y el respaldo al día si está habilitado;
-- los comandos `Test:` y `Cobertura:` del spec, y la suite completa verde en la rama (corrida tuya, con log).
+- los comandos `Test:`, `Tests afectados:` y `Cobertura:` del spec, y la **corrida de la CI** del último push al respaldo (`CI:` en el ledger). Si sigue en curso, **no la esperes para despachar la tanda**: se lee antes de consolidar (Paso 3). Si no hay CI, anotá `Suite completa: sin CI` como riesgo para el cierre.
 
 Prepará el material **por ruta**:
 
@@ -206,7 +207,8 @@ Presupuesto: las mutaciones son baratas porque cada una corre solo los tests de 
 
 Cuando terminan **todos**:
 
-- Leé los reportes (no los pegues en el chat) y consolidá una lista única, deduplicada y ordenada por severidad, con el origen de cada hallazgo (código, tests, mutación o ataque).
+- **Leé la CI del HEAD del trabajo**: si todavía corre, esperala (`gh run watch <id> --exit-status`). Cada test rojo, triageado contra la base como dice `hd-suite-test`, es un hallazgo de código con origen `CI`, salvo los rojos del baseline con la misma firma. Bajá también el reporte de cobertura global: si bajó respecto de la CI de la base, es un hallazgo de tests.
+- Leé los reportes (no los pegues en el chat) y consolidá una lista única, deduplicada y ordenada por severidad, con el origen de cada hallazgo (código, tests, mutación, ataque o CI).
 - **Verificá el árbol**: `git status --porcelain` contra `reports/adversarial/arbol-antes.txt`. Una diferencia **fuera de `.hd/`** es residuo del auditor: se revierte, se anota y se corrige en su origen.
 - Un ataque o un hallazgo sin pasos reproducibles no se manda a corregir: se devuelve **una vez** a quien lo reportó.
 - Volcá todo a `review-progress.md` (template en `templates/review-progress-template.md`).
@@ -237,7 +239,7 @@ El orquestador:
 
 1. Revisa con `git status` y `diff --stat` que cada hallazgo tenga su cambio y ninguno de más, y que cada uno se quedó en su zona.
 2. Consolida con `cherry-pick -n` y hace dos commits: `hd(<trabajo>): corrección de revisión` (código) y `hd(<trabajo>): tests de la revisión`. Después respalda.
-3. Corre **el gate en la rama**: build, lint, estándares, comentarios, **suite completa verde, cobertura de 90% o más de líneas y ramas** sobre el código del trabajo, **y ningún test por encima de 5 s**. Si sigue rojo, **freno real**: no hay segunda corrección.
+3. Corre **el gate en la rama**: build, lint, estándares, comentarios, **tests afectados en verde** (los del trabajo, los de regresión y los que cubren lo que tocó la corrección), **cobertura de 90% o más de líneas y ramas** sobre el código del trabajo **y ningún test por encima de 5 s**. Después **pushea al respaldo y espera la CI de ese commit: la suite completa tiene que salir verde**. Mientras la CI corre, avanzá con la confirmación (Paso 5); el veredicto verde exige las dos. Si algo sigue rojo, **freno real**: no hay segunda corrección.
 4. Anota en el ledger y en `review-progress.md` qué hallazgo se corrigió con qué commit.
 
 ## Paso 5 — Confirmación (una sola vez)
@@ -256,7 +258,7 @@ El código corregido **no se re-revisa**: la confirmación y el gate son la evid
 ## Paso 6 — Cierre y encadenado
 
 1. Actualizá `review-progress.md`: bloque por ola (código y tests), mutaciones, auditoría adversarial, corrección, confirmación y veredicto global.
-2. Actualizá el ledger: `Revisión: <N> agentes, <n> hallazgos (<código>/<tests>/<mutaciones>/<ataques>), corregidos <shas>`, `Mutaciones: <muertas>/<total>`, `Adversarial: RESISTE | SE_ROMPE corregido | NO_VERIFICABLE`, `Gate: build <r>, lint <r>, estándares <r>, suite <r>, cobertura <n>%, test más lento <s>`.
+2. Actualizá el ledger: `Revisión: <N> agentes, <n> hallazgos (<código>/<tests>/<mutaciones>/<ataques>), corregidos <shas>`, `Mutaciones: <muertas>/<total>`, `Adversarial: RESISTE | SE_ROMPE corregido | NO_VERIFICABLE`, `Gate: build <r>, lint <r>, estándares <r>, afectados <r>, cobertura <n>%, test más lento <s>`, `CI: <link> — <verde | roja | sin CI> sobre <sha>`.
 3. Bajá el proyecto levantado.
 4. **Cargá la skill `hd-close` VOS MISMO** y ejecutá la fase 5. No esperes aprobación humana.
 
@@ -279,6 +281,7 @@ El código corregido **no se re-revisa**: la confirmación y el gate son la evid
 | "La cobertura está en 95%, los tests están bien" | La cobertura dice qué líneas corrieron, no qué se verificó. La mutación que sobrevive es la prueba de que el test no protege. |
 | "Con un revisor por ola que mire código y tests alcanza" | Son dos preguntas distintas. El revisor de tests se pregunta qué pasa si se rompe la regla, no si el código está bien. |
 | "Las mutaciones son caras" | Cada una corre los tests de su área, con tope de 5 s por test: segundos. Lo caro es el bug que pasa con la suite en verde. |
+| "Corro la suite completa en local después de la corrección, así no espero la CI" | Son 20 a 50 minutos con la máquina tomada, y la CI la corre igual. Mientras tanto se avanza con la confirmación. |
 | "Ningún usuario va a subir un .exe en el campo de avatar" | El auditor no prueba al usuario promedio: prueba al descuidado y al malintencionado. |
 | "La ráfaga de requests es un DoS" | Es contra tu propio proyecto en local, con tope. Lo que muestra es si hay límite de tasa y si el servidor aguanta. |
 | "Le pego a staging que ya está levantado" | Solo local. Staging tiene datos, terceros y otros usuarios. |

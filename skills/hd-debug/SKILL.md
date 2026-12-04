@@ -17,7 +17,7 @@ Si no completaste la Fase 1, no podés proponer fixes. Arreglar síntomas es fra
 
 En HD los subagentes que tocan código de producción **no ejecutan scripts**: no corren build, lint, tests ni servidores, y no commitean.
 
-- **hd-implement**: el orquestador corre build, lint, estándares y la suite en la rama consolidada.
+- **hd-implement**: el orquestador corre build, lint, estándares y los tests afectados en la rama consolidada. La suite completa nunca corre en local: la corre la CI.
 - **hd-review**: el auditor adversarial y las mutaciones producen la reproducción; el orquestador corre el gate después de la corrección.
 - **Un fixer** recibe la reproducción ya ejecutada (output, test rojo, request o pasos, y resultado esperado) y razona sobre eso. Si no la recibió, la pide en su reporte; no la inventa ni la ejecuta por su cuenta.
 - Ejecutan para probar: los **escritores de tests** (`test-*`, solo sus archivos), el **auditor adversarial** de `hd-review` y el agente de la vía rápida.
@@ -51,7 +51,7 @@ En HD los subagentes que tocan código de producción **no ejecutan scripts**: n
 
 1. **Test de regresión ANTES del fix, y el mismo test después.** La reproducción se escribe como test (por quien escribe tests en esa fase: `test-*`, `test-review` o el agente de la vía rápida): falla hoy, pasa con el fix y se queda en la suite para que el bug no vuelva. Mismas reglas que `hd-suite-test`: un comportamiento, 5 s de tope, sin red real. Si no podés reproducirlo, o no entendiste la causa (volvé a la Fase 1) o es intermitente y necesitás más instrumentación, no un fix a ciegas.
 2. **Un solo cambio** que ataca la causa raíz. Nada de "ya que estoy" ni refactors colados. **Sin comentarios**: el fix no agrega ninguno y borra los del archivo que toca, salvo directivas de herramienta, shebang y licencia.
-3. **El fix no está listo hasta que build, lint, estándares y la suite completa pasan limpios en la rama.** Las corridas que cuentan las hace el orquestador **sobre la rama consolidada**; en revisión, además, se re-aplican las mutaciones y se re-corren los ataques.
+3. **El fix no está listo hasta que build, lint, estándares y los tests afectados pasan limpios en la rama, y la CI corre la suite completa en verde.** Las corridas locales que cuentan las hace el orquestador **sobre la rama consolidada**, y nunca incluyen la suite completa: esa es la corrida de la CI después del push. En revisión, además, se re-aplican las mutaciones y se re-corren los ataques.
 4. Si el fix **no funciona**: STOP y contá. Menos de 3 intentos → volvé a Fase 1 con la información nueva. **3 o más fixes fallidos = problema de arquitectura**: frená, cuestioná los fundamentos y reportalo como freno real. El cuarto fix sin esa conversación está prohibido.
 
 ## Red flags — si te escuchás pensando esto, volvé a Fase 1

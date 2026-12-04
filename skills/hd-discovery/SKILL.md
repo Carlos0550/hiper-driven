@@ -22,7 +22,7 @@ El tiempo del humano es lo más caro de esta fase. Las preguntas se reservan par
 - **Alcance**: qué entra y qué no, cuando hay más de una lectura razonable.
 - **Datos en producción**: si los hay, si se pueden respaldar y probar en seco. Siempre que el trabajo toque datos existentes.
 - **Costos y riesgos que el humano asume**: un servicio pago, un modelo premium, algo irreversible.
-- **Runner de tests**, solo si el repo no tiene suite (ver más abajo).
+- **Runner de tests**, solo si el repo no tiene suite, y **servicio de CI**, solo si no hay CI que la corra (ver más abajo).
 - **Resumen visual al cierre**: si quiere que `hd-close` arme la web que explica el cambio. Se pregunta siempre, salvo que la memoria ya tenga su preferencia para el proyecto.
 
 **Lo decide el modelo** (y lo declara en el resumen como auto-decisión):
@@ -128,7 +128,7 @@ El reporte es una pista, no evidencia.
 1. Leé el reporte y el resumen.
 2. Abrí **vos** los 3-10 puntos que sostienen el diseño: puntos de entrada, contratos, modelo de datos, archivos que se van a tocar, comandos de verificación, consumidores.
 3. Contrastá la línea citada con lo que dice el archivo. Lo que no se puede verificar no entra.
-4. **Suite de tests**: confirmá si el repo (o cada repo del workspace) tiene suite, con qué runner, con qué comando y con qué cobertura. Si no tiene, o está claramente por debajo del 90%, la pregunta del runner entra en el Paso 3.
+4. **Suite de tests y CI**: confirmá si el repo (o cada repo del workspace) tiene suite, con qué runner, con qué comando (completo y de tests afectados) y con qué cobertura, y si hay una CI que corra la suite completa en la nube. Si no tiene suite, o está claramente por debajo del 90%, la pregunta del runner entra en el Paso 3; si no tiene CI, también la del servicio.
 5. Volcá cada hallazgo verificado a `.hd/memory.md` como `[hecho]` con `archivo:línea`.
 6. **Armá la lista de preguntas y la de auto-decisiones** antes de preguntar nada: cada duda va a una lista o a la otra, según la regla de arriba.
 7. Escribí `.hd/<trabajo>/discovery/notes.md` (template en `templates/discovery-notes-template.md`).
@@ -153,6 +153,7 @@ Reglas:
 - **Si el humano dice "no sé"**, aplicá la recomendada, marcala como auto-decisión en el resumen y seguí.
 - **Si el pedido toca datos existentes**, la pregunta de datos en producción va sí o sí en la primera ronda.
 - **Si el repo no tiene suite de tests**, una pregunta por repo con la recomendación de `hd-suite-test`: qué runner encaja en ese ecosistema y por qué, las 2 o 3 opciones con su costo y, si hay frontend, si se suman flujos con Playwright. La respuesta va a la memoria como `[decidido] Suite <repo>: <runner> ...`. Así `hd-implement` monta la suite sin volver a preguntar.
+- **Si el repo no tiene CI** que corra la suite, en la misma ronda va la pregunta del servicio, con la recomendación de `hd-suite-test`: **GitHub Actions**, por ser el más barato, y las alternativas que encajen con dónde vive el repo. Se explica en una línea por qué: la suite completa nunca corre en local (puede tardar de 20 a 50 minutos y tomar toda la máquina), así que sin CI no corre en ningún lado. La respuesta va como `[decidido] CI <repo>: <servicio>`.
 - **Si conviene un modelo premium**, la pregunta va en la misma ronda, con precio y tareas. Una sola vez.
 - **El resumen visual** va en la última ronda, como pregunta corta: *"¿Querés que al cerrar arme el resumen visual del cambio (una web con el antes y el después, el flujo nuevo, las piezas y cómo probarlo)?"*. Opciones: sí / no / sí, siempre en este proyecto / no, nunca en este proyecto. La respuesta va a la memoria como `[decidido] Resumen visual: sí | no (este trabajo | siempre en el proyecto)`. Si la memoria ya tiene una preferencia de proyecto, no se pregunta.
 - **Cada respuesta se vuelca el mismo turno** a la memoria como `[decidido]` y a `notes.md`.
@@ -197,7 +198,7 @@ El resumen trae, en lenguaje de producto:
    - **Si falla o no se cumple**: errores, rechazos, bordes, con lo que el humano decidió en las preguntas.
    - **No cambia**: lo que queda igual.
 3. **Auto-decisiones**: la lista de lo que decidiste vos, una línea cada una con el porqué, para que el humano corrija lo que no le cierre. Sin esta lista, el resumen no es transparente.
-4. **Tests**: si hay suite, que cada ola termina con tests que cubren el 90% de lo que toca; si no la hay, que antes de la ola 1 se monta con `hd-suite-test` y el runner elegido.
+4. **Tests**: si hay suite, que cada ola termina con tests que cubren el 90% de lo que toca; si no la hay, que antes de la ola 1 se monta con `hd-suite-test` y el runner elegido. En local corren solo los tests afectados; la suite completa, en la CI.
 5. **Alcance**: qué entra, qué no entra y qué no se puede romper.
 6. **Criterios de aceptación**, **riesgos** y **datos en producción** si aplica.
 7. **El prototipo**: cómo abrirlo y qué mirar.
@@ -229,7 +230,7 @@ Cada cambio de modo se anota con su motivo en las notas y se muestra en el resum
 3. **Rondas de hasta 4 preguntas**, agrupadas, con la recomendada primero y la salida de "necesito más contexto".
 4. **La memoria se consulta antes y se escribe después.** Nada se busca dos veces ni se pregunta dos veces.
 5. **El research se delega; la verificación del camino crítico es del orquestador.**
-6. **Si el repo no tiene suite, el runner se decide acá.** Nunca en una fase autónoma.
+6. **Si el repo no tiene suite o CI, el runner y el servicio de CI se deciden acá.** Nunca en una fase autónoma.
 7. **Un resumen, una aprobación.** Comportamientos, auto-decisiones y prototipo se aprueban juntos.
 8. **Lo que el humano aprueba es lo que se escribe.** Ni una coma de alcance que no esté en el resumen aprobado.
 9. **Un pedido, un trabajo.** Si el humano mezcla objetivos, lo partís o lo hacés explícito antes de seguir.

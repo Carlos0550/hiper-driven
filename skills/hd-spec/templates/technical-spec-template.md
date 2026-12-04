@@ -87,9 +87,11 @@
 - **Lint**: <comando> | no aplica
 - **Estándares**: <comando> | no aplica
 - **Test**: <comando> | se crea con hd-suite-test
+- **Tests afectados**: <comando> | se crea con hd-suite-test — lo único que corre en local
 - **Cobertura**: <comando> | se crea con hd-suite-test
 - **Suite**: existe — <runner>, <n>% líneas / <n>% ramas | se monta con hd-suite-test antes de la ola 1 — runner <X> (decidido en discovery | ruling)
-- **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola; la global no baja
+- **CI** (suite completa, nunca en local): <servicio> — <workflow> — se dispara con los push a hd/**, hd-fast/** y hd-backup/** | se monta con hd-suite-test (<servicio>) | ninguna (riesgo)
+- **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola, medida con los tests afectados; la global, medida por la CI, no baja
 - **Tiempo por test**: objetivo 3 s, tope 5 s
 - **Comportamiento existente a proteger**: <reglas que la suite tiene que seguir cubriendo>
 - **Baseline**: pendiente (lo corre hd-implement antes de la ola 1)
@@ -114,7 +116,8 @@
 ## Definición de terminado
 
 - Build + lint + estándares limpios en la rama, con evidencia fresca del orquestador.
-- Cada ola consolidada, con su commit de código y su commit de tests, y gate verde: suite completa, cobertura >= 90% de lo tocado y ningún test por encima de 5 s.
+- Cada ola consolidada, con su commit de código y su commit de tests, y gate verde: tests afectados, cobertura >= 90% de lo tocado y ningún test por encima de 5 s.
+- Suite completa verde en la CI sobre el commit revisado (nunca corrida en local).
 - Revisores de código y de tests por ola sin hallazgos abiertos.
 - Mutaciones de control muertas: si se rompe una regla, algún test se pone rojo.
 - Auditoría adversarial resistida (o lo que rompió, corregido con su test de regresión).

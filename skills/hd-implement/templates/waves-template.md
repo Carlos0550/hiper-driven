@@ -19,7 +19,8 @@
     corren sus archivos de test; 5 s de tope por test, 3 de objetivo.
   - Los devs NO ejecutan scripts; nadie commitea salvo el orquestador, que
     hace dos commits por ola (código y tests) y corre el gate: build, lint,
-    estándares, suite completa, cobertura >= 90% de lo que tocó la ola y
+    estándares, tests afectados (la suite completa NUNCA en local: la corre
+    la CI con el push al respaldo), cobertura >= 90% de lo que tocó la ola y
     ningún test por encima de 5 s.
   - Cada agente se despacha con el modelo del catálogo que corresponde a su
     tarea (research barato, implementación y tests calidad/precio, QA y
@@ -46,12 +47,13 @@
 - **Coincide**: <...>
 - **No coincide**: <...> → <ruling / enmienda / freno real>
 - **Footprints**: <ok | ajustes>
-- **Baseline**: <sha> — <n> hallazgos (<firmas>) — suite <verdes>/<total>, cobertura <n>% líneas / <n>% ramas
+- **Baseline**: <sha> — <n> hallazgos (<firmas>) — afectados <verdes>/<total>, cobertura de lo que se toca <n>% líneas / <n>% ramas — CI base: <run> <verde | n rojos | sin corridas | sin CI>
 
 ## Suite de tests
 
 - **Runner**: <runner> — decidido en discovery (memoria) | ruling
-- **Comandos**: Test: <...> · Cobertura: <...>
+- **Comandos**: Test (suite completa, solo CI): <...> · Tests afectados (local): <...> · Cobertura: <...>
+- **CI**: <servicio> — <workflow> | montada con hd-suite-test | ninguna (riesgo)
 - **Estado al entrar**: existía (<n>% líneas / <n>% ramas) | no existía
 - **hd-suite-test**: no hizo falta | corrida — .hd/suite/estado.md — commits <shas>
 

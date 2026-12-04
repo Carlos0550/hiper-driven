@@ -7,7 +7,7 @@ Dos pilares:
 - **SDD (Spec Driven Development)**: ningún código se escribe sin un contrato que diga *qué*, *por qué* y *cómo se valida*.
 - **Verificación en cuatro capas**:
   - **Estática**: build, lint y estándares en cada ola.
-  - **Tests**: cada ola termina con tests escritos desde el plan, con 90% o más de cobertura de líneas y ramas sobre lo que toca y ningún test por encima de 5 segundos.
+  - **Tests**: cada ola termina con tests escritos desde el plan, con 90% o más de cobertura de líneas y ramas sobre lo que toca y ningún test por encima de 5 segundos. En local corren solo los tests afectados; **la suite completa corre en la CI**, en la nube.
   - **Semántica**: revisores independientes leen el código y juzgan si los tests protegen algo o solo dan verde, con mutaciones de control como prueba.
   - **Adversarial**: un auditor levanta el proyecto en local e intenta romperlo.
 
@@ -94,7 +94,7 @@ El humano invoca la skill con su pedido. El orquestador:
 1. **Delega un research automático** (`research-inicial`) que busca qué existe, dónde vive, quién lo consume, qué reglas de negocio y ramas tiene el código hoy, qué casos borde maneja y **si hay suite de tests**. El orquestador **verifica a mano** los 3-10 hallazgos que sostienen el diseño.
 2. **Pregunta solo lo que es del humano**, en **rondas de hasta 4 preguntas**: lógica de negocio, comportamiento esperado, casos borde (*"si el pago se aprueba pero el stock se agotó en el medio, ¿qué pasa?"*), qué pasa si algo no se cumple, alcance, datos en producción y costos, y si querés el **resumen visual** al cierre. Cada pregunta viene con opciones y la recomendada primero.
 3. **Decide lo técnico**: nombres, estructura y defaults razonables los decide el modelo y los muestra como **auto-decisiones** en el resumen. Lo que es caro si sale mal (público o privado, se cobra, borra datos) se pregunta.
-4. **Si el repo no tiene suite de tests**, pregunta acá el runner, con la recomendación de `hd-suite-test`, para que la cadena no tenga que volver a preguntar.
+4. **Si el repo no tiene suite de tests o CI**, pregunta acá el runner y el servicio de CI (GitHub Actions recomendado), con la recomendación de `hd-suite-test`, para que la cadena no tenga que volver a preguntar.
 5. **Arma el prototipo visual con hasta 5 subagentes** coordinados.
 6. **Muestra un resumen único**: comportamientos (qué los dispara, qué hacen, qué muestran, qué pasa si fallan, qué no cambia), auto-decisiones, tests, alcance, prototipo y modelos. **Una sola aprobación.** Con el OK, carga `hd-spec`.
 
@@ -110,13 +110,13 @@ Con el resumen aprobado, el orquestador escribe `spec.md` (con los comportamient
 
 1. **Crea la rama de trabajo** `hd/<trabajo>` desde la rama donde estás parado (`dev`, `testing` o la que sea) y hace del paquete su primer commit. Tu rama no recibe ni un commit.
 2. **Re-deriva el paquete** contra el código.
-3. **Monta la suite si falta**: carga `hd-suite-test` con el runner que el humano eligió en discovery, sin preguntar.
-4. **Corre el baseline**: build, lint, estándares, suite, cobertura y tiempos.
+3. **Monta la suite o la CI si faltan**: carga `hd-suite-test` con el runner y la CI que el humano eligió en discovery, sin preguntar.
+4. **Corre el baseline**: build, lint, estándares, tests afectados, cobertura y tiempos en local, más la última corrida de la CI en la rama base.
 5. **Escribe los planes**, con el comportamiento esperado numerado y los tests esperados, y `waves.md`. Un `qa-planes` independiente los audita.
 6. **Ejecuta las olas en serie.** Cada ola tiene dos tiempos en un mismo worktree:
    - **Devs**: entre 2 y 5 trabajan a la vez, cada uno en su zona, con un **tablero** compartido donde anotan qué hicieron y por qué.
    - **Tests**: al terminar los devs, entre 1 y 5 `test-<zona>` **distintos de los devs** cubren el comportamiento de la ola **desde el plan, no desde el código**. Corren solo sus archivos de test.
-7. **Consolida**: el orquestador hace dos commits (código y tests) y corre el gate: build, lint, estándares, comentarios, **suite completa en verde, 90% o más de cobertura de líneas y ramas sobre lo que tocó la ola y ningún test por encima de 5 s**. Si falla, hay una corrección con fixer; si sigue rojo, freno real.
+7. **Consolida**: el orquestador hace dos commits (código y tests) y corre el gate: build, lint, estándares, comentarios, **tests afectados en verde, 90% o más de cobertura de líneas y ramas sobre lo que tocó la ola y ningún test por encima de 5 s**. El push al respaldo dispara la CI con la suite completa; la ola no la espera y sus rojos entran al gate siguiente o a la revisión. Si falla, hay una corrección con fixer; si sigue rojo, freno real.
 
 **Esta fase no revisa.** La revisión independiente es la fase 4.
 
@@ -134,9 +134,9 @@ En una sola tanda, avisando el costo en tokens:
   - doble envío y carreras;
   - **ráfagas de requests** para ver si hay límite de tasa y si el servidor aguanta, con tope y solo contra local.
 
-Mientras tanto, el orquestador **aplica las mutaciones** en un worktree aparte: **una mutación que sobrevive con la suite en verde prueba que el test no protege nada**.
+Mientras tanto, el orquestador **aplica las mutaciones** en un worktree aparte: **una mutación que sobrevive con los tests de su área en verde prueba que el test no protege nada**. Antes de consolidar, lee la CI del trabajo: sus rojos son hallazgos.
 
-Una sola corrección: el `fixer-review` toca producción y el `test-review` toca tests, a la vez. **Cada hallazgo corregido deja su test de regresión.** Después, gate y **confirmación**: las mutaciones que sobrevivieron ahora tienen que morir y los ataques que rompían, no romper. Si no, freno real. **No hay auditoría visual en la cadena.**
+Una sola corrección: el `fixer-review` toca producción y el `test-review` toca tests, a la vez. **Cada hallazgo corregido deja su test de regresión.** Después, gate (tests afectados en local y suite completa en la CI) y **confirmación**: las mutaciones que sobrevivieron ahora tienen que morir y los ataques que rompían, no romper. Si no, freno real. **No hay auditoría visual en la cadena.**
 
 ### Fase 5: Cierre (automática)
 
@@ -212,9 +212,9 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 |---|---|---|---|
 | **G0: Paquete** | `qa-artefactos` | coherencia con lo aprobado, comportamientos completos, criterios verificables, technical spec suficiente, estrategia de tests, prototipo | una corrección; si sigue rojo, no se implementa |
 | **G0b: Planes** | `qa-planes` | cobertura del spec, comportamiento esperado completo, tests previstos, zonas, olas | una corrección; si sigue rojo, freno real |
-| **G1: Ola** | orquestador | build, lint, estándares, comentarios, **suite completa, cobertura ≥ 90% de lo tocado, ningún test > 5 s** | una corrección con fixer y `hd-debug`; si sigue rojo, freno real |
+| **G1: Ola** | orquestador | build, lint, estándares, comentarios, **tests afectados, cobertura ≥ 90% de lo tocado, ningún test > 5 s** (la suite completa, en la CI) | una corrección con fixer y `hd-debug`; si sigue rojo, freno real |
 | **G2: Revisión** | revisores de código y de tests por ola + auditor adversarial, en una tanda; mutaciones del orquestador | seguridad, lógica, desviaciones, tests que no protegen, mutaciones que sobreviven, ataques que rompen | una corrección (fixer ∥ test-review), cada hallazgo con su test de regresión |
-| **G3: Confirmación** | orquestador | las mutaciones sobrevivientes mueren, los ataques ya no rompen, gate verde | freno real con diagnóstico |
+| **G3: Confirmación** | orquestador | las mutaciones sobrevivientes mueren, los ataques ya no rompen, gate verde, CI verde | freno real con diagnóstico |
 | **G4: Cierre** | orquestador | todo lo anterior en verde + rama de trabajo pusheada + resumen visual abierto sin errores (si se pidió) | freno real con diagnóstico al humano |
 
 **Los revisores nunca son opcionales.** La independencia es parte del gate: el dev no escribe sus tests, el que revisa no corrige y el que corrige no audita.
@@ -226,7 +226,7 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 3. **Un resumen, una aprobación.** Comportamientos, auto-decisiones y prototipo se aprueban juntos. El resumen es el contrato real del humano.
 4. **El comportamiento esperado va antes que el código.** El plan fija en prosa, numerado, qué debe hacer el código. De ahí salen los tests y contra eso revisan los revisores.
 5. **Los tests son obligatorios.** Cada ola termina con tests escritos por agentes distintos de los devs, desde el plan. Si el repo no tiene suite, primero `hd-suite-test`. **Cada test dura 5 segundos como máximo (objetivo: 3)**: un test por comportamiento, los casos parametrizados, sin red real, sin `sleep`, sin reloj real.
-6. **Cobertura mínima: 90% de líneas y de ramas** sobre lo que toca cada ola; la global no baja. No se excluye lógica de negocio para llegar al número.
+6. **Cobertura mínima: 90% de líneas y de ramas** sobre lo que toca cada ola; la global, que mide la CI, no baja. No se excluye lógica de negocio para llegar al número.
 7. **Un test no certifica un bug.** El esperado sale del plan o del pedido, nunca de lo que el código devuelve.
 8. **La cobertura no prueba nada sola.** En la revisión, las mutaciones de control muestran si los tests detectan una regla rota.
 9. **Ola 0 (contratos) va primero y se cierra antes de seguir**, con sus tests. No es un checkpoint humano.
@@ -251,10 +251,11 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 28. **Cada tarea delegada lleva el modelo que le corresponde.** Los precios se verifican en internet; los premium (más de 5 USD/M) solo con permiso explícito.
 29. **Entender no es tocar.** La lupa (`hd-logic-comprehension`) es solo lectura y se invoca solo a mano.
 30. **Ningún comentario en el código ni en los tests.** Excepciones: directivas de compilador, linter o formatter, shebang y licencias.
+31. **La suite completa nunca corre en local**, salvo dentro de `hd-suite-test`, que la está creando: puede tardar de 20 a 50 minutos y tomar toda la máquina. En local corren los tests afectados; la suite completa la corre la CI en cada push de una rama de trabajo. Sin CI, no corre en ningún lado y es un riesgo que se reporta.
 
 ## La suite de tests: `hd-suite-test`
 
-`hd-suite-test` monta la suite de tests automatizados de un repo, o de un workspace con varios repos conectados, cuando no existe o no llega al 90%. **La invoca el humano a mano**, o la cadena cuando el repo no tiene suite: `hd-implement` antes de la ola 1 y `hd-fast-implement` antes del cambio.
+`hd-suite-test` monta la suite de tests automatizados de un repo, o de un workspace con varios repos conectados, cuando no existe o no llega al 90%, y la CI que la corre en la nube. **La invoca el humano a mano**, o la cadena cuando el repo no tiene suite o CI: `hd-implement` antes de la ola 1 y `hd-fast-implement` antes del cambio.
 
 - **El runner lo elige el humano.** La skill le explica qué opciones encajan en su ecosistema (pytest, Jest, Vitest, Playwright, JUnit, `go test`…), cuál recomienda y por qué. En la cadena, la pregunta se hace en discovery y no se repite.
 - **La premisa**: una función con muchos `if`, `case` y helpers es la cicatriz de bugs y casos borde que costó resolver. Cada rama es una regla y tiene su test.
@@ -262,6 +263,7 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 - **Escritores por área** cubren cada regla, en paralelo, y corren solo sus archivos.
 - **90% de líneas y ramas**, por repo y por módulo de núcleo. **Ningún test pasa de 5 segundos** (objetivo: 3): nada de un test que recorre veinte casos asíncronos en un loop.
 - **No toca código de producción.** Lo que parece un bug queda como fallo esperado más hallazgo para el humano; lo no testeable sin refactor, también.
+- **Es la única skill que corre la suite completa en local**, porque la está creando. Deja montados el comando de **tests afectados** (lo único que corre en local en el resto de HD) y la **CI** que corre la suite completa en cada push de `hd/**`, `hd-fast/**` y `hd-backup/**`. Recomendada: **GitHub Actions**, la más barata (gratis en repos públicos y con minutos incluidos en privados); alternativas: GitLab CI, Bitbucket Pipelines, CircleCI o Buildkite, según dónde viva el repo.
 
 ## La vía rápida: `hd-fast-implement`
 
@@ -270,9 +272,9 @@ Para cambios directos sobre algo ya construido está `hd-fast-implement`, una **
 Tiene **cinco pasos por cambio**:
 
 1. **Preguntas cortas**: solo si el pedido es ambiguo, más el runner si el repo no tiene suite.
-2. **Contexto y suite**: el agente crea la rama `hd-fast/<slug>` desde donde estás parado, lee el código, las convenciones, git y la memoria, toma el baseline de la suite y abre el registro. **Si no hay suite, primero `hd-suite-test`**, sin excepción.
+2. **Contexto y suite**: el agente crea la rama `hd-fast/<slug>` desde donde estás parado, lee el código, las convenciones, git y la memoria, toma el baseline de los tests afectados y de la CI de la base, y abre el registro. **Si no hay suite o CI, primero `hd-suite-test`**, sin excepción.
 3. **Implementación**: el **mismo agente** hace el cambio, sin subagentes de trabajo.
-4. **Tests**: el mismo agente escribe los tests que cubren el cambio y corre la suite completa: verde, 90% de lo tocado y nada por encima de 5 s. El commit lleva código y tests juntos.
+4. **Tests**: el mismo agente escribe los tests que cubren el cambio y corre los tests afectados: verde, 90% de lo tocado y nada por encima de 5 s. La suite completa la corre la CI cuando se pushea la rama; la entrega lleva el link de esa corrida. El commit lleva código y tests juntos.
 5. **Entrega**: pushea `hd-fast/<slug>`, te deja parado en ella y te dice "probalo", "está listo" o "no está listo".
 
 | | HD (flujo completo) | Vía rápida |
@@ -312,7 +314,8 @@ El costo crece con **el contexto del orquestador**, no con el de sus subagentes.
 - **Subagentes para el trabajo pesado**: investigación, prototipo, implementación, tests, revisión, ataque y corrección. La vía rápida es la excepción.
 - **Una conversación nueva para implementar**: el orquestador de la fase 3 no arrastra el contexto de discovery.
 - **Sin scripts en los devs**: el orquestador corre el gate una vez sobre la rama. Los escritores de tests corren solo sus archivos.
-- **Tests rápidos por diseño**: 5 s de tope por test, así la suite completa entra en cada gate y las mutaciones cuestan segundos.
+- **Tests rápidos por diseño**: 5 s de tope por test, así los tests afectados entran en cada gate y las mutaciones cuestan segundos.
+- **La suite completa, en la nube**: nunca en local fuera de `hd-suite-test`. La máquina queda libre y la CI corre mientras el trabajo sigue.
 - **Rutas, no contenido**: planes, diffs y logs se leen por ruta.
 
 ## Ramas, respaldo y push

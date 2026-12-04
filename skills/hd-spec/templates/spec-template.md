@@ -21,8 +21,10 @@
 - **Lint**: <comando de lint y formato> | no aplica
 - **Estándares**: <comando único de chequeo: make check | pnpm verify | npm run check> | no aplica
 - **Test**: <comando> | se crea con hd-suite-test
+- **Tests afectados**: <comando> | se crea con hd-suite-test — lo único que corre en local
 - **Cobertura**: <comando> | se crea con hd-suite-test
 - **Suite**: existe (<runner>, <n>%) | se monta con hd-suite-test antes de la ola 1 (<runner>)
+- **CI** (suite completa, nunca en local): <servicio> — <workflow> | se monta con hd-suite-test (<servicio>) | ninguna (riesgo)
 - **Worktrees**: .git/hd-wt/<trabajo>/ — symlinks de dependencias: <node_modules | .venv | target | no aplica>
 - **Baseline**: pendiente (se corre antes de la ola 1) | <sha> — <n> hallazgos preexistentes
 - **Prototipo**: .hd/<trabajo>/prototype/ | no aplica (<motivo>)

@@ -47,6 +47,8 @@
 
 - **Existe**: sí (<runner>, <comando>, <n>% líneas / <n>% ramas) | no | parcial
 - **Runner decidido** (si no existe): <runner + cobertura (+ flujos en navegador)> — humano, <fecha> — memoria: [decidido] Suite ...
+- **Tests afectados**: <comando> | se crea con hd-suite-test
+- **CI** (corre la suite completa; en local nunca): existe (<servicio>, <workflow>) | decidida: <servicio> — humano, <fecha> — memoria: [decidido] CI ... | ninguna (riesgo)
 
 ## Preguntas y respuestas
 

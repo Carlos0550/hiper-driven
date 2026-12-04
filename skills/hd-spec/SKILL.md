@@ -1,6 +1,6 @@
 ---
 name: hd-spec
-description: Fase 2 del framework Hiper-driven (HD), autónoma. Con el resumen y el prototipo ya aprobados por el humano en discovery, el orquestador escribe el paquete de contrato —spec.md, technical_spec.md, prototipo, ledger y QA—, con la estrategia de tests incluida (runner, comandos, cobertura mínima de 90% y tope de 5 segundos por test, y si hace falta montar la suite con hd-suite-test). Lee y actualiza .hd/memory.md y deja el paquete listo sin commitear: esta fase no crea ramas ni commitea; la rama de trabajo y el commit del paquete los hace hd-implement. No escribe planes ni olas: eso es de hd-implement. Al terminar, siempre le pide al humano que abra una conversación nueva e invoque hd-implement con la ruta del paquete, para que el orquestador arranque con el contexto limpio. No vuelve a preguntar; las dudas se resuelven con la memoria o con un ruling, y solo un cambio de alcance despierta al humano. No escribe código de producción.
+description: Fase 2 del framework Hiper-driven (HD), autónoma. Con el resumen y el prototipo ya aprobados por el humano en discovery, el orquestador escribe el paquete de contrato —spec.md, technical_spec.md, prototipo, ledger y QA—, con la estrategia de tests incluida (runner, comandos de la suite y de tests afectados, CI que corre la suite completa, cobertura mínima de 90% y tope de 5 segundos por test, y si hace falta montar la suite con hd-suite-test). Lee y actualiza .hd/memory.md y deja el paquete listo sin commitear: esta fase no crea ramas ni commitea; la rama de trabajo y el commit del paquete los hace hd-implement. No escribe planes ni olas: eso es de hd-implement. Al terminar, siempre le pide al humano que abra una conversación nueva e invoque hd-implement con la ruta del paquete, para que el orquestador arranque con el contexto limpio. No vuelve a preguntar; las dudas se resuelven con la memoria o con un ruling, y solo un cambio de alcance despierta al humano. No escribe código de producción.
 ---
 
 # HD — Fase 2: El paquete de contrato
@@ -15,7 +15,7 @@ Esta fase escribe el **qué** y el **cómo encaja**. El **cómo se ejecuta** (pl
 2. **Única excepción: contratos.** Firmas exactas, nombres de tipos, constantes, valores literales y formatos se fijan cuando son el contrato que otras piezas consumen (Ola 0). Firmas sí; lógica nunca.
 3. **Un solo spec.** No hay cadena de specs.
 4. **Esta fase no escribe planes ni olas.** Lista las piezas y sus dependencias en el technical spec; `hd-implement` decide planes, olas y teams.
-5. **Los tests son parte del contrato.** El paquete fija el runner, los comandos, la cobertura mínima (90% de líneas y ramas), el tope de 5 segundos por test y si la suite hay que montarla antes con `hd-suite-test`.
+5. **Los tests son parte del contrato.** El paquete fija el runner, los comandos (suite completa y tests afectados), la CI que corre la suite completa, la cobertura mínima (90% de líneas y ramas), el tope de 5 segundos por test y si la suite o la CI hay que montarlas antes con `hd-suite-test`. La suite completa nunca corre en local: en local, los tests afectados.
 6. **El orquestador no escribe código de producción.** Escribe artefactos.
 7. **El paquete es un contrato técnico, no una nota de proceso.** No contiene instrucciones de conversación.
 8. **No le preguntás nada al humano.** Lo que falta se resuelve leyendo el código, con la memoria o con un ruling en el ledger. La única excepción es un **cambio de alcance**, que vuelve al humano como freno real.
@@ -65,8 +65,9 @@ Anotá el modo en el spec, en el technical spec y en el ledger.
 ## Paso 2 — Ramas, respaldo y comandos (antes de escribir)
 
 - **Ramas**: esta fase **no crea ramas**. Anotá por repo la rama donde está parado el humano como **rama base** (`Rama base: <nombre> @ <sha>`), sea `dev`, `testing`, la default o la que sea, y la rama de trabajo que va a crear `hd-implement` desde ahí (`Rama de trabajo: hd/<trabajo>`). Anotá también `Remote: <origin> | sin remote`.
-- **Comandos de verificación**: `Build:`, `Lint:`, `Estándares:` (`make check`, `pnpm verify`, `npm run check`), **`Test:`** y **`Cobertura:`**. Si el repo no tiene alguno, `no aplica`; no lo inventes.
+- **Comandos de verificación**: `Build:`, `Lint:`, `Estándares:` (`make check`, `pnpm verify`, `npm run check`), **`Test:`** (suite completa, la corre la CI), **`Tests afectados:`** (lo que corre en local) y **`Cobertura:`**. Si el repo no tiene alguno, `no aplica`; no lo inventes.
 - **Suite**: si el repo tiene suite, su runner, su cobertura actual (de la memoria o del research) y su ubicación. Si no tiene, o no llega al 90%, `Suite: se monta con hd-suite-test antes de la ola 1 — runner <X> (decidido en discovery)`. Si discovery no dejó el runner decidido, anotá el recomendado como ruling.
+- **CI**: `CI: <servicio> — <workflow>` si existe; si no, `CI: se monta con hd-suite-test — <servicio> (decidido en discovery | ruling: GitHub Actions)`; si el humano no la quiso, `CI: ninguna — la suite completa no corre` como riesgo.
 - **Respaldo temporal**: si hay remote, `hd-backup/<trabajo>` queda habilitado desde el primer commit de `hd-implement` y se borra en el cierre. Sin remote, `Respaldo: no aplica (sin remote)`.
 - **`.hd/` ignorado**: si el repo lo ignora, el paquete no se versiona. Anotalo y seguí; no lo fuerces con `git add -f`.
 - **Worktrees**: van en `.git/hd-wt/<trabajo>/`. Anotá qué dependencias se linkean (`node_modules`, `.venv`, `vendor`, `target/`).
@@ -82,7 +83,7 @@ Usá `templates/spec-template.md`. Es el documento que el humano puede leer y qu
 - **Alcance**: lo que entra, lo que no entra y lo que no se puede romper.
 - **Comportamientos**: cada comportamiento aprobado con su disparador, qué hace, qué muestra, qué pasa si falla y qué no cambia. Es la fuente de los planes y, a través de ellos, de los tests.
 - **Criterios de aceptación** verificables: cada uno se responde sí o no mirando el sistema.
-- **Tests**: runner, comandos, cobertura mínima (90% de líneas y ramas sobre lo que toca cada ola), tope de 5 s por test (objetivo 3) y si la suite se monta antes con `hd-suite-test`.
+- **Tests**: runner, comandos (suite completa y tests afectados), CI, cobertura mínima (90% de líneas y ramas sobre lo que toca cada ola), tope de 5 s por test (objetivo 3) y si la suite o la CI se montan antes con `hd-suite-test`.
 - **Riesgos y mitigaciones**.
 - **Decisiones**: las del humano (Q&A) y las **auto-decisiones del modelo** que el humano vio en el resumen y aprobó.
 - **Q&A completo**, sin recortes, cada respuesta con su entrada `[decidido]` en la memoria.
@@ -108,11 +109,11 @@ Debe incluir:
 - **Contratos (Ola 0)**: si hay contratos nuevos que otras piezas consumen, firmas exactas, tipos, constantes y formatos.
 - **Resultado esperado**: qué va a poder hacer el humano y qué NO cambia.
 - **Prototipo**: ruta exacta, cómo abrirlo, qué cubre y qué no.
-- **Verificación y tests**: comandos de build, lint, estándares, test y cobertura; el estado de la suite; cómo se monta si falta; cobertura mínima y tope por test; los comportamientos existentes que la suite tiene que seguir protegiendo; cómo se levanta el proyecto en local para el auditor adversarial de la fase 4.
+- **Verificación y tests**: comandos de build, lint, estándares, test, tests afectados y cobertura; la CI que corre la suite completa; el estado de la suite; cómo se monta si falta; cobertura mínima y tope por test; los comportamientos existentes que la suite tiene que seguir protegiendo; cómo se levanta el proyecto en local para el auditor adversarial de la fase 4.
 - **Restricciones y convenciones**.
 - **Trampas conocidas**.
 - **Fuera de alcance**, explícito.
-- **Definición de terminado**: gate verde en cada ola (incluida la suite, la cobertura y el tope de tiempo), revisión de código y de tests sin hallazgos abiertos, mutaciones de control muertas y auditoría adversarial resistida.
+- **Definición de terminado**: gate verde en cada ola (incluidos los tests afectados, la cobertura y el tope de tiempo), suite completa verde en la CI, revisión de código y de tests sin hallazgos abiertos, mutaciones de control muertas y auditoría adversarial resistida.
 - **Preguntas abiertas**: no debería haber. Si hay, el paquete no está listo.
 
 ## Paso 5 — El prototipo
@@ -127,7 +128,7 @@ Creá `.hd/<trabajo>/ledger.md` con primera línea `# HD ledger — trabajo: <no
 
 - `Orquestador: <quién conduce>`, `Modo: ...`, `Rama base: <nombre> @ <sha>`, `Rama de trabajo: hd/<trabajo> (la crea hd-implement)`, `Remote: ...`, `Respaldo: ...`
 - `Memoria: .hd/memory.md (<N> entradas nuevas)`
-- `Build: ...`, `Lint: ...`, `Estándares: ...`, `Test: ...`, `Cobertura: ...`
+- `Build: ...`, `Lint: ...`, `Estándares: ...`, `Test: ...`, `Tests afectados: ...`, `Cobertura: ...`, `CI: ...`
 - `Suite: existe (<n>%) | se monta con hd-suite-test — runner <X>`
 - `Discovery: research <áreas>; verificado a mano`
 - `Decisión: ... — ...` (las auto-decisiones aprobadas en el resumen)
@@ -147,7 +148,7 @@ Pasale **rutas**: `spec.md`, `technical_spec.md`, el prototipo, las notas, la me
 3. **Comportamientos completos**: cada uno con disparador, qué hace, qué muestra, qué pasa si falla y qué no cambia. Sin eso, la fase 3 no puede escribir planes ni tests.
 4. **Coherencia interna**: spec y technical spec dicen lo mismo.
 5. **Technical spec suficiente**: un orquestador sin el chat puede escribir los planes sin adivinar.
-6. **Tests**: runner, comandos, cobertura mínima, tope de tiempo y, si falta la suite, cómo se monta.
+6. **Tests**: runner, comandos (suite y afectados), CI, cobertura mínima, tope de tiempo y, si falta la suite o la CI, cómo se montan.
 7. **Prototipo**: existe si hay UI, abre, refleja el spec y tiene README.
 8. **Sin lógica ni implementaciones**: solo contratos cuando son Ola 0.
 9. **Sin planes ni olas**: las piezas son hechos, no un reparto.

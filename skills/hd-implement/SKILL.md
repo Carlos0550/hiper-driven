@@ -1,6 +1,6 @@
 ---
 name: hd-implement
-description: "Fase 3 del framework Hiper-driven (HD), autónoma. Se invoca en una conversación nueva, con la ruta del paquete que dejó hd-spec, para que el orquestador arranque con el contexto limpio. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano (dev, testing o la que sea) y commitea ahí el paquete: nunca trabaja sobre la rama del humano. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, suite completa en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
+description: "Fase 3 del framework Hiper-driven (HD), autónoma. Se invoca en una conversación nueva, con la ruta del paquete que dejó hd-spec, para que el orquestador arranque con el contexto limpio. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano (dev, testing o la que sea) y commitea ahí el paquete: nunca trabaja sobre la rama del humano. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, tests afectados en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. La suite completa nunca corre en local: la corre la CI en la nube con cada push al respaldo, y su veredicto lo lee hd-review. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
 ---
 
 # HD — Fase 3: Implementación
@@ -35,7 +35,7 @@ Leé primero `technical_spec.md`, después `spec.md`, el README del prototipo, e
 
 **Esta fase no revisa.** No hay revisor, ni auditor, ni autoauditoría: **no lances un subagente para revisar el código, no juzgues vos la intención del código y no escribas hallazgos.** Revisar es trabajo de `hd-review`, una sola vez, con todas las olas cerradas.
 
-Lo que sí existe acá, por ola, es el **gate** (evidencia mecánica: compila, linta, cumple estándares, la suite pasa, la cobertura llega y los tests son rápidos) y la **inspección de zonas** (¿cada agente se quedó en su lugar y lo dejó anotado?). Ninguno de los dos opina sobre diseño ni seguridad.
+Lo que sí existe acá, por ola, es el **gate** (evidencia mecánica: compila, linta, cumple estándares, los tests afectados pasan, la cobertura llega y los tests son rápidos) y la **inspección de zonas** (¿cada agente se quedó en su lugar y lo dejó anotado?). Ninguno de los dos opina sobre diseño ni seguridad.
 
 ## Catálogo de modelos: cada tarea, su modelo
 
@@ -55,7 +55,7 @@ Antes de despachar, consultá el catálogo del harness con `list_subagent_models
 ## Reglas duras
 
 1. **Cada ola termina cubierta por tests.** Primero implementan los devs; después un equipo `test-<zona>` aparte escribe los tests del comportamiento de la ola **desde el plan**, no desde el código. Sin tests, la ola no cierra.
-2. **Ninguna afirmación de éxito sin evidencia fresca en este turno.** "Compila" y "pasa la suite" exigen la salida que corriste vos, en la rama consolidada. La salida de un subagente no es evidencia.
+2. **Ninguna afirmación de éxito sin evidencia fresca en este turno.** "Compila" y "pasan los tests" exigen la salida que corriste vos, en la rama consolidada; "pasa la suite completa", el run de la CI de ese commit. La salida de un subagente no es evidencia.
 3. **El team es obligatorio y trabaja en paralelo real.** Entre 2 y 5 devs **al mismo tiempo** en el mismo worktree, cada uno con su zona y el **tablero de la ola** al día. Un solo agente solo si la pieza es indivisible, con el motivo en `waves.md`. Si el reparto deja agentes esperando, el corte está mal y se re-corta **antes** de despachar.
 4. **Los devs no ejecutan scripts.** Ni build, ni lint, ni typecheck, ni tests, ni migraciones, ni servidores, ni git. **Los `test-<zona>` solo ejecutan el runner sobre sus propios archivos de test**: un test que nunca corrió no es un test. El orquestador corre toda la evidencia que cuenta.
 5. **El orquestador no escribe código de producción ni tests.**
@@ -69,6 +69,7 @@ Antes de despachar, consultá el catálogo del harness con `list_subagent_models
 13. **Cada agente se despacha con el modelo que corresponde a su tarea**; los premium solo con permiso explícito.
 14. **La fase 3 no revisa.** El control de esta fase es el gate (mecánico) y la inspección de zonas (contrato).
 15. **Sin comentarios en el código ni en los tests.** Ningún agente de la fase los escribe, y el que toca un archivo borra los que ya tenía. Excepción: directivas de compilador o linter, shebang y licencia. El gate lo chequea.
+16. **La suite completa nunca corre en local.** Puede tardar de 20 a 50 minutos y tomar toda la máquina. En local corren los tests afectados; la suite completa la corre la CI con cada push al respaldo (ver "La suite completa corre en la nube" en `hd-suite-test`). Si `hd-suite-test` corre en esta fase, su corrida completa es la única excepción.
 
 ## Paso 0 — Re-derivación (antes de tocar nada)
 
@@ -109,14 +110,14 @@ Cada cambio de modo es un `Ruling` con su motivo, en el ledger y en `waves.md`. 
   6. Anotá en el ledger `Rama de trabajo: hd/<trabajo> (desde <rama base> @ <sha>)` y `Paquete: commit <sha>`.
   - **Si se retoma** y `hd/<trabajo>` ya existe con el paquete commiteado, cambiate a ella y seguí desde el último commit del trabajo.
 - **Base de las olas**: el commit del paquete (o el último commit del trabajo si retomás), con `git status` limpio.
-- **Suite de tests**: mirá el `Test:` y el `Cobertura:` del spec y la memoria.
-  - **Si el repo no tiene suite**, o la tiene por debajo de 90% de líneas y ramas, **cargá `hd-suite-test`** y ejecutala completa en la rama del trabajo, **sin preguntar**: el runner lo eligió el humano en discovery y está en la memoria. Si no está, usá el recomendado por `hd-suite-test` y anotá el ruling. Los commits `hd(suite): ...` quedan en la rama, antes de la ola 1. Si la suite no llega al 90% y `hd-suite-test` frena, es **freno real**: sin suite no hay contra qué medir las olas.
-- **Baseline**: con el árbol limpio, corré **build, lint, estándares y la suite completa con cobertura y duraciones**, una vez y en la rama. Registrá los fallos conocidos (nombre y firma), la cobertura y el test más lento.
+- **Suite de tests**: mirá el `Test:`, el `Tests afectados:`, el `Cobertura:` y la `CI:` del spec y la memoria.
+  - **Si el repo no tiene suite**, la tiene por debajo de 90% de líneas y ramas, o no tiene CI que la corra, **cargá `hd-suite-test`** y ejecutala completa en la rama del trabajo, **sin preguntar**: el runner lo eligió el humano en discovery y está en la memoria. Si no está, usá el recomendado por `hd-suite-test` y anotá el ruling. Los commits `hd(suite): ...` quedan en la rama, antes de la ola 1. Si la suite no llega al 90% y `hd-suite-test` frena, es **freno real**: sin suite no hay contra qué medir las olas.
+- **Baseline**: con el árbol limpio, corré **build, lint, estándares y los tests afectados por el trabajo** (los de los archivos que el technical spec dice que se tocan y los de sus consumidores directos) con cobertura y duraciones, una vez y en la rama. **No corras la suite completa**: para la suite completa, leé la última corrida de la CI en la rama base (`gh run list --branch <rama base> -L 1`); el push del paquete al respaldo dispara además una corrida sobre el mismo código. Registrá los fallos conocidos (nombre y firma), la cobertura de lo que se va a tocar y el test más lento.
   - Si el baseline **no compila** en los módulos que el trabajo toca: **freno real**.
   - Si el lint falla en una porción grande del repo (más de ~20% de los archivos): **freno real**.
-  - Si la suite tiene rojos previos, se registran por nombre: el gate de cada ola los ignora solo si siguen siendo los mismos.
-  - Si al repo le falta build, lint o estándares: `no aplica`, y se anota.
-- Anotá en el ledger: `Baseline: <sha> — <n> hallazgos (<firmas>) — suite <verdes>/<total>, cobertura <n>% líneas, <n>% ramas`.
+  - Si los tests afectados o la CI de la base tienen rojos previos, se registran por nombre: el gate de cada ola y la revisión los ignoran solo si siguen siendo los mismos.
+  - Si al repo le falta build, lint o estándares: `no aplica`, y se anota. Si no hay CI ni remote: `Suite completa: sin CI`, como riesgo que llega al cierre.
+- Anotá en el ledger: `Baseline: <sha> — <n> hallazgos (<firmas>) — afectados <verdes>/<total>, cobertura de lo que se toca <n>% líneas, <n>% ramas — CI base: <run> <verde | n rojos (<firmas>) | sin corridas | sin CI>`.
 
 ### Si el trabajo toca varios repos
 
@@ -294,9 +295,10 @@ Corré en la rama consolidada, en este orden, con la salida a `.hd/<trabajo>/log
 2. **Lint / formato**: `Lint:`. Sin errores nuevos; los del baseline con la misma firma se ignoran.
 3. **Estándares**: el comando único de chequeo, si existe.
 4. **Comentarios**: el diff de la ola no agrega líneas de comentario en código ni en tests. `git diff <base-ola>..HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.go' '*.py' '*.rb' '*.rs' '*.java' '*.kt' '*.cs' '*.php' | grep -E '^\+[[:space:]]*(//|/\*|#)'` y, para SQL, `'*.sql'` con `'^\+[[:space:]]*--'`. No debe devolver nada salvo directivas de herramienta (`@ts-expect-error`, `eslint-disable`, `noqa`, `prettier-ignore`), shebang y licencias.
-5. **Suite completa** (`Test:`): todo verde, salvo los rojos del baseline con la misma firma.
-6. **Cobertura de la ola** (`Cobertura:`): **90% o más de líneas y de ramas sobre los archivos de producción que la ola creó o modificó**, y la cobertura global no baja de la del baseline.
+5. **Tests afectados** (`Tests afectados:`): los tests de la ola más los que cubren los archivos que la ola tocó y sus consumidores directos, todos en verde salvo los rojos del baseline con la misma firma. **Nunca la suite completa.**
+6. **Cobertura de la ola** (`Cobertura:`, con esa misma corrida): **90% o más de líneas y de ramas sobre los archivos de producción que la ola creó o modificó**. La cobertura global la mide la CI y la juzga `hd-review`.
 7. **Tiempo**: ningún test por encima de **5 s**. Los de más de 3 s se listan en el ledger.
+8. **CI de olas anteriores**: si terminó alguna corrida de la CI del respaldo desde el último gate (`gh run list --branch hd-backup/<trabajo> -L 3`) y salió roja, sus tests rojos, triageados contra la base como dice `hd-suite-test`, entran a este gate como fallos nuevos. La ola **no espera** a la CI: la corrida de su propio push se lee en el gate siguiente o en `hd-review`.
 
 **Si hay fallos nuevos**:
 
@@ -325,7 +327,7 @@ Corré en la rama consolidada, en este orden, con la salida a `.hd/<trabajo>/log
 NINGUNA AFIRMACIÓN DE ÉXITO SIN EVIDENCIA FRESCA EN ESTE TURNO.
 ```
 
-- "Compila", "pasa el lint" y "pasa la suite" exigen la salida que corriste vos en la rama consolidada.
+- "Compila", "pasa el lint" y "pasan los tests afectados" exigen la salida que corriste vos en la rama consolidada. "Pasa la suite completa" exige el run verde de la CI sobre ese commit, nunca una corrida local.
 - Lo que corre un `test-<zona>` en el worktree le sirve a él para escribir; **no es evidencia**. El único verde es el gate del orquestador.
 
 **Economía de contexto (no es un tope ni una razón para cortar):**
@@ -352,7 +354,7 @@ NINGUNA AFIRMACIÓN DE ÉXITO SIN EVIDENCIA FRESCA EN ESTE TURNO.
 
 Con todas las olas cerradas y su evidencia en el ledger, **cargá la skill `hd-review` VOS MISMO** y arrancá la fase 4 en el mismo flujo. No hay pausa humana.
 
-Los cambios quedan en `hd/<trabajo>` **como dos commits por ola** (código y tests), con los worktrees borrados y los commits respaldados en `hd-backup/<trabajo>`.
+Los cambios quedan en `hd/<trabajo>` **como dos commits por ola** (código y tests), con los worktrees borrados y los commits respaldados en `hd-backup/<trabajo>`. La CI de ese último push queda corriendo la suite completa: no la esperes acá, la lee `hd-review`. Anotá en el ledger `CI: <link> — en curso`.
 
 ## Racionalizaciones comunes (y su realidad)
 
@@ -367,6 +369,8 @@ Los cambios quedan en `hd/<trabajo>` **como dos commits por ola** (código y tes
 | "El test falla, ajusto el esperado" | El esperado es el plan. Si el código no lo cumple, se corrige el código. |
 | "Un test que recorre todos los casos en un loop es más completo" | Y tarda minutos. Se parametriza: cada caso, su test, con 5 s de tope. |
 | "Subo el timeout, este test necesita más" | Se mockea lo lento. Un test de más de 5 s es rojo. |
+| "Corro la suite completa en el gate, por las dudas" | Son 20 a 50 minutos con la máquina tomada, por ola. En local van los tests afectados; la suite completa la corre la CI con el push al respaldo. |
+| "Espero la CI antes de lanzar la ola siguiente" | La ola no la espera: sus rojos entran al gate siguiente o a la revisión. Esperar es pagar media hora por ola sin avanzar. |
 | "Llegamos al 85%, alcanza" | El gate pide 90% de líneas y ramas sobre lo que tocó la ola. Lo que falta va al fixer. |
 | "Con un agente por ola es más simple" | El default es un team de 2 a 5 trabajando a la vez: la ola termina más rápido y el daño sigue contenido. |
 | "Hago varias olas en paralelo y gano tiempo" | Se paraleliza dentro de la ola, no entre olas. |

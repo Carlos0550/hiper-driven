@@ -100,7 +100,8 @@
 
 - **fixer-review**: <N> hallazgos — reports/fixer-review.md — commit <sha>
 - **test-review**: <N> hallazgos de tests, <n> mutaciones, <n> regresiones — reports/test-review.md — commit <sha>
-- **Gate en la rama**: build <r> · lint <r> · estándares <r> · suite <r> · cobertura <n>% · test más lento <s> — logs <rutas>
+- **Gate en la rama**: build <r> · lint <r> · estándares <r> · tests afectados <r> · cobertura <n>% · test más lento <s> — logs <rutas>
+- **Suite completa (CI)**: <link> — verde | roja (<tests>) | sin CI — sobre <sha>
 
 | # | Origen | Hallazgo | Cambio | Test de regresión | Estado |
 |---|---|---|---|---|---|
@@ -116,6 +117,7 @@
 
 ## Veredicto global
 
-<!-- Verde: sin hallazgos abiertos + gate limpio (suite, cobertura y tiempos)
+<!-- Verde: sin hallazgos abiertos + gate limpio (tests afectados, cobertura
+     y tiempos) + CI verde sobre el commit corregido
      + confirmación OK. El orquestador carga hd-close automáticamente.
      Rojo después de la corrección: freno real con diagnóstico. -->
