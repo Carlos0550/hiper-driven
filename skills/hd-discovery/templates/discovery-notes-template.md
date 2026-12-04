@@ -171,4 +171,4 @@
 - **Correcciones antes de aprobar**: <qué cambió> | ninguna
 - **Observaciones**: <...>
 - **Memoria**: `[decidido] aprobado ...`
-- **Siguiente**: hd-spec (automático, sin volver a preguntar); al terminar, el humano abre una conversación nueva para hd-implement
+- **Siguiente**: hd-spec (automático, sin volver a preguntar); al terminar, carga hd-implement sola en la misma conversación

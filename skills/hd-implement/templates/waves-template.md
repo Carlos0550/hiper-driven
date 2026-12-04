@@ -1,6 +1,6 @@
 <!--
   Template de waves.md — Framework Hiper-driven (HD)
-  Lo escribe el orquestador en hd-implement, en una conversación nueva,
+  Lo escribe el orquestador en hd-implement, desde el paquete (no el chat),
   antes de la ola 1. Es su plan de ejecución: re-derivación, suite,
   planes, teams y olas. El technical spec lista piezas y dependencias;
   este archivo es la fuente autoritativa. No cambia el alcance.

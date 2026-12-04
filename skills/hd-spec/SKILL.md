@@ -1,11 +1,11 @@
 ---
 name: hd-spec
-description: Fase 2 del framework Hiper-driven (HD), autónoma. Con el resumen y el prototipo ya aprobados por el humano en discovery, el orquestador escribe el paquete de contrato —spec.md, technical_spec.md, prototipo, ledger y QA—, con la estrategia de tests incluida (runner, comandos de la suite y de tests afectados, CI que corre la suite completa, cobertura mínima de 90% y tope de 5 segundos por test, y si hace falta montar la suite con hd-suite-test). Lee y actualiza .hd/memory.md y deja el paquete listo sin commitear: esta fase no crea ramas ni commitea; la rama de trabajo y el commit del paquete los hace hd-implement. No escribe planes ni olas: eso es de hd-implement. Al terminar, siempre le pide al humano que abra una conversación nueva e invoque hd-implement con la ruta del paquete, para que el orquestador arranque con el contexto limpio. No vuelve a preguntar; las dudas se resuelven con la memoria o con un ruling, y solo un cambio de alcance despierta al humano. No escribe código de producción.
+description: Fase 2 del framework Hiper-driven (HD), autónoma. Con el resumen y el prototipo ya aprobados por el humano en discovery, el orquestador escribe el paquete de contrato —spec.md, technical_spec.md, prototipo, ledger y QA—, con la estrategia de tests incluida (runner, comandos de la suite y de tests afectados, CI que corre la suite completa, cobertura mínima de 90% y tope de 5 segundos por test, y si hace falta montar la suite con hd-suite-test). Lee y actualiza .hd/memory.md y deja el paquete listo sin commitear: esta fase no crea ramas ni commitea; la rama de trabajo y el commit del paquete los hace hd-implement. No escribe planes ni olas: eso es de hd-implement. Al terminar, con el QA verde, carga hd-implement sola en la misma conversación, con la ruta del paquete: el humano no tiene que abrir otra conversación ni invocar nada. El paquete sigue siendo la única fuente de la implementación. No vuelve a preguntar; las dudas se resuelven con la memoria o con un ruling, y solo un cambio de alcance despierta al humano. No escribe código de producción.
 ---
 
 # HD — Fase 2: El paquete de contrato
 
-Seguís siendo el **orquestador**. Entrada: el resumen y el prototipo aprobados en discovery, las notas, el reporte de research, la memoria `.hd/memory.md` y los hallazgos ya verificados. Salida: un paquete que **otro orquestador, en una conversación nueva y sin tu chat**, puede ejecutar. Ese paquete queda commiteado y con QA verde.
+Seguís siendo el **orquestador**. Entrada: el resumen y el prototipo aprobados en discovery, las notas, el reporte de research, la memoria `.hd/memory.md` y los hallazgos ya verificados. Salida: un paquete con QA verde que **un orquestador sin tu chat** podría ejecutar. La implementación arranca acá mismo, pero trabaja desde el paquete: lo que solo está en la conversación no existe para ella, y el chat se puede compactar.
 
 Esta fase escribe el **qué** y el **cómo encaja**. El **cómo se ejecuta** (planes, olas y teams) lo escribe `hd-implement`, con el código verificado delante.
 
@@ -20,7 +20,7 @@ Esta fase escribe el **qué** y el **cómo encaja**. El **cómo se ejecuta** (pl
 7. **El paquete es un contrato técnico, no una nota de proceso.** No contiene instrucciones de conversación.
 8. **No le preguntás nada al humano.** Lo que falta se resuelve leyendo el código, con la memoria o con un ruling en el ledger. La única excepción es un **cambio de alcance**, que vuelve al humano como freno real.
 9. **La memoria se actualiza, no se ignora.** El paquete la referencia, viaja con él y el QA verifica que no se contradigan.
-10. **Esta fase termina en un traspaso.** No carga `hd-implement`: le pide al humano que abra una conversación nueva y la invoque.
+10. **Esta fase termina cargando `hd-implement`.** Con el QA verde, la cargás vos, en la misma conversación y sin pedirle nada al humano.
 11. **Esta fase no crea ramas ni commitea.** El paquete queda en el árbol, sin commitear, sobre la rama donde está parado el humano. `hd-implement` crea la rama de trabajo desde ahí y hace del paquete su primer commit: así nada del trabajo cae en `dev`, `testing` ni en ninguna rama del humano.
 
 ## El paquete
@@ -97,7 +97,7 @@ Usá `templates/spec-template.md`. Es el documento que el humano puede leer y qu
 
 ## Paso 4 — `technical_spec.md`: el brief para la implementación
 
-Usá `templates/technical-spec-template.md`. **Es la entrada de la fase 3**, que arranca en una conversación nueva: todo lo que necesite tiene que estar acá o en los archivos que referenciás.
+Usá `templates/technical-spec-template.md`. **Es la entrada de la fase 3**, que trabaja desde el paquete y no desde el chat: todo lo que necesite tiene que estar acá o en los archivos que referenciás.
 
 Debe incluir:
 
@@ -169,17 +169,15 @@ Con el QA verde:
 - Anotá en el ledger `Paquete: listo, sin commitear`.
 - Si `.hd/` está ignorado por git, anotalo: el paquete viaja igual en el disco, pero no va a quedar en el historial.
 
-## Paso 9 — Traspaso a una conversación nueva (siempre)
+## Paso 9 — Encadenar `hd-implement` (siempre, sin pausa)
 
-La implementación **no sigue en esta conversación**. El orquestador de la fase 3 arranca con el contexto limpio, y la única fuente que tiene es el paquete: si al paquete le falta algo, se nota ahí y no queda tapado por el chat.
+La implementación **sigue en esta conversación**: no hay traspaso ni aviso que espere respuesta del humano.
 
-Cerrá con este mensaje, sin pedir nada más:
+1. **Vaciá el chat al paquete.** Repasá la conversación: toda decisión, dato o matiz que la implementación necesite y que solo esté en el chat va al spec, al technical spec o a la memoria. La implementación trabaja desde el paquete; lo que no está escrito ahí no existe para ella.
+2. Una línea al humano, sin pregunta: *"Paquete listo en `.hd/<trabajo>/` (QA verde). Arranca la implementación: crea `hd/<trabajo>` desde `<rama base>` y sigue sola hasta el cierre."* Si corresponde, sumá que antes de la ola 1 se monta la suite o la CI con `hd-suite-test`.
+3. **Cargá la skill `hd-implement` vos mismo** con la ruta `.hd/<trabajo>/` y arrancá la fase 3 en el mismo flujo.
 
-> **Paquete listo** en `.hd/<trabajo>/`, sin commitear, sobre `<rama base>`.
-> <Si corresponde: "El repo no tiene suite: hd-implement la va a montar con hd-suite-test (<runner>) antes de la ola 1.">
-> Para seguir: **abrí una conversación nueva**, parado en `<rama base>`, e invocá `hd-implement .hd/<trabajo>/`. Va a crear la rama `hd/<trabajo>` desde ahí, commitear el paquete como primer commit y seguir sola hasta el cierre. No descartes ni stashees los archivos de `.hd/` mientras tanto.
-
-**No cargues `hd-implement` vos mismo**, aunque te sobre contexto.
+Si la conversación se corta antes de que `hd-implement` cree la rama, el paquete queda sin commitear en el árbol: se retoma en cualquier conversación con `hd-implement .hd/<trabajo>/`.
 
 ## Continuidad
 
@@ -190,8 +188,9 @@ La fuente es `.hd/<trabajo>/`: spec, technical spec, prototipo, notas, ledger y 
 | Excusa | Realidad |
 |---|---|
 | "Es chico, salteamos el technical spec" | La fase 3 arranca sin tu chat. Sin technical spec, adivina. |
-| "Ya que estoy, escribo los planes" | Los planes son de `hd-implement`, que los escribe con el código verificado y el contexto limpio. |
-| "Sigo con la implementación acá, tengo todo el contexto" | El traspaso es a propósito: contexto limpio y el paquete como única fuente. |
+| "Ya que estoy, escribo los planes" | Los planes son de `hd-implement`, que los escribe con el código verificado delante. |
+| "La implementación sigue acá, no hace falta escribir lo que ya hablamos" | Sigue acá, pero trabaja desde el paquete. Lo que no está escrito se pierde en la primera compactación. |
+| "Le aviso al humano y espero que diga que siga" | Después de la aprobación no se pregunta nada. `hd-implement` se carga sola. |
 | "El spec ya está aprobado, no hace falta el QA" | La aprobación cubre el qué; el QA cubre la coherencia y si se puede implementar. |
 | "El QA lo reviso yo mismo" | El QA es un subagente distinto del autor. |
 | "Pongo el código en el spec así no se equivocan" | Firmas exactas sí; lógica nunca. |

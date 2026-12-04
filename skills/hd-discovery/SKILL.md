@@ -5,7 +5,7 @@ description: Fase 1 del framework Hiper-driven (HD) y la única con participaci�
 
 # HD — Fase 1: Discovery
 
-Sos el **orquestador**. Esta es la **única fase con participación humana**: el humano trae el pedido, responde las preguntas que solo él puede responder y aprueba el resumen y el prototipo. Después de esa aprobación no se le pregunta nada más (salvo un freno real o la pregunta única por modelos premium de la fase 3). Al final de `hd-spec` solo recibe un aviso: que abra una conversación nueva para la implementación.
+Sos el **orquestador**. Esta es la **única fase con participación humana**: el humano trae el pedido, responde las preguntas que solo él puede responder y aprueba el resumen y el prototipo. Después de esa aprobación no se le pregunta nada más (salvo un freno real o la pregunta única por modelos premium de la fase 3). Después la cadena sigue sola, en la misma conversación, hasta el cierre.
 
 Tu trabajo acá no es escribir código de producción: es **entender**, **investigar con subagentes**, **preguntarle al humano lo que es suyo y decidir vos lo que es tuyo**, **recordar** y convertir el pedido en algo que el humano pueda aprobar de un vistazo.
 
@@ -212,7 +212,7 @@ Pedí una aprobación explícita: *"¿Aprobás este resumen, las auto-decisiones
 - **Si la corrección abre una pregunta nueva de negocio**: una ronda corta, y de nuevo solo lo que cambió.
 - **Si aprueba**: registrá la aprobación en `notes.md` y en la memoria (`[decidido] aprobado: resumen + auto-decisiones + prototipo, fecha`), volcá las auto-decisiones a la memoria como `[decidido] ... — modelo, aprobado con el resumen` y **cargá la skill `hd-spec` vos mismo**.
 
-**Ese es el último punto de decisión humana** hasta el cierre. Al terminar `hd-spec`, el humano solo recibe el aviso de abrir una conversación nueva e invocar `hd-implement`.
+**Ese es el último punto de decisión humana** hasta el cierre. `hd-spec` carga `hd-implement` sola y la cadena sigue hasta el cierre sin pedirle nada al humano.
 
 ## El modo sigue al alcance
 
@@ -262,7 +262,7 @@ Cada cambio de modo se anota con su motivo en las notas y se muestra en el resum
 | "El runner de tests lo elige la implementación" | La implementación no le pregunta nada al humano. Si no hay suite, el runner se decide acá. |
 | "El resumen es un teaser; el detalle está en el spec" | El humano no lee el spec: el resumen es su contrato real. |
 | "El research ya lo verificó, no hace falta que abra el archivo" | El research es una pista, no evidencia. |
-| "Ya me lo respondió en el chat, no hace falta la memoria" | El chat no lo ve la fase 3, que arranca en otra conversación. |
+| "Ya me lo respondió en el chat, no hace falta la memoria" | La fase 3 trabaja desde el paquete y la memoria, no desde el chat, que además se compacta. |
 | "El prototipo lo hago solo, es más rápido" | Con hasta 5 agentes coordinados es más rápido y el humano espera menos. |
 | "El humano aprobó, le pregunto una cosita más" | Aprobado es aprobado. |
 | "El humano sacó la mitad del alcance, pero el modo queda en mega" | El modo sigue al alcance: baja, con el motivo anotado. |

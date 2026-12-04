@@ -1,6 +1,6 @@
 # Hiper-driven (HD)
 
-**HD** es un framework de trabajo con agentes. Un **orquestador** descubre, especifica, orquesta, commitea y cierra; los **subagentes** investigan, arman el prototipo, implementan, escriben tests, revisan, atacan lo construido y corrigen. El humano aparece **en discovery**: trae el pedido, responde lo que solo él puede decidir y aprueba un único resumen con el prototipo. Después recibe un solo aviso, el de abrir una conversación nueva para la implementación, y la cadena corre sola hasta el cierre. Fuera de la cadena hay tres puertas más para el humano: la suite de tests (`hd-suite-test`), la vía rápida (`hd-fast-implement`) y la lupa (`hd-logic-comprehension`), que explica visualmente cualquier flujo que se quiera entender.
+**HD** es un framework de trabajo con agentes. Un **orquestador** descubre, especifica, orquesta, commitea y cierra; los **subagentes** investigan, arman el prototipo, implementan, escriben tests, revisan, atacan lo construido y corrigen. El humano aparece **en discovery**: trae el pedido, responde lo que solo él puede decidir y aprueba un único resumen con el prototipo. Después la cadena corre sola, en la misma conversación, hasta el cierre. Fuera de la cadena hay tres puertas más para el humano: la suite de tests (`hd-suite-test`), la vía rápida (`hd-fast-implement`) y la lupa (`hd-logic-comprehension`), que explica visualmente cualquier flujo que se quiera entender.
 
 Dos pilares:
 
@@ -27,7 +27,7 @@ El objetivo es **poder confiar en un trabajo hecho 100% por agentes**. Esa confi
                           |
      +----------+---------+---------+
      |          |                   |
- research-*  prototipo (≤5)    ── conversación nueva ──
+ research-*  prototipo (≤5)    ──── paquete con QA ───
                                     |
                         [hd-suite-test si no hay suite]
                                     |
@@ -67,24 +67,23 @@ El objetivo es **poder confiar en un trabajo hecho 100% por agentes**. Esa confi
 - Si algo cambia, se agrega `[corrección]`; no se reescribe el pasado.
 - Se commitea con el paquete y sobrevive a la conversación.
 
-## Dos conversaciones, sin humano en el medio
+## Una conversación, sin humano en el medio
 
-La cadena corre en **dos conversaciones**:
+La cadena corre **entera en una conversación**: `hd-discovery` → `hd-spec` → `hd-implement` → `hd-review` → `hd-close`. El humano responde las preguntas y aprueba el resumen; con el paquete en QA verde, `hd-spec` carga `hd-implement` sola, sin pedirle nada.
 
-1. **Discovery y paquete** (`hd-discovery` → `hd-spec`). El humano responde las preguntas y aprueba el resumen. Al terminar el paquete, el orquestador le pide **siempre** que abra una conversación nueva.
-2. **Implementación, revisión y cierre** (`hd-implement` → `hd-review` → `hd-close`). El humano invoca `hd-implement` con la ruta del paquete y el orquestador arranca con el contexto limpio: la única fuente es el paquete. Si le falta algo, se nota ahí y no queda tapado por el chat.
+**La fuente sigue siendo el paquete, no el chat.** Antes de encadenar, `hd-spec` vuelca al paquete o a la memoria todo lo que la implementación necesita y solo vive en la conversación. `hd-implement` re-deriva desde el paquete y el código, y lo que no está escrito ahí no existe para ella: así sobrevive a una compactación y se puede retomar en otra conversación con `hd-implement .hd/<trabajo>/`.
 
 Después de la aprobación del resumen, el humano no vuelve a decidir nada. Solo lo despiertan un **freno real** (un cambio de alcance, un contrato roto, un diagnóstico que no converge), la **pregunta única por un modelo premium** sin permiso previo en la implementación, o el reporte final. **El presupuesto de contexto no es una pausa**: si se acorta, el orquestador delega más, lee por ruta y sigue.
 
 ## Las 5 fases
 
 ```
-hd-discovery --> hd-spec  ║  hd-implement --> hd-review --> hd-close
-   Fase 1         Fase 2  ║     Fase 3          Fase 4        Fase 5
-   humano         contrato║     planes, olas    código, tests cierre
-   decide         + QA    ║     + tests + gate  + adversarial automático
-                          ║
-              conversación nueva
+hd-discovery --> hd-spec --> hd-implement --> hd-review --> hd-close
+   Fase 1         Fase 2       Fase 3          Fase 4        Fase 5
+   humano         contrato     planes, olas    código, tests cierre
+   decide         + QA         + tests + gate  + adversarial automático
+
+                └──────── sigue sola, en la misma conversación ────────┘
 ```
 
 ### Fase 1: Discovery (la única con decisiones humanas)
@@ -104,9 +103,9 @@ Un **spike** (validación de una idea) termina en discovery con una recomendaci�
 
 ### Fase 2: El paquete de contrato (autónoma)
 
-Con el resumen aprobado, el orquestador escribe `spec.md` (con los comportamientos y la estrategia de tests), `technical_spec.md` (contexto, piezas, dependencias y contratos, **sin planes ni olas**), el ledger y el QA. Un **subagente QA** independiente audita el paquete. Con verde, deja el paquete listo **sin commitear y sin crear ramas**, y le pide al humano que **abra una conversación nueva, parado en la misma rama, e invoque `hd-implement`**.
+Con el resumen aprobado, el orquestador escribe `spec.md` (con los comportamientos y la estrategia de tests), `technical_spec.md` (contexto, piezas, dependencias y contratos, **sin planes ni olas**), el ledger y el QA. Un **subagente QA** independiente audita el paquete. Con verde, deja el paquete listo **sin commitear y sin crear ramas**, y **carga `hd-implement` sola**, en la misma conversación.
 
-### Fase 3: Implementación con teams y tests (autónoma, conversación nueva)
+### Fase 3: Implementación con teams y tests (autónoma, arranca sola después del spec)
 
 1. **Crea la rama de trabajo** `hd/<trabajo>` desde la rama donde estás parado (`dev`, `testing` o la que sea) y hace del paquete su primer commit. Tu rama no recibe ni un commit.
 2. **Re-deriva el paquete** contra el código.
@@ -243,8 +242,8 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 20. **El ledger es la memoria del trabajo.** Sobrevive a la compactación de contexto.
 21. **Los artefactos `.hd/` van al commit**, salvo que el humano lo pida o git los ignore.
 22. **Los commits por ola se conservan.** Nadie los colapsa ni los reescribe.
-23. **El orquestador no le narra el día a día al humano.** El humano recibe el aviso de traspaso, el reporte final o un freno real.
-24. **Dos conversaciones, y la fuente es el paquete.** `hd-spec` siempre termina pidiendo una conversación nueva para `hd-implement`.
+23. **El orquestador no le narra el día a día al humano.** El humano recibe el reporte final o un freno real.
+24. **Una conversación, y la fuente es el paquete.** `hd-spec` carga `hd-implement` sola; la implementación trabaja desde el paquete y el código, no desde el chat.
 25. **El modo sigue al alcance**: sube con la complejidad y baja cuando el alcance se achica, siempre con el motivo anotado.
 26. **El contexto es el costo, no un tope.** Planes, diffs y logs se pasan por ruta.
 27. **El cierre deja el repo limpio**: sin worktrees, sin stashes del trabajo y sin restos de `hd-e2e`. Te deja parado en la rama de trabajo y, si lo pediste en discovery, entrega el cambio explicado en `.hd/<trabajo>/resumen-visual/`.
@@ -312,7 +311,7 @@ Se guarda en `.hd/logic/<fecha>-<slug>/` y se abre con doble clic.
 El costo crece con **el contexto del orquestador**, no con el de sus subagentes. Cinco reglas lo mantienen acotado:
 
 - **Subagentes para el trabajo pesado**: investigación, prototipo, implementación, tests, revisión, ataque y corrección. La vía rápida es la excepción.
-- **Una conversación nueva para implementar**: el orquestador de la fase 3 no arrastra el contexto de discovery.
+- **Sin traspaso manual**: la implementación arranca sola después del spec, pero trabaja desde el paquete, no desde el chat de discovery.
 - **Sin scripts en los devs**: el orquestador corre el gate una vez sobre la rama. Los escritores de tests corren solo sus archivos.
 - **Tests rápidos por diseño**: 5 s de tope por test, así los tests afectados entran en cada gate y las mutaciones cuestan segundos.
 - **La suite completa, en la nube**: nunca en local fuera de `hd-suite-test`. La máquina queda libre y la CI corre mientras el trabajo sigue.
@@ -341,7 +340,7 @@ hiper-driven/
     ├── hd-discovery/          # Fase 1: research, preguntas en rondas, auto-decisiones, prototipo, aprobación única
     │   ├── SKILL.md
     │   └── templates/         # notas, research, README de prototipo
-    ├── hd-spec/               # Fase 2: paquete autónomo y QA; termina pidiendo una conversación nueva
+    ├── hd-spec/               # Fase 2: paquete autónomo y QA; carga hd-implement sola
     │   ├── SKILL.md
     │   └── templates/         # spec, technical spec
     ├── hd-implement/          # Fase 3: suite, planes, olas con devs y equipo de tests, gate con cobertura

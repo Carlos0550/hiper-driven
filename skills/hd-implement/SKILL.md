@@ -1,15 +1,15 @@
 ---
 name: hd-implement
-description: "Fase 3 del framework Hiper-driven (HD), autónoma. Se invoca en una conversación nueva, con la ruta del paquete que dejó hd-spec, para que el orquestador arranque con el contexto limpio. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano (dev, testing o la que sea) y commitea ahí el paquete: nunca trabaja sobre la rama del humano. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, tests afectados en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. La suite completa nunca corre en local: la corre la CI en la nube con cada push al respaldo, y su veredicto lo lee hd-review. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
+description: "Fase 3 del framework Hiper-driven (HD), autónoma. La carga hd-spec sola, en la misma conversación, con la ruta del paquete; también se puede invocar a mano con esa ruta para retomar. La fuente es el paquete, no el chat. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano (dev, testing o la que sea) y commitea ahí el paquete: nunca trabaja sobre la rama del humano. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, tests afectados en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. La suite completa nunca corre en local: la corre la CI en la nube con cada push al respaldo, y su veredicto lo lee hd-review. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
 ---
 
 # HD — Fase 3: Implementación
 
-Sos el **orquestador**. Arrancás en una **conversación nueva**, con la ruta de un paquete que escribió `hd-spec` y un trabajo que el humano ya aprobó en discovery. No tenés el chat de discovery, y está bien: **la fuente es el paquete**. Tu trabajo es reconstruir el contexto, escribir los planes, armar las olas como **teams**, dirigirlos y dejar cada ola cubierta por tests. **No escribís código de producción ni tests**: escribís artefactos, despachás, integrás, commiteás y corrés la evidencia.
+Sos el **orquestador**. Arrancás con la ruta de un paquete que escribió `hd-spec` y un trabajo que el humano ya aprobó en discovery. Normalmente te carga `hd-spec` en la misma conversación; también pueden invocarte a mano para retomar. En los dos casos **la fuente es el paquete**: lo que recuerdes del chat de discovery no cuenta si no está escrito en el paquete o en la memoria, y el chat se puede compactar en cualquier momento. Tu trabajo es reconstruir el contexto, escribir los planes, armar las olas como **teams**, dirigirlos y dejar cada ola cubierta por tests. **No escribís código de producción ni tests**: escribís artefactos, despachás, integrás, commiteás y corrés la evidencia.
 
 ## Entrada: la ruta del paquete
 
-El humano invoca la skill con la ruta. Si no te la da, pedila. Validá que exista `.hd/<trabajo>/` con:
+`hd-spec` te carga con la ruta, o el humano te invoca con ella. Si no la tenés, buscá el único `.hd/<trabajo>/` con paquete aprobado y sin commitear; si hay más de uno, pedila. Validá que exista `.hd/<trabajo>/` con:
 
 - `spec.md` y `technical_spec.md`;
 - `ledger.md`;
@@ -73,7 +73,7 @@ Antes de despachar, consultá el catálogo del harness con `list_subagent_models
 
 ## Paso 0 — Re-derivación (antes de tocar nada)
 
-El paquete se escribió antes y en otra conversación. Tu primer trabajo no es ejecutarlo: es **verificarlo**.
+El paquete se escribió antes, sin el código verificado delante. Tu primer trabajo no es ejecutarlo: es **verificarlo**.
 
 1. **Leé el paquete completo** por rutas: technical spec, spec, prototipo, ledger, QA y la memoria.
 2. **Inspeccioná el código involucrado**: entry points, contratos, consumidores, modelo de datos, configuración, build, lint, estándares, **la suite de tests y su cobertura**, y las convenciones. Podés usar un `research-<área>` para recorrerlo a lo ancho, pero **el camino crítico lo verificás vos**: los archivos que el trabajo va a tocar y las interfaces que consume.
@@ -360,7 +360,7 @@ Los cambios quedan en `hd/<trabajo>` **como dos commits por ola** (código y tes
 
 | Excusa | Realidad |
 |---|---|
-| "Ya tengo el contexto de discovery, no hace falta una conversación nueva" | La conversación nueva es a propósito: el orquestador arranca limpio y la única fuente es el paquete. |
+| "Tengo el contexto de discovery en el chat, no hace falta releer el paquete" | La fuente es el paquete. El chat se compacta y no es evidencia: la re-derivación parte de los archivos. |
 | "Ya estoy en dev, trabajo acá y me ahorro la rama" | El trabajo siempre va en `hd/<trabajo>`, creada desde donde está el humano. Su rama queda intacta hasta que él decida integrar. |
 | "El paquete está aprobado, ejecuto y listo" | El paquete se escribió antes. La re-derivación es tu primer trabajo. |
 | "Los planes ya los podría haber hecho hd-spec" | Los planes se escriben con el código verificado delante, recién en esta fase. |

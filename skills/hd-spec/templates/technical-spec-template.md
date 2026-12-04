@@ -1,8 +1,8 @@
 <!--
   Template de technical spec — Framework Hiper-driven (HD)
   Lo escribe el orquestador para la implementación.
-  Es la entrada de la fase 3, que arranca en una conversación nueva: la
-  implementación no tiene el chat de discovery ni el de hd-spec.
+  Es la entrada de la fase 3, que trabaja desde el paquete y no desde el
+  chat de discovery ni el de hd-spec (el chat se compacta).
   REGLA DURA: sin lógica ni implementaciones. Contratos (firmas, tipos,
   constantes, formatos): sí. Código: nunca.
   Sin planes ni olas: los escribe hd-implement. Acá van piezas y dependencias.
