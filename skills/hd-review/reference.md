@@ -20,3 +20,4 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "El ataque rompió, pero es improbable" | Si rompe en local, rompe en producción. Se corrige o se registra con ruling. |
 | "Ataco staging, es más real" | Solo local. |
 | "Uso Fable para revisar, es mejor" | En Claude Code los revisores van con Opus. Fable solo si el humano lo pidió por nombre. |
+| "El proyecto delega en Ollama, pero la skill dice tabla fija en Claude Code" | La regla de delegación del proyecto manda para los roles que cubre. La tabla solo completa los que no nombra. |

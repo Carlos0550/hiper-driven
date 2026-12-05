@@ -147,7 +147,7 @@ Reglas de la página:
 
 ## Si el código es grande
 
-- Repartí la lectura en subagentes por área (entradas, dominio, datos/externos) **solo si el harness lo permite**; cada uno devuelve `archivo:línea`, no prosa. En Claude Code van con `model: haiku`; en otro harness, con el modelo de tareas mecánicas que eligió el humano (memoria).
+- Repartí la lectura en subagentes por área (entradas, dominio, datos/externos) **solo si el harness lo permite**; cada uno devuelve `archivo:línea`, no prosa. Si el proyecto tiene su propia regla de delegación (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/` o una skill de delegación), esa manda. Si no, en Claude Code van con `model: haiku`; en otro harness, con el modelo de tareas mecánicas que eligió el humano (memoria).
 - Consolidá vos: la conclusión, la severidad y la página no se delegan.
 - Priorizá el camino principal y los bordes de dinero, permisos y datos; el resto va a Límites.
 

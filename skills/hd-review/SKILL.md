@@ -44,6 +44,8 @@ Ningún revisor ni auditor participó de las olas; el que corrige no revisa. Los
 
 ## Modelos por rol
 
+**Primero, la regla de delegación del proyecto.** Si el proyecto tiene la suya —en `CLAUDE.md`, `AGENTS.md` o `.claude/rules/`, o una skill de delegación que dice aplicarse a las `hd-*` (por ejemplo, subagentes que corren en Ollama)—, esa manda para los roles que cubre, en cualquier harness: quién ejecuta cada rol, con qué modelo y quién escribe los archivos. La tabla de abajo solo completa los roles que esa regla no nombra, y no se pregunta por los que sí nombra. En `waves.md` y en el ledger se anota qué rol fue con qué.
+
 **En Claude Code** (tabla fija, no se pregunta):
 
 | Rol | `model` | Esfuerzo |

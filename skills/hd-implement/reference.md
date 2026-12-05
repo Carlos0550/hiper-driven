@@ -26,3 +26,4 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Lo arreglo yo, lanzar un agente es overhead" | El orquestador no escribe producción ni tests. |
 | "Uso Fable para los devs, es mejor" | En Claude Code la tabla es fija: Sonnet para implementación. Fable solo si el humano lo pidió por nombre. |
 | "Sigo con la revisión en esta conversación, ya tengo todo cargado" | La revisión arranca en una conversación nueva: cada turno acá ya carga el contexto de todas las olas. |
+| "El proyecto delega en Ollama, pero la skill dice tabla fija en Claude Code" | La regla de delegación del proyecto manda para los roles que cubre. La tabla solo completa los que no nombra. |

@@ -63,7 +63,7 @@ Los escritores son la **única excepción** a la regla de HD de que los subagent
 11. **La suite entera es rápida.** Corre en paralelo cuando el runner lo permite; la suite completa se mide y se reporta. Si pasa de unos minutos, se dice qué la hace lenta.
 12. **Sin producción ni datos reales.** Base de prueba local, en memoria o con transacción revertida por test; terceros siempre mockeados.
 13. **La suite completa corre en local solo en el modo completo de esta skill.** Fuera de acá corre en la CI, y en local solo los tests afectados (ver la sección siguiente).
-14. **Modelos**: en Claude Code, `haiku` para los mapeadores y `sonnet` (esfuerzo medium) para los escritores. En otro harness, los que el humano eligió (`[decidido] Modelos` en la memoria); si no están, se preguntan en el Paso 1, junto con el runner.
+14. **Modelos**: si el proyecto tiene su propia regla de delegación (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/` o una skill de delegación para las `hd-*`), esa manda para los roles que cubre. Si no, en Claude Code, `haiku` para los mapeadores y `sonnet` (esfuerzo medium) para los escritores. En otro harness, los que el humano eligió (`[decidido] Modelos` en la memoria); si no están, se preguntan en el Paso 1, junto con el runner.
 
 ## La suite completa corre en la nube, nunca en local
 

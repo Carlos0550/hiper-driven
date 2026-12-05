@@ -89,6 +89,8 @@ Después de la aprobación del resumen, el humano no vuelve a decidir nada. Solo
 
 ## Modelos por rol
 
+**Primero manda la regla de delegación del proyecto**, si tiene una (en `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` o una skill de delegación para las `hd-*`, como un proyecto que corre sus subagentes en Ollama): para los roles que cubre, se hace lo que dice ella. La tabla completa el resto.
+
 **En Claude Code** la tabla es fija y no se pregunta:
 
 | Rol | Modelo | Esfuerzo |
