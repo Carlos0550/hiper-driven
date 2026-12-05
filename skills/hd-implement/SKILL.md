@@ -142,7 +142,7 @@ y, por ola, el equipo de tests (agente, planes que cubre, archivos de test, mode
 Un **`qa-contrato`** independiente lee, por ruta, `spec.md`, `technical_spec.md`, el prototipo, `discovery/notes.md`, el índice de la memoria, los planes y `waves.md`. **No ejecuta.** Busca:
 
 1. **Coherencia con lo aprobado**: el spec no inventa alcance ni contradice el resumen, la Q&A, las auto-decisiones o el prototipo; spec y technical spec dicen lo mismo.
-2. **Comportamientos completos** en el spec y en los planes: disparador, qué hace, qué muestra, qué pasa si falla, qué no cambia; entradas, salidas, reglas, bordes y errores.
+2. **Comportamientos completos** en el spec y en los planes: disparador, qué hace, qué muestra, qué pasa si falla, qué no cambia; entradas, salidas, reglas, bordes y errores. En las vistas, cada elemento interactivo que el trabajo agrega o cambia (botón, link, menú) tiene su destino o su acción definidos: un link a "Términos" dice adónde lleva; si el destino todavía no existe, el spec lo dice y decide qué pasa (se oculta, se deshabilita o lleva a una página provisoria).
 3. **Criterios verificables**: cada uno se responde sí o no mirando el sistema.
 4. **Cobertura**: cada criterio y cada comportamiento está en algún plan, cada punto del comportamiento tiene un test previsto, y ningún plan agrega alcance.
 5. **Zonas y olas**: regiones disjuntas o con dueño, interfaces consistentes, Ola 0 si hay contratos, datos al final y solos.

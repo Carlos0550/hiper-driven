@@ -78,7 +78,7 @@ Usá `templates/spec-template.md`. Debe incluir:
 
 - **Resumen del entendimiento**, **idéntico al aprobado**. Si cambió, no es el mismo trabajo: volvé a discovery.
 - **Qué** y **por qué**; **alcance**: lo que entra, lo que no y lo que no se puede romper.
-- **Comportamientos**: disparador, qué hace, qué muestra, qué pasa si falla y qué no cambia. Es la fuente de los planes y de los tests.
+- **Comportamientos**: disparador, qué hace, qué muestra, qué pasa si falla y qué no cambia. Es la fuente de los planes y de los tests. En las vistas, cada elemento interactivo que el trabajo agrega o cambia (botón, link, menú) tiene su destino o su acción definidos: un link a "Términos" dice adónde lleva; si el destino todavía no existe, el spec lo dice y decide qué pasa (se oculta, se deshabilita o lleva a una página provisoria).
 - **Criterios de aceptación** verificables (sí o no mirando el sistema).
 - **Tests**: runner, comando de tests afectados, CI, 90% de lo tocado, 5 s de tope (3 de objetivo), y si se monta algo con `hd-suite-test`.
 - **Riesgos**, **decisiones** (Q&A y auto-decisiones aprobadas), **Q&A completo** con su entrada en la memoria.
@@ -98,8 +98,9 @@ Usá `templates/technical-spec-template.md`. **Es la entrada de la fase 3**: tod
 - **Resultado esperado** y qué NO cambia.
 - **Verificación y tests**: comandos, CI, estado de la suite, qué se monta si falta, cobertura y tope, comportamientos existentes a proteger, y **cómo se levanta el proyecto en local** (por si la revisión necesita al auditor adversarial).
 - **Superficie nueva**: endpoints, formularios, uploads, permisos o parsers que el trabajo crea o cambia (decide si la revisión lanza al auditor adversarial).
+- **Vistas que cambian**: ruta de cada vista del frontend que el trabajo crea o cambia, y, si es un paso de un flujo, cómo se llega (decide si la revisión hace la inspección visual y qué captura).
 - **Restricciones, convenciones, trampas conocidas** y **fuera de alcance**.
-- **Definición de terminado**: gate verde en cada ola, CI verde, revisión sin alta ni media abiertas, mutaciones muertas y, si hay superficie nueva, auditoría resistida.
+- **Definición de terminado**: gate verde en cada ola, CI verde, revisión sin alta ni media abiertas, mutaciones muertas, si hay superficie nueva, auditoría resistida y, si cambian vistas, inspección visual sin hallazgos abiertos en escritorio, notebook y móvil.
 - **Preguntas abiertas**: no debería haber.
 
 ## Paso 5 — El prototipo
@@ -130,7 +131,7 @@ Si hay UI, verificá que el prototipo aprobado esté en `.hd/<trabajo>/prototype
 No hay QA independiente en esta fase: el único QA (`qa-contrato`) corre en `hd-implement`, sobre el paquete y los planes juntos. Acá, antes de cerrar, chequeá vos, sin subagentes:
 
 - el resumen del spec es idéntico al aprobado y nada inventa alcance;
-- cada comportamiento tiene disparador, qué hace, qué muestra, qué pasa si falla y qué no cambia;
+- cada comportamiento tiene disparador, qué hace, qué muestra, qué pasa si falla y qué no cambia, y cada botón o link nuevo tiene su destino o acción;
 - cada criterio se responde sí o no;
 - spec y technical spec dicen lo mismo, sin lógica fuera de los contratos;
 - comandos, rama base, suite, CI y resumen visual anotados;

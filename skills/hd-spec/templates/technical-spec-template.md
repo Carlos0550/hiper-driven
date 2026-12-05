@@ -99,6 +99,7 @@
 - **Baseline**: pendiente (lo corre hd-implement antes de la ola 1)
 - **Proyecto en local** (por si la fase 4 lanza al auditor adversarial): <comando de arranque, puerto, base local, seeds, cómo crear usuarios>
 - **Superficie nueva**: <endpoints, formularios, uploads, permisos, parsers que el trabajo crea o cambia> | ninguna
+- **Vistas que cambian** (inspección visual de la fase 4): <ruta — nombre — cómo se llega si es un paso de un flujo — si pide sesión> | ninguna
 
 ## Restricciones y convenciones
 
@@ -124,6 +125,7 @@
 - Revisión de código y de tests sin hallazgos alta ni media abiertos (las bajas, registradas).
 - Mutaciones de control muertas: si se rompe una regla, algún test se pone rojo.
 - Si hay superficie nueva: auditoría adversarial resistida (o lo que rompió, corregido con su test de regresión).
+- Si cambian vistas: inspección visual sin hallazgos abiertos en escritorio, notebook y móvil (sin elementos pegados al borde, sin scroll horizontal, sin links ni botones sin destino, alineado con el prototipo).
 
 ## Preguntas abiertas
 

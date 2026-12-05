@@ -31,6 +31,7 @@
 - **Diff**: logs/cierre-diff.patch — <base>..<sha> — <n> líneas de producción
 - **Zonas**: una | <zona-1>, <zona-2>, <zona-3> — <por qué>
 - **Tanda**: <n> agentes — revisores <...>, mutaciones, auditor <sí | no aplica — sin superficie nueva>
+- **Inspección visual**: <n> vistas × <anchos> — orquestador | no aplica — sin vistas que cambien | NO_VERIFICABLE — <motivo>
 - **Modelos**: <rol: modelo, esfuerzo>
 
 ## Consolidación
@@ -41,6 +42,7 @@
 - **Bajas registradas**: reports/bajas.md (pasan al cierre)
 - **Mutaciones**: reports/mutaciones.jsonl — <muertas>/<total>; sobrevivientes en reports/sobrevivientes.jsonl
 - **Auditoría adversarial**: RESISTE | SE_ROMPE | NO_VERIFICABLE | no aplica — reports/adversarial/
+- **Inspección visual**: `<línea del script>` — a ojo: <n> hallazgos — reports/visual/ (capturas en reports/visual/capturas/)
 - **CI antes de corregir**: <run> — verde | roja (<n> rojos, como hallazgos) | en curso
 - **Evidencia commiteada**: <sha>
 
@@ -56,10 +58,12 @@
 
 - **Mutaciones re-aplicadas**: <n> — ahora mueren: <n>
 - **Scripts de ataque re-corridos**: <superficies> — resisten: sí | no
+- **Inspección visual re-corrida**: <vistas que fallaban> — se ven bien: sí | no — hallazgos mecánicos que quedan: <n>
 - **Reporte**: reports/confirmacion.jsonl — commit <sha>
 
 ## Veredicto global
 
-<!-- Verde: nada abierto en a-corregir + gate OK + CI verde + confirmación OK.
+<!-- Verde: nada abierto en a-corregir + gate OK + CI verde + confirmación OK
+     (mutaciones, ataques y vistas).
      Se carga hd-close en la misma conversación.
      Rojo después de la corrección: freno real con diagnóstico. -->

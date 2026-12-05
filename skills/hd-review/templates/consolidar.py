@@ -67,7 +67,10 @@ def main():
     vistos, unicos = {}, []
     for h in hallazgos:
         texto = (h.get("hallazgo") or h.get("ataque") or "").strip().lower()[:60]
-        clave = (h.get("archivo"), h.get("linea"), texto)
+        if h.get("vista"):
+            clave = ("vista", h.get("vista"), h.get("elemento") or h.get("captura"), texto)
+        else:
+            clave = (h.get("archivo"), h.get("linea"), texto)
         if clave in vistos:
             prev = vistos[clave]
             if SEV.get(h.get("sev"), 1) < SEV.get(prev.get("sev"), 1):
@@ -96,7 +99,14 @@ def main():
     with open(base / "bajas.md", "w", encoding="utf-8") as f:
         f.write("# Bajas registradas (no se corrigen en la revisión)\n\n")
         for h in bajas:
-            f.write(f"- {h.get('archivo')}:{h.get('linea')} — {h.get('hallazgo') or h.get('ataque')} — {h['origen']}\n")
+            if h.get("vista"):
+                donde = f"vista {h['vista']} ({', '.join(h.get('anchos') or [])})"
+            else:
+                donde = f"{h.get('archivo')}:{h.get('linea')}"
+            que = h.get("hallazgo") or h.get("ataque")
+            if h.get("elemento"):
+                que = f"{que}: {h['elemento']}"
+            f.write(f"- {donde} — {que} — {h['origen']}\n")
         if not bajas:
             f.write("- ninguna\n")
 

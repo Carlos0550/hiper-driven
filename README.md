@@ -49,7 +49,7 @@ El objetivo es **poder confiar en un trabajo hecho 100% por agentes**. Esa confi
 
 | Quién | Qué hace | Qué no hace |
 |---|---|---|
-| **Orquestador** | Discovery, contrato, planes, olas, briefs, despacho, integración, commits, gates y cierre | **No escribe código de producción ni tests** |
+| **Orquestador** | Discovery, contrato, planes, olas, briefs, despacho, integración, commits, gates, inspección visual de la revisión y cierre | **No escribe código de producción ni tests** |
 | `research-<área>` | Investiga el sistema y devuelve evidencia con archivo:línea | No decide, no edita, no commitea |
 | `proto-<pieza>` | Arma su parte del prototipo visual (hasta 5 en paralelo) | No toca el producto, no implementa |
 | `qa-contrato` | Audita, una vez, el paquete y los planes antes de la ola 1 | No escribe lo que audita |
@@ -154,8 +154,9 @@ En una sola tanda:
 - **Un revisor de código y uno de tests** para todo el trabajo (hasta 3 de cada uno, por zona, si el diff pasa de ~1500 líneas). Devuelven hallazgos en JSONL.
 - **Un agente de mutaciones**: hasta 5 mutaciones de control sobre las reglas de mayor riesgo. **Una mutación que sobrevive prueba que el test no protege nada.**
 - **Auditor adversarial, solo si el trabajo abrió superficie nueva** (endpoints, formularios, uploads, permisos, parsers): entradas imposibles, archivos que no se piden, inyecciones, IDs ajenos, carreras y ráfagas con tope, siempre en local.
+- **Inspección visual, solo si el trabajo cambió vistas del frontend.** La hace el orquestador mientras espera la tanda, sin agente aparte. Un script de Playwright recorre las vistas del trabajo en escritorio (1920), notebook (1366) y móvil (390), saca capturas y detecta solo links y botones que no llevan a ningún lado, elementos pegados al borde, scroll horizontal, imágenes rotas y errores de consola. El orquestador mira cada captura una vez contra el prototipo y el spec: alineación, márgenes, jerarquía, cosas que se pisan o se cortan. **Un defecto visible es media y se corrige**, no es "cosmético".
 
-Un script consolida los JSONL en una lista única. **Se corrigen las alta y media; las bajas se registran** y van al cierre. Una sola corrección: fixers en paquetes de hasta 15 hallazgos y un `test-review` a la vez, **cada hallazgo corregido con su test de regresión**. Después, `gate.sh`, **una sola espera de la CI** y **confirmación**: las mutaciones que sobrevivían mueren y los ataques que rompían, no. Si no, freno real. Con verde, carga `hd-close` en la misma conversación. **No hay auditoría visual en la cadena.**
+Un script consolida los JSONL en una lista única. **Se corrigen las alta y media; las bajas se registran** y van al cierre. Una sola corrección: fixers en paquetes de hasta 15 hallazgos y un `test-review` a la vez, **cada hallazgo corregido con su test de regresión**. Después, `gate.sh`, **una sola espera de la CI** y **confirmación**: las mutaciones que sobrevivían mueren, los ataques que rompían ya no rompen y las vistas que fallaban se ven bien (se re-corre el script y se miran solo esas capturas). Si no, freno real. Con verde, carga `hd-close` en la misma conversación.
 
 ### Fase 5: Cierre (automática)
 
@@ -188,11 +189,11 @@ Todo vive en `.hd/`:
     ├── ledger.md            # log de solo agregar
     ├── plans/               # unidades de ejecución, con comportamiento esperado y tests (fase 3)
     ├── briefs/              # un brief por agente (fase 3 y 4)
-    ├── herramientas/        # gate.sh, consolidar.py
+    ├── herramientas/        # gate.sh, consolidar.py, visual.json (si cambian vistas)
     ├── waves.md             # suite, planes, equipos y olas (fase 3)
     ├── review-progress.md   # QA del contrato y resumen de la revisión
     ├── resumen-visual/      # web que explica el cambio (fase 5, si se pidió)
-    ├── reports/             # JSONL de revisores, mutaciones y ataques; tableros; bajas
+    ├── reports/             # JSONL de revisores, mutaciones y ataques; visual/ (capturas); bajas
     └── logs/                # salidas largas (no se commitea)
 ```
 
@@ -234,7 +235,7 @@ Los **worktrees** van en `.git/hd-wt/<trabajo>/`, fuera del árbol de trabajo. L
 |---|---|---|---|
 | **G0: Contrato y planes** | `qa-contrato` (fase 3, antes de la ola 1) | coherencia con lo aprobado, comportamientos completos, criterios verificables, cobertura del spec en los planes, tests previstos, zonas, olas | una corrección; si sigue rojo, freno real |
 | **G1: Ola** | orquestador, con `gate.sh` | build, lint, estándares, comentarios, **tests afectados, cobertura ≥ 90% de lo tocado, ningún test > 5 s** (la suite completa, en la CI) | una corrección con fixer y `hd-debug`, más un retoque mecánico; si sigue rojo, freno real |
-| **G2: Revisión** | revisores de código y de tests + mutaciones (+ auditor si hay superficie nueva), en una tanda | seguridad, lógica, desviaciones, tests que no protegen, mutaciones que sobreviven, ataques que rompen | una corrección (fixers ∥ test-review) de alta y media, cada una con su test de regresión; las bajas, registradas |
+| **G2: Revisión** | revisores de código y de tests + mutaciones (+ auditor si hay superficie nueva), en una tanda; inspección visual del orquestador si cambiaron vistas | seguridad, lógica, desviaciones, tests que no protegen, mutaciones que sobreviven, ataques que rompen, vistas que se ven mal o tienen links sin destino en algún ancho | una corrección (fixers ∥ test-review) de alta y media, cada una con su test de regresión; las bajas, registradas |
 | **G3: Confirmación** | orquestador | las mutaciones sobrevivientes mueren, los ataques ya no rompen, gate verde, CI verde | freno real con diagnóstico |
 | **G4: Cierre** | orquestador | todo lo anterior en verde + rama de trabajo pusheada + resumen visual abierto sin errores (si se pidió) | freno real con diagnóstico al humano |
 
@@ -308,7 +309,7 @@ Tiene **cinco pasos por cambio**:
 | Rama y worktree | Rama nueva `hd/<trabajo>` y un worktree por ola | Rama nueva `hd-fast/<slug>`, sin worktree |
 | Tests | Por ola, escritos por agentes aparte | Por cambio, escritos por el mismo agente |
 | Commit | Uno por ola (código + tests) | Uno por cambio (código + tests), más el del registro |
-| Revisión | Código + tests + mutaciones (+ adversarial si hay superficie nueva) | No hay, ni auditoría visual: el comportamiento lo cubren los tests |
+| Revisión | Código + tests + mutaciones (+ adversarial si hay superficie nueva; + inspección visual del orquestador si cambiaron vistas) | No hay agente visual: la inspección la hace el orquestador. El comportamiento lo cubren los tests |
 | Artefactos `.hd/` | Paquete, planes, waves, ledger | Un registro por cambio en `.hd/fast/` |
 | Para qué | Trabajo que tiene que ser confiable | Cambio que el humano asume, con su red de tests |
 
@@ -338,9 +339,9 @@ El costo es, sobre todo, **turnos del orquestador × su contexto**, más **canti
 - **Tres conversaciones**: la implementación y la revisión arrancan con el contexto limpio.
 - **Un brief por agente**: cada uno recibe su plan, su zona y las líneas que le aplican, nunca "leé el spec, el ledger y la memoria".
 - **Memoria e histórico partidos**: el índice es corto; el histórico se busca con `grep`. `estado.md` reemplaza releer el ledger.
-- **Scripts de una línea**: `gate.sh` y `consolidar.py` corren todo y devuelven una línea; los logs quedan en disco.
+- **Scripts de una línea**: `gate.sh`, `consolidar.py` e `inspeccion-visual.mjs` corren todo y devuelven una línea; los logs quedan en disco.
 - **Nadie espera con turnos vacíos**: los agentes avisan al terminar y la CI se espera una sola vez, con `gh run watch` en segundo plano.
-- **Revisión proporcional**: un revisor de cada tipo por trabajo, no por ola; auditor solo con superficie nueva; mutaciones con tope; bajas registradas, no corregidas.
+- **Revisión proporcional**: un revisor de cada tipo por trabajo, no por ola; auditor solo con superficie nueva; inspección visual solo con vistas que cambian, hecha por el orquestador y mirando cada captura una vez; mutaciones con tope; bajas registradas, no corregidas.
 - **Modelos por rol**: Haiku para lo mecánico, Sonnet para implementar, Opus para auditar. Fable solo pedido por nombre.
 - **La suite completa, en la nube**, y la suite del repo no se completa dentro de la cadena.
 - **Tests rápidos por diseño**: 5 s de tope por test, así los tests afectados entran en cada gate y las mutaciones cuestan segundos.
@@ -377,7 +378,7 @@ hiper-driven/
     │   └── templates/         # plan, waves.md, briefs por rol, gate.sh
     ├── hd-review/             # Fase 4: revisión proporcional, mutaciones, auditor si hay superficie nueva
     │   ├── SKILL.md
-    │   └── templates/         # review-progress.md, consolidar.py
+    │   └── templates/         # review-progress.md, consolidar.py, inspeccion-visual.mjs
     ├── hd-close/              # Fase 5: cierre automático, push de la rama de trabajo, limpieza y resumen visual opcional
     │   ├── SKILL.md
     │   └── templates/         # web del resumen visual (index.html, styles.css, app.js)

@@ -58,6 +58,7 @@ Reglas: un test por comportamiento, casos parametrizados, 3 s de objetivo y 5 de
 
 **Worktree**: <ruta> (base <sha>).
 **Qué corregir**: <ruta del archivo con los fallos o hallazgos> — <n> ítems, como mucho 15.
+**Si hay hallazgos visuales**: la captura de cada uno (`<ruta>`), el prototipo (`<ruta>`) y el ancho donde falla. Corregí el estilo o el componente para que la vista se vea como el prototipo en todos los anchos, no solo en el de la captura. No abrís el navegador: la inspección se re-corre en la confirmación.
 **Planes y criterios**: <rutas> — el plan decide: si el código no lo cumple, se corrige el código; si el test no lo cumple, se corrige el test. Nunca se ajusta un esperado al código.
 **Rulings y memoria que aplican**: <líneas>
 
@@ -78,7 +79,7 @@ Reglas:
 
 Leé por ruta: <spec.md>, <technical_spec.md>, <prototype/README>, <discovery/notes.md>, <.hd/memory.md>, <plans/>, <waves.md>. No ejecutás nada. No escribís lo que auditás.
 
-Revisá: coherencia con lo aprobado; comportamientos completos; criterios verificables; cobertura (criterio → plan → test previsto); zonas y olas; sin lógica fuera de Ola 0; tests y CI.
+Revisá: coherencia con lo aprobado; comportamientos completos (en las vistas, cada botón o link con su destino o acción definidos); criterios verificables; cobertura (criterio → plan → test previsto); zonas y olas; sin lógica fuera de Ola 0; tests y CI.
 
 Escribí en <review-progress.md>, bloque `Contrato y planes (fase 3)`: veredicto APROBADO | DENEGADO, hallazgos numerados (`<hallazgo> — <archivo> — qué falta`), y por qué.
 ```

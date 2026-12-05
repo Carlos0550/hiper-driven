@@ -36,7 +36,7 @@ Una decisión ya tomada no se vuelve a consultar: preguntar por lo que el framew
 - Si encontrás cambios de código en un worktree que no están en la rama: **FRENÁ** y avisá al humano antes de tocar nada.
 - Mirá `git worktree list` y `git stash list` para saber qué hay que limpiar.
 - Buscá commits `hd-fast: ...` posteriores a la revisión (solo pueden venir de un pedido directo del humano en otra conversación). Si hay, anotalos: el cierre corre los checks antes de terminar y los lista en el resumen.
-- Si `Resumen visual: sí`, reuní su material: el diff del trabajo (`git diff <commit base>..HEAD`, en cada repo), `spec.md`, `estado.md`, `waves.md`, `review-progress.md` y los reportes de la revisión (incluida la auditoría adversarial, si hubo). Del ledger, solo las líneas `Ruling:` (con `grep`). **Sin el diff no se explica el cambio**: la página no se escribe de memoria.
+- Si `Resumen visual: sí`, reuní su material: el diff del trabajo (`git diff <commit base>..HEAD`, en cada repo), `spec.md`, `estado.md`, `waves.md`, `review-progress.md` y los reportes de la revisión (incluida la auditoría adversarial, si hubo). Del ledger, solo las líneas `Ruling:` (con `grep`). Si hubo inspección visual, sus capturas de después de la corrección (`reports/visual/capturas/`) sirven para el "después": se copian a la carpeta del resumen y se referencian con ruta relativa. **Sin el diff no se explica el cambio**: la página no se escribe de memoria.
 
 ## Paso 2 — Limpieza automática
 
