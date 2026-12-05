@@ -1,11 +1,11 @@
 ---
 name: hd-close
-description: "Fase 5 (final) del framework Hiper-driven (HD), automática y sin intervención humana. La ejecuta el orquestador cuando hd-review cerró en verde: revisores de código y de tests sin hallazgos abiertos, mutaciones de control muertas, auditoría adversarial resistida y suite completa en verde en la CI (la suite completa nunca corre en local). Elimina los worktrees y stashes del trabajo, borra por completo los restos de hd-e2e que hayan dejado trabajos anteriores (.hd/e2e/ entero, versionado e ignorado, y sus líneas de .gitignore) en un commit propio, verifica que el código quedó commiteado ola por ola, arma el resumen visual del cambio solo si el humano lo pidió en discovery —una web estática HTML/CSS/JS en .hd/<trabajo>/resumen-visual/ que explica el antes y el después, el flujo nuevo, los arreglos, las piezas y cómo probarlo—, commitea en un commit de cierre los artefactos .hd/<trabajo>/ que falten (spec, technical spec, planes, prototipo, waves, ledger, review-progress) más ese resumen si se hizo y la memoria compartida, pushea siempre la rama de trabajo hd/<trabajo>, borra siempre la rama de respaldo hd-backup/<trabajo> y deja al humano parado en la rama de trabajo. Nunca pushea a la rama base, a la default ni a main/master, y nunca usa --force. Rinde cuenta de los rulings tomados."
+description: "Fase 5 (final) del framework Hiper-driven (HD), automática y sin intervención humana. La carga hd-review en la misma conversación cuando cerró en verde: revisión sin hallazgos alta ni media abiertos (las bajas, registradas), mutaciones de control muertas, auditoría adversarial resistida si hubo superficie nueva y suite completa en verde en la CI (la suite completa nunca corre en local). Elimina los worktrees y stashes del trabajo, verifica que el código quedó commiteado ola por ola, arma el resumen visual del cambio solo si el humano lo pidió en discovery —una web estática HTML/CSS/JS en .hd/<trabajo>/resumen-visual/ que explica el antes y el después, el flujo nuevo, los arreglos, las piezas y cómo probarlo—, commitea en un commit de cierre los artefactos .hd/<trabajo>/ que falten (spec, technical spec, planes, prototipo, waves, estado, ledger, review-progress) más ese resumen si se hizo y la memoria (índice e histórico del trabajo), pushea siempre la rama de trabajo hd/<trabajo>, borra siempre la rama de respaldo hd-backup/<trabajo> y deja al humano parado en la rama de trabajo. Nunca pushea a la rama base, a la default ni a main/master, y nunca usa --force. Rinde cuenta de los rulings tomados y de las bajas registradas."
 ---
 
 # HD — Fase 5: Cierre
 
-**Precondición absoluta**: `hd-review` cerró en verde. Es decir, los revisores de código y de tests no dejaron hallazgos abiertos, lo que había se corrigió con su test de regresión, el gate de la rama está limpio (tests afectados, cobertura y tiempos incluidos), la CI corrió la suite completa en verde sobre el commit revisado (o el ledger dice `sin CI`) y la confirmación salió OK: las mutaciones que sobrevivían ahora mueren y los ataques que rompían ahora no rompen. **Nadie tiene que aprobar nada**: la aprobación de producto ocurrió en discovery y el comportamiento lo protegen los tests.
+**Precondición absoluta**: `hd-review` cerró en verde (`estado.md`: `Fase 4 cerrada`). Es decir, no quedan hallazgos alta ni media abiertos, lo que había se corrigió con su test de regresión, las bajas quedaron registradas en `reports/bajas.md`, el gate de la rama está limpio (tests afectados, cobertura y tiempos incluidos), la CI corrió la suite completa en verde sobre el commit revisado (o el ledger dice `sin CI`) y la confirmación salió OK: las mutaciones que sobrevivían ahora mueren y, si hubo auditor, los ataques que rompían ahora no rompen. **Nadie tiene que aprobar nada**: la aprobación de producto ocurrió en discovery y el comportamiento lo protegen los tests.
 
 ## Decisiones fijas (no se preguntan)
 
@@ -21,24 +21,22 @@ description: "Fase 5 (final) del framework Hiper-driven (HD), automática y sin 
 | Checkpoints por ola | **Se conservan**: son el historial del trabajo; el cierre no los colapsa ni los squashea. Los commits de la vía rápida (`hd-fast: ...`) también se conservan. |
 | Cambios fast posteriores a la revisión | **Se conservan** y se listan en el resumen. Si los hay, el cierre corre **build + lint + estándares y los tests afectados** en local, y espera la **CI** del push del Paso 5 para la suite completa; si fallan, no se cierra. |
 | Suite completa | **Nunca en local.** La evidencia es la corrida de la CI; si el repo no tiene CI, va como desviación en el resumen. |
-| Restos de `hd-e2e` (`.hd/e2e/`) | **Se borran completos** en cada repo del trabajo: `hd-e2e` ya no es parte del framework. No queda nada de `.hd/e2e/`, ni versionado ni ignorado. Va en un commit propio, antes del de cierre (Paso 2b). |
 | `--force` | **Nunca.** |
 
 Una decisión ya tomada no se vuelve a consultar: preguntar por lo que el framework ya resolvió solo le agrega ruido al humano.
 
 ## Paso 1 — Confirmar el estado
 
-- `hd-review` cerró en verde (precondición): revisores sin hallazgos abiertos, corrección commiteada y confirmación OK.
-- Leé del `spec.md` y del ledger, por repo: `Rama base`, `Rama de trabajo`, `Remote`, `Respaldo` y `Resumen visual`. Verificá que estás parado en `hd/<trabajo>`; si no, cambiate con el árbol limpio o frená.
+- `hd-review` cerró en verde (precondición): sin alta ni media abiertos, corrección commiteada y confirmación OK.
+- Leé de `estado.md`, por repo: `Rama base`, `Rama de trabajo`, `Remote`, `Respaldo` y `Resumen visual`. Verificá que estás parado en `hd/<trabajo>`; si no, cambiate con el árbol limpio o frená.
 - **Comentarios**: el diff del trabajo (`git diff <commit base>..HEAD -- . ':(exclude).hd'`) no agrega líneas de comentario, salvo directivas de herramienta, shebang y licencia. Si aparecieron, se corrigen con un `fixer` antes de cerrar y se anota en el ledger; si el humano pidió dejarlos, se reporta como desviación aceptada.
 - Verificá que el **código** está commiteado en la rama (los commits por ola) y que lo único pendiente, si hay algo, son artefactos `.hd/`. `git status` no debe mostrar cambios de código sin commitear.
-- Verificá que `review-progress.md` tiene el veredicto global en verde, con el bloque de revisión por ola (código y tests), las mutaciones, la auditoría adversarial, la corrección y la confirmación.
+- Verificá que `review-progress.md` tiene el veredicto global en verde, con la consolidación, las mutaciones, la auditoría adversarial (o `no aplica`), la corrección y la confirmación.
 - Buscá **residuos del entorno de revisión**: si `git status` muestra algo fuera de `.hd/` que no venga de las olas ni de las correcciones —un `package-lock.json`, un `node_modules`, un `.env` de prueba, archivos subidos por el auditor adversarial, un reporte de cobertura—, **FRENÁ** y averiguá de dónde salió antes de commitear nada. El repo no es del auditor.
 - Si encontrás cambios de código en un worktree que no están en la rama: **FRENÁ** y avisá al humano antes de tocar nada.
 - Mirá `git worktree list` y `git stash list` para saber qué hay que limpiar.
 - Buscá commits `hd-fast: ...` posteriores a la revisión (solo pueden venir de un pedido directo del humano en otra conversación). Si hay, anotalos: el cierre corre los checks antes de terminar y los lista en el resumen.
-- Mirá si algún repo del trabajo tiene `.hd/e2e/` o líneas de `.hd/e2e/` en `.gitignore`: el Paso 2b los retira.
-- Si `Resumen visual: sí`, reuní su material: el diff del trabajo (`git diff <commit base>..HEAD`, en cada repo), `spec.md`, `ledger.md`, `waves.md`, `review-progress.md` y los reportes de la revisión (incluida la auditoría adversarial). **Sin el diff no se explica el cambio**: la página no se escribe de memoria.
+- Si `Resumen visual: sí`, reuní su material: el diff del trabajo (`git diff <commit base>..HEAD`, en cada repo), `spec.md`, `estado.md`, `waves.md`, `review-progress.md` y los reportes de la revisión (incluida la auditoría adversarial, si hubo). Del ledger, solo las líneas `Ruling:` (con `grep`). **Sin el diff no se explica el cambio**: la página no se escribe de memoria.
 
 ## Paso 2 — Limpieza automática
 
@@ -46,26 +44,6 @@ Una decisión ya tomada no se vuelve a consultar: preguntar por lo que el framew
 - **Directorio**: borrá `.git/hd-wt/<trabajo>/` si quedó, sin seguir los symlinks de dependencias.
 - **Stashes**: dropeá los del trabajo —los que tengan mensaje `hd(<trabajo>)` y los anotados en el ledger (`Stash:`)—. Dropealos por su mensaje, no por ref (las refs se corren). `git stash list` no debe mostrar ninguno del trabajo; no toques stashes ajenos, y si queda alguno sin relación, reportalo.
 - **Temporales**: limpiá `logs/` salvo que el humano haya pedido conservarlos.
-
-## Paso 2b — Limpieza de restos de `hd-e2e`
-
-`hd-e2e` ya no forma parte del framework. Trabajos anteriores pudieron dejar en el repo su catálogo de casos, el mapa de la app, scripts de utilidad, corridas, credenciales y dumps. Eso ya no lo mantiene nadie, así que **`.hd/e2e/` se borra completo**: no queda nada, ni versionado ni ignorado.
-
-Por **cada repo del trabajo**:
-
-1. **Detectá**: ¿existe `.hd/e2e/`? ¿hay líneas de `.hd/e2e/` en `.gitignore`? Si no hay ninguna de las dos cosas, anotá `Limpieza e2e: no aplica` y seguí.
-2. **Listá antes de borrar**: `git ls-files .hd/e2e` para lo versionado y `git status --ignored --short .hd/e2e` para lo ignorado. La lista va al ledger: es la constancia de qué se borró.
-3. **Lo versionado** (`app-map.md`, `casos.md`, `estado.md`, `mapa/`, `utilidades/`, `runs/`): `git rm -r -q .hd/e2e`. Nunca `git add -A`.
-4. **Lo ignorado y lo que quede**: credenciales, evidencia de las corridas, dumps de `respaldo/`, cualquier otro archivo. Borrá la carpeta entera (`rm -rf .hd/e2e`) y verificá que `.hd/e2e` ya no existe.
-5. **`.gitignore`**: sacá **todas** las líneas que apuntan a `.hd/e2e/`. No toques ninguna otra línea.
-6. **Commit propio**, antes del de cierre: `hd(<trabajo>): limpieza — borra los restos de hd-e2e`. Lo versionado se puede recuperar revirtiendo ese commit; lo ignorado no estaba en git y no vuelve.
-7. **Memoria**: agregá a `.hd/memory.md` una entrada `[corrección] hd-e2e se retiró del framework; las entradas sobre su catálogo y sus corridas quedan sin efecto — <fecha>`. La memoria es append-only: no se borran las entradas viejas.
-
-Qué **no** toca esta limpieza:
-
-- **Bases de datos**: las cuentas `e2e-*` y los datos que sembraron las corridas viven en la base local, no en `.hd/e2e/`. El cierre no toca bases: si `estado.md` decía que se crearon (leelo antes de borrar), se mencionan en el resumen de cierre.
-- **Artefactos de trabajos anteriores** (`.hd/<otro-trabajo>/`, `.hd/fast/`): son historia. Si mencionan el catálogo e2e, se dejan como están.
-- **Tests de la suite**: un test de Playwright o de cualquier runner es parte de la suite de `hd-suite-test`, aunque su archivo diga `e2e`. Solo se retira `.hd/e2e/`.
 
 ## Paso 3 — Resumen visual del cambio (solo si se pidió)
 
@@ -92,8 +70,8 @@ Sin build, sin dependencias, sin CDN, sin red, sin servidor. Se abre con doble c
 4. **Qué se arregló.** Si hubo bugs o correcciones: síntoma, causa y arreglo, uno por tarjeta. Si no hubo, "No aplica" con el motivo.
 5. **Piezas que cambiaron.** Los archivos que explican el cambio (no el listado completo), agrupados por repo y ola: qué hacen ahora, por qué y qué hacían antes. Los menores, en la lista plegable. Un ejemplo de uso solo si aclara.
 6. **Cómo probarlo.** Pasos concretos con el resultado esperado, tomados de los criterios de aceptación del spec, más el comando de tests afectados, qué tests cubren el comportamiento nuevo y el link de la corrida de la CI con la suite completa. El humano tiene que poder reproducirlo.
-7. **Decisiones y límites.** Todos los `Ruling:` del ledger con qué cuesta si estuvo mal, más los residuales, lo que el auditor adversarial no llegó a probar, lo no verificado y lo que quedó fuera de alcance.
-8. **Artefactos.** Links relativos a `spec.md`, `technical_spec.md`, `plans/`, `waves.md`, `ledger.md` y `review-progress.md`.
+7. **Decisiones y límites.** Todos los `Ruling:` del ledger con qué cuesta si estuvo mal, más las bajas registradas, los residuales, lo que el auditor adversarial no llegó a probar, lo no verificado y lo que quedó fuera de alcance.
+8. **Artefactos.** Links relativos a `spec.md`, `technical_spec.md`, `plans/`, `waves.md`, `estado.md`, `ledger.md` y `review-progress.md`.
 
 ### Cómo armarla
 
@@ -126,7 +104,9 @@ Sin build, sin dependencias, sin CDN, sin red, sin servidor. Se abre con doble c
 ## Paso 4 — Commit de cierre
 
 - Si hubo cambios fast posteriores a la revisión, corré **build + lint + estándares y los tests afectados por esos cambios** antes de commitear; **nunca la suite completa en local**, que la corre la CI después del push (Paso 5). Si fallan, corregí con un subagente fixer, commiteá la corrección (o frená); no cierres con checks rojos.
-- Commiteá **lo que falte**: los artefactos `.hd/<trabajo>/` que no hayan viajado (por ejemplo `review-progress.md`, `waves.md` y el ledger actualizado), el resumen visual si se hizo (`.hd/<trabajo>/resumen-visual/`) y cualquier ajuste sin commitear. **No squashees**: los commits por ola del código se conservan tal cual.
+- Actualizá la memoria: el histórico del trabajo (`.hd/memory/<trabajo>.md`) con lo que la implementación y la revisión verificaron, y el índice (`.hd/memory.md`) solo con lo vigente para el proyecto. Si el índice pasó de ~150 líneas, compactalo: lo que ya no es vigente se borra del índice (sigue en los históricos).
+- `estado.md`: `Fase 5 cerrada`.
+- Commiteá **lo que falte**: los artefactos `.hd/<trabajo>/` que no hayan viajado (por ejemplo `review-progress.md`, `waves.md`, `estado.md` y el ledger actualizado), la memoria, el resumen visual si se hizo (`.hd/<trabajo>/resumen-visual/`) y cualquier ajuste sin commitear. **No squashees**: los commits por ola del código se conservan tal cual.
 - El stage incluye los artefactos `.hd/<trabajo>/` y el resumen visual si se hizo, con tres exclusiones objetivas: `logs/` no va; si el humano pidió excluirlos, no van; si git los ignora, quedan fuera y **no los fuerces** con `git add -f`.
 - Si hubo resumen visual, verificá que sus tres archivos entraron al commit y que `demo` quedó en `false` o ausente.
 - Escribí el mensaje vos: derivado del spec y siguiendo las convenciones del repo. No hay a quién proponérselo: el humano no está en el loop.
@@ -155,8 +135,9 @@ El orquestador le entrega el proyecto al humano, **corto y con lo que importa**.
 
 1. **Qué se hizo** — dos renglones, desde el spec.
 2. **Desviaciones que requieren tu decisión** — problemas graves, algo no contemplado que afecta el comportamiento final, fallos conocidos que se ignoraron, residuales aceptados, decisiones que tomaste en su lugar, y lo que quedó fuera de alcance. Cada punto en tres líneas: qué pasó, por qué importa, qué se hizo o qué necesitás. Si no hay nada: *"Sin desviaciones que requieran tu decisión"*. El humano puede corregir después; el cierre ya está hecho.
-3. **Estado del trabajo** — modo, cantidad de olas y planes, rama, hash del commit de cierre, commits por ola (N, el historial del trabajo), cambios fast (N, commits `hd-fast: ...`), **limpieza e2e**: borrado completo (<sha>, <n> archivos versionados, <n> ignorados; cuentas `e2e-*` en la base local: <sí/no>) | no aplica, worktrees eliminados (0), stashes dropeados (N), **rama**: estás parado en `hd/<trabajo>`, que salió de `<rama base>` @ <sha>; para integrarlo, merge o PR hacia `<rama base>` cuando quieras, **push**: hecho (`hd/<trabajo>`) | no aplica (sin remote) | falló (<motivo>; el trabajo está solo en local), **respaldo**: borrado | no aplica, **resumen visual**: `.hd/<trabajo>/resumen-visual/index.html` (abrilo con doble clic) | no pedido, **artefactos** en `.hd/<nombre-del-trabajo>/` (spec, technical spec, planes, prototipo, waves, ledger, review-progress) más `.hd/memory.md`, **tests**: <n> tests nuevos, afectados <verdes>/<total>, cobertura <n>% líneas / <n>% ramas, test más lento <s>, **suite completa (CI)**: verde en <sha> (<link>) | en curso sobre el cierre (<link>) | sin CI (desviación), y **revisión**: <N> revisores sin hallazgos abiertos, mutaciones <muertas>/<total>, auditoría adversarial RESISTE | corregida | NO_VERIFICABLE y confirmación OK (<fecha>).
+3. **Estado del trabajo** — modo, cantidad de olas y planes, rama, hash del commit de cierre, commits por ola (N, el historial del trabajo), cambios fast (N, commits `hd-fast: ...`), worktrees eliminados (0), stashes dropeados (N), **rama**: estás parado en `hd/<trabajo>`, que salió de `<rama base>` @ <sha>; para integrarlo, merge o PR hacia `<rama base>` cuando quieras, **push**: hecho (`hd/<trabajo>`) | no aplica (sin remote) | falló (<motivo>; el trabajo está solo en local), **respaldo**: borrado | no aplica, **resumen visual**: `.hd/<trabajo>/resumen-visual/index.html` (abrilo con doble clic) | no pedido, **artefactos** en `.hd/<nombre-del-trabajo>/` (spec, technical spec, planes, prototipo, waves, estado, ledger, review-progress) más la memoria (`.hd/memory.md` y `.hd/memory/<trabajo>.md`), **tests**: <n> tests nuevos, afectados <verdes>/<total>, cobertura <n>% líneas / <n>% ramas, test más lento <s>, **suite completa (CI)**: verde en <sha> (<link>) | en curso sobre el cierre (<link>) | sin CI (desviación), y **revisión**: <N> revisores, <n> hallazgos corregidos, mutaciones <muertas>/<total>, auditoría adversarial RESISTE | corregida | NO_VERIFICABLE | no aplica (sin superficie nueva) y confirmación OK (<fecha>).
 4. **Rulings tomados en tu lugar** — la lista exhaustiva, una línea cada uno.
+5. **Bajas registradas** — las de `reports/bajas.md`, una línea cada una: no se corrigieron; el humano decide si van a un trabajo nuevo o a la vía rápida.
 
 ### Rulings que tomaste en nombre del humano (obligatorio)
 

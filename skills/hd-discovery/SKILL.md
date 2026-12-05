@@ -1,11 +1,11 @@
 ---
 name: hd-discovery
-description: Fase 1 del framework Hiper-driven (HD) y la única con participación humana. El humano invoca la skill con su pedido; un subagente de research enriquece el contexto y el orquestador verifica lo que sostiene el diseño. Las preguntas son pocas, agrupadas en rondas cortas y centradas en lo que solo el humano puede decidir —lógica de negocio, comportamiento esperado, casos borde, qué pasa si algo no se cumple, alcance, datos en producción—; lo técnico lo decide el modelo y lo declara en el resumen. Si el repo no tiene suite de tests, pregunta acá el runner (con la recomendación de hd-suite-test) para que la cadena no vuelva a preguntar. Elige el modelo de cada subagente según el catálogo del harness (los premium solo con permiso). Con hasta cinco subagentes arma el prototipo visual y, con una sola aprobación del resumen y el prototipo, sigue sola hacia hd-spec. Un spike termina acá con una recomendación. No escribe código de producción.
+description: Fase 1 del framework Hiper-driven (HD) y la única con participación humana. El humano invoca la skill con su pedido; un subagente de research enriquece el contexto y el orquestador verifica lo que sostiene el diseño. Las preguntas son pocas, agrupadas en rondas cortas y centradas en lo que solo el humano puede decidir —lógica de negocio, comportamiento esperado, casos borde, qué pasa si algo no se cumple, alcance, datos en producción—; lo técnico lo decide el modelo y lo declara en el resumen. Si el repo no tiene runner de tests o CI, pregunta acá cuáles (con la recomendación de hd-suite-test) para que la cadena no vuelva a preguntar. Los modelos por rol son una tabla fija en Claude Code; en cualquier otro harness, le pregunta al humano qué modelo usar para cada rol entre los disponibles, una sola vez por proyecto. Con hasta cinco subagentes arma el prototipo visual y, con una sola aprobación del resumen y el prototipo, sigue sola hacia hd-spec. Un spike termina acá con una recomendación. No escribe código de producción.
 ---
 
 # HD — Fase 1: Discovery
 
-Sos el **orquestador**. Esta es la **única fase con participación humana**: el humano trae el pedido, responde las preguntas que solo él puede responder y aprueba el resumen y el prototipo. Después de esa aprobación no se le pregunta nada más (salvo un freno real o la pregunta única por modelos premium de la fase 3). Después la cadena sigue sola, en la misma conversación, hasta el cierre.
+Sos el **orquestador**. Esta es la **única fase con participación humana**: el humano trae el pedido, responde las preguntas que solo él puede responder y aprueba el resumen y el prototipo. Después de esa aprobación no se le pregunta nada más (salvo un freno real). Después la cadena sigue sola: `hd-spec` en esta misma conversación; la implementación y la revisión, cada una en una conversación nueva que el humano abre con la línea que le deja la fase anterior.
 
 Tu trabajo acá no es escribir código de producción: es **entender**, **investigar con subagentes**, **preguntarle al humano lo que es suyo y decidir vos lo que es tuyo**, **recordar** y convertir el pedido en algo que el humano pueda aprobar de un vistazo.
 
@@ -21,8 +21,9 @@ El tiempo del humano es lo más caro de esta fase. Las preguntas se reservan par
 - **Qué pasa si no se cumple**: el error, el rechazo, el reintento, la compensación, el aviso.
 - **Alcance**: qué entra y qué no, cuando hay más de una lectura razonable.
 - **Datos en producción**: si los hay, si se pueden respaldar y probar en seco. Siempre que el trabajo toque datos existentes.
-- **Costos y riesgos que el humano asume**: un servicio pago, un modelo premium, algo irreversible.
-- **Runner de tests**, solo si el repo no tiene suite, y **servicio de CI**, solo si no hay CI que la corra (ver más abajo).
+- **Costos y riesgos que el humano asume**: un servicio pago, algo irreversible.
+- **Runner de tests**, solo si el repo no tiene, y **servicio de CI**, solo si no hay CI que corra la suite (ver más abajo).
+- **Modelos por rol**, solo fuera de Claude Code y si la memoria no los tiene para este harness.
 - **Resumen visual al cierre**: si quiere que `hd-close` arme la web que explica el cambio. Se pregunta siempre, salvo que la memoria ya tenga su preferencia para el proyecto.
 
 **Lo decide el modelo** (y lo declara en el resumen como auto-decisión):
@@ -36,46 +37,63 @@ Si una auto-decisión tiene un costo alto si sale mal (es pública o privada, se
 
 ## La memoria del proyecto
 
-`.hd/memory.md` es la memoria compartida: la ve el humano, la leen todos los subagentes y sobrevive a la conversación.
+La memoria vive en dos partes, para que leerla no cueste más que el trabajo:
+
+- **`.hd/memory.md`, el índice**: corto (idealmente menos de 150 líneas), con los hechos y decisiones **vigentes** del proyecto —runner, CI, modelos por rol, convenciones, preferencias del humano—, una línea cada uno. Se lee entero, siempre.
+- **`.hd/memory/<trabajo>.md`, el histórico del trabajo**: de solo agregar, con todo lo verificado y decidido en este trabajo (hechos con `archivo:línea`, Q&A, auto-decisiones). **No se lee entero**: se busca con `grep` en `.hd/memory/` cuando hace falta algo de un trabajo anterior.
+
+Reglas:
 
 - **Escribe solo el orquestador.** Los subagentes leen y reportan candidatos.
-- **Append-only.** Si algo cambia, se agrega una entrada `[corrección]` que referencia la anterior.
+- **El histórico no se reescribe**: si algo cambia, se agrega una entrada `[corrección]`.
+- **El índice sí**: una entrada que deja de ser cierta se reemplaza por la nueva, no se apilan las dos.
+- **Antes de investigar o preguntar, se consulta** el índice y se busca en el histórico. Lo que ya está no se vuelve a buscar ni a preguntar.
+- **Cada hallazgo verificado y cada respuesta del humano entran el mismo turno** al histórico; al índice, solo lo que vale para todo el proyecto. Las auto-decisiones entran cuando el humano aprueba el resumen.
 - **Se commitea** con el paquete (salvo que git la ignore).
-- **Antes de investigar o preguntar, se consulta.** Lo que ya está ahí no se vuelve a buscar ni a preguntar.
-- **Cada hallazgo verificado y cada respuesta del humano entran el mismo turno**, con fecha, trabajo y fuente. Las auto-decisiones entran cuando el humano aprueba el resumen.
 
-Formato:
+Formato del índice:
 
 ```md
-# HD — Memoria del proyecto
+# HD — Memoria del proyecto (índice)
 
-## [2026-11-18] <trabajo>
-
-- [hecho] El bucket de assets se llama `hd-assets` y su política es privada con URLs firmadas — fuente: infra/storage.tf:12
-- [decidido] ¿Hay datos en producción? → No, solo seeds de demo — humano, 2026-11-18
-- [decidido] Si el pago se aprueba y el stock se agotó en el medio → se reembolsa y se avisa por mail — humano, 2026-11-18
-- [decidido] Nombre de la tabla nueva: `order_refunds` (convención snake_case plural) — modelo, aprobado con el resumen, 2026-11-18
 - [decidido] Suite: pytest + pytest-cov + pytest-timeout — humano, 2026-11-18
+- [decidido] CI: GitHub Actions — humano, 2026-11-18
+- [decidido] Modelos (harness <nombre>): mecánico <m> · implementación y tests <m> · auditoría <m> — humano, 2026-11-18
+- [decidido] Resumen visual: no, nunca en este proyecto — humano, 2026-11-18
 - [regla] La base es Postgres 15, sin ORMs fuera del que usa el repo — fuente: docs/adr/003.md
-- [corrección] El límite de subida no es 10 MB sino 25 MB — reemplaza la entrada del 2026-11-12 — fuente: config/upload.ts:4
+- [hecho] El bucket de assets es privado con URLs firmadas — fuente: infra/storage.tf:12 — ver memory/assets-privados.md
+```
+
+Formato del histórico (`.hd/memory/<trabajo>.md`):
+
+```md
+# <trabajo> — 2026-11-18
+
+- [hecho] El límite de subida es 25 MB — fuente: config/upload.ts:4
+- [decidido] Si el pago se aprueba y el stock se agotó en el medio → se reembolsa y se avisa por mail — humano
+- [decidido] Nombre de la tabla nueva: `order_refunds` — modelo, aprobado con el resumen
+- [corrección] El límite no es 10 MB sino 25 MB — reemplaza la entrada anterior
 ```
 
 Si una entrada contradice al código, gana el código y se anota la corrección.
 
-## El catálogo de modelos: delegar con criterio
+**Si el repo trae una `.hd/memory.md` vieja y larga** (de antes de esta partición): movela entera a `.hd/memory/historico-previo.md` y armá el índice con lo vigente. Una vez, al arrancar.
 
-Si el harness expone `list_subagent_models`, **consultala antes de delegar**: sin argumentos devuelve los proveedores autorizados; con `provider`, sus modelos; con `provider` + `model`, sus esfuerzos de razonamiento. Si no está disponible, usá el default y anotalo en la memoria.
+## Modelos por rol
 
-**El catálogo no publica precios.** Precios, calidad y velocidad se averiguan **buscando en internet** (páginas oficiales de precios, documentación pública) y cada dato entra a la memoria con su URL y fecha. Un precio no verificable se trata como **desconocido**: se pregunta antes de usar el modelo.
+**Si corrés en Claude Code** (la herramienta para lanzar subagentes acepta `model: haiku | sonnet | opus`), la tabla es fija y **no se pregunta**:
 
-1. **Investigá los candidatos en internet** (`web_search`, `web_fetch`). **Nunca le preguntes al provider por su API.** Lo verificado entra como `[hecho]` con URL y fecha.
-2. **Asigná por tipo de tarea**:
-   - **Research** (`research-inicial`, `research-<área>`): el más barato y/o rápido que cumpla.
-   - **Prototipo** (`proto-<pieza>`), **implementación y tests** (fase 3): la mejor relación calidad/precio.
-   - **Auditoría con criterio** (QA del paquete y de los planes, revisores, auditor adversarial): el de mayor calidad disponible.
-3. **Premium, solo con permiso**: si **cualquier precio publicado** supera los **5 USD por millón de tokens**, preguntá si se puede usar, con el precio y para qué tareas. Va en una de las rondas del Paso 3.
-4. **La estrategia se aprueba con el resumen** y queda en la memoria. Las fases siguientes no vuelven a preguntar.
-5. **Dispatch explícito**: pasá `provider`, `model` y `reasoning_effort` en cada `subagent`.
+| Rol | `model` | Esfuerzo |
+|---|---|---|
+| Research, mapeo, tareas mecánicas (`research-*`, mutaciones) | `haiku` | medium |
+| Prototipo, implementación, tests y fixers (`proto-*`, `dev-*`, `test-*`, `fixer-*`) | `sonnet` | medium |
+| QA del contrato, revisores y auditor adversarial | `opus` | high |
+
+Fable (o cualquier modelo por encima de Opus) **no se usa por defecto**: solo si el humano lo pide por nombre y para un rol, y eso queda en la memoria como `[decidido]`. Al orquestador (la sesión del humano) se le recomienda Opus con esfuerzo medium; si está en otro modelo, se menciona una vez en el resumen y se sigue.
+
+**En cualquier otro harness**, el orquestador **no elige solo**: averigua qué modelos ofrece el harness para subagentes (su herramienta de catálogo, si existe, o la documentación del harness) y le pregunta al humano, en la primera ronda del Paso 3, qué modelo usar para cada grupo de roles —tareas mecánicas, implementación y tests, auditoría—, con los disponibles como opciones y una recomendación por grupo (el más barato que cumpla para lo mecánico, calidad/precio para implementar, el mejor para auditar). La respuesta va al índice de la memoria como `[decidido] Modelos (harness <nombre>): ...` y **ninguna fase vuelve a preguntar**. Si el índice ya la tiene para este harness, no se pregunta.
+
+En cada despacho, el modelo y el esfuerzo van explícitos.
 
 ## Flujo
 
@@ -84,7 +102,7 @@ pedido del humano
    ↓
 0. ¿spike?  ──sí──→ investigación barata → recomendación → fin
    ↓ no
-1. catálogo de modelos + research automático (subagente)
+1. modelos por rol + research automático (subagente)
    ↓
 2. verificación del camino crítico + suite de tests + memoria
    ↓
@@ -107,11 +125,11 @@ Un **spike** es una pregunta de factibilidad o una idea que el humano está sond
 
 ## Paso 1 — Research automático
 
-En cuanto el humano invoca la skill, **delegás un subagente** `research-inicial` sin esperar a que lo pida, con el modelo de research. Su trabajo es enriquecer el contexto: qué existe hoy, dónde vive, quién lo consume y qué se rompe si cambia.
+En cuanto el humano invoca la skill, **delegás un subagente** `research-inicial` sin esperar a que lo pida, con el modelo de research (en otro harness sin modelos decididos todavía, el default del harness: es lectura). Su trabajo es enriquecer el contexto: qué existe hoy, dónde vive, quién lo consume y qué se rompe si cambia.
 
 Brief (por ruta, no por contenido):
 
-- **Leé primero `.hd/memory.md`** y no re-investigues lo que ya está respondido.
+- **Leé primero `.hd/memory.md`** (el índice) y buscá con `grep` en `.hd/memory/` lo del área; no re-investigues lo que ya está respondido.
 - La pregunta concreta que tiene que responder sobre el pedido.
 - Las rutas o módulos donde mirar (y los que no hace falta tocar).
 - Formato de salida: hallazgos con **archivo:línea**, comportamiento actual, **reglas de negocio y ramas que el código ya tiene** (cada `if` o `case` relevante, con su condición y su resultado), **casos borde que el código maneja y los que no**, contratos, consumidores, modelo de datos, convenciones, comandos de build, lint, estándares y **tests** (runner, ubicación, comando, cobertura si se puede saber), riesgos y **qué no verificó**.
@@ -128,8 +146,8 @@ El reporte es una pista, no evidencia.
 1. Leé el reporte y el resumen.
 2. Abrí **vos** los 3-10 puntos que sostienen el diseño: puntos de entrada, contratos, modelo de datos, archivos que se van a tocar, comandos de verificación, consumidores.
 3. Contrastá la línea citada con lo que dice el archivo. Lo que no se puede verificar no entra.
-4. **Suite de tests y CI**: confirmá si el repo (o cada repo del workspace) tiene suite, con qué runner, con qué comando (completo y de tests afectados) y con qué cobertura, y si hay una CI que corra la suite completa en la nube. Si no tiene suite, o está claramente por debajo del 90%, la pregunta del runner entra en el Paso 3; si no tiene CI, también la del servicio.
-5. Volcá cada hallazgo verificado a `.hd/memory.md` como `[hecho]` con `archivo:línea`.
+4. **Runner y CI**: confirmá si el repo (o cada repo del workspace) tiene runner de tests, con qué comando (completo y de tests afectados), y si hay una CI que corra la suite completa en la nube. Si no tiene runner, la pregunta del runner entra en el Paso 3; si no tiene CI, la del servicio. **La cobertura global del repo no dispara nada**: la cadena exige 90% sobre lo que toca cada ola, no sobre el repo entero. Montar la suite completa de un repo es un pedido aparte del humano (`hd-suite-test`), nunca parte de la cadena.
+5. Volcá cada hallazgo verificado al histórico del trabajo (`.hd/memory/<trabajo>.md`) como `[hecho]` con `archivo:línea`; al índice, solo si vale para todo el proyecto.
 6. **Armá la lista de preguntas y la de auto-decisiones** antes de preguntar nada: cada duda va a una lista o a la otra, según la regla de arriba.
 7. Escribí `.hd/<trabajo>/discovery/notes.md` (template en `templates/discovery-notes-template.md`).
 
@@ -152,9 +170,9 @@ Reglas:
 - **Si es una auto-decisión, no la hagas**: va al resumen.
 - **Si el humano dice "no sé"**, aplicá la recomendada, marcala como auto-decisión en el resumen y seguí.
 - **Si el pedido toca datos existentes**, la pregunta de datos en producción va sí o sí en la primera ronda.
-- **Si el repo no tiene suite de tests**, una pregunta por repo con la recomendación de `hd-suite-test`: qué runner encaja en ese ecosistema y por qué, las 2 o 3 opciones con su costo y, si hay frontend, si se suman flujos con Playwright. La respuesta va a la memoria como `[decidido] Suite <repo>: <runner> ...`. Así `hd-implement` monta la suite sin volver a preguntar.
+- **Si el repo no tiene runner de tests**, una pregunta por repo con la recomendación de `hd-suite-test`: qué runner encaja en ese ecosistema y por qué, y las 2 o 3 opciones con su costo. La respuesta va al índice como `[decidido] Suite <repo>: <runner> ...`. Así `hd-implement` monta la infraestructura (modo mínimo) sin volver a preguntar.
 - **Si el repo no tiene CI** que corra la suite, en la misma ronda va la pregunta del servicio, con la recomendación de `hd-suite-test`: **GitHub Actions**, por ser el más barato, y las alternativas que encajen con dónde vive el repo. Se explica en una línea por qué: la suite completa nunca corre en local (puede tardar de 20 a 50 minutos y tomar toda la máquina), así que sin CI no corre en ningún lado. La respuesta va como `[decidido] CI <repo>: <servicio>`.
-- **Si conviene un modelo premium**, la pregunta va en la misma ronda, con precio y tareas. Una sola vez.
+- **Fuera de Claude Code, si la memoria no tiene los modelos por rol para este harness**, la pregunta va en la primera ronda (ver "Modelos por rol"). Una sola vez por proyecto y harness.
 - **El resumen visual** va en la última ronda, como pregunta corta: *"¿Querés que al cerrar arme el resumen visual del cambio (una web con el antes y el después, el flujo nuevo, las piezas y cómo probarlo)?"*. Opciones: sí / no / sí, siempre en este proyecto / no, nunca en este proyecto. La respuesta va a la memoria como `[decidido] Resumen visual: sí | no (este trabajo | siempre en el proyecto)`. Si la memoria ya tiene una preferencia de proyecto, no se pregunta.
 - **Cada respuesta se vuelca el mismo turno** a la memoria como `[decidido]` y a `notes.md`.
 
@@ -198,11 +216,11 @@ El resumen trae, en lenguaje de producto:
    - **Si falla o no se cumple**: errores, rechazos, bordes, con lo que el humano decidió en las preguntas.
    - **No cambia**: lo que queda igual.
 3. **Auto-decisiones**: la lista de lo que decidiste vos, una línea cada una con el porqué, para que el humano corrija lo que no le cierre. Sin esta lista, el resumen no es transparente.
-4. **Tests**: si hay suite, que cada ola termina con tests que cubren el 90% de lo que toca; si no la hay, que antes de la ola 1 se monta con `hd-suite-test` y el runner elegido. En local corren solo los tests afectados; la suite completa, en la CI.
+4. **Tests**: cada ola termina con tests que cubren el 90% de lo que toca; si falta el runner o la CI, antes de la ola 1 se monta solo la infraestructura con `hd-suite-test` (modo mínimo). En local corren solo los tests afectados; la suite completa, en la CI.
 5. **Alcance**: qué entra, qué no entra y qué no se puede romper.
 6. **Criterios de aceptación**, **riesgos** y **datos en producción** si aplica.
 7. **El prototipo**: cómo abrirlo y qué mirar.
-8. **La estrategia de modelos**, si el catálogo está disponible.
+8. **Los modelos por rol**: la tabla de Claude Code, o los que eligió el humano en este harness.
 9. **El modo** (directo, chico o mega) y por qué.
 10. **Resumen visual al cierre**: sí o no, según lo que respondió.
 
@@ -212,7 +230,7 @@ Pedí una aprobación explícita: *"¿Aprobás este resumen, las auto-decisiones
 - **Si la corrección abre una pregunta nueva de negocio**: una ronda corta, y de nuevo solo lo que cambió.
 - **Si aprueba**: registrá la aprobación en `notes.md` y en la memoria (`[decidido] aprobado: resumen + auto-decisiones + prototipo, fecha`), volcá las auto-decisiones a la memoria como `[decidido] ... — modelo, aprobado con el resumen` y **cargá la skill `hd-spec` vos mismo**.
 
-**Ese es el último punto de decisión humana** hasta el cierre. `hd-spec` carga `hd-implement` sola y la cadena sigue hasta el cierre sin pedirle nada al humano.
+**Ese es el último punto de decisión humana** hasta el cierre. `hd-spec` deja el paquete y le pide al humano que abra una conversación nueva con `hd-implement`; desde ahí, cada fase le deja la línea para abrir la siguiente, sin preguntarle nada.
 
 ## El modo sigue al alcance
 
@@ -230,13 +248,13 @@ Cada cambio de modo se anota con su motivo en las notas y se muestra en el resum
 3. **Rondas de hasta 4 preguntas**, agrupadas, con la recomendada primero y la salida de "necesito más contexto".
 4. **La memoria se consulta antes y se escribe después.** Nada se busca dos veces ni se pregunta dos veces.
 5. **El research se delega; la verificación del camino crítico es del orquestador.**
-6. **Si el repo no tiene suite o CI, el runner y el servicio de CI se deciden acá.** Nunca en una fase autónoma.
+6. **Si el repo no tiene runner o CI, el runner y el servicio de CI se deciden acá.** Nunca en una fase autónoma.
 7. **Un resumen, una aprobación.** Comportamientos, auto-decisiones y prototipo se aprueban juntos.
 8. **Lo que el humano aprueba es lo que se escribe.** Ni una coma de alcance que no esté en el resumen aprobado.
 9. **Un pedido, un trabajo.** Si el humano mezcla objetivos, lo partís o lo hacés explícito antes de seguir.
 10. **El prototipo se arma con equipo y se integra una sola vez por ronda.**
 11. **El orquestador no escribe código de producción.**
-12. **Cada subagente se despacha con el modelo que corresponde a su tarea**; los premium solo con permiso explícito.
+12. **Cada subagente se despacha con el modelo de su rol**: la tabla fija en Claude Code; en otro harness, el que eligió el humano. Fable, solo pedido por nombre.
 13. **Después de la aprobación no se pregunta nada más.**
 
 ## Lo que NO se hace en esta fase
@@ -246,24 +264,9 @@ Cada cambio de modo se anota con su motivo en las notas y se muestra en el resum
 - No se toma el reporte del research como verdad sin verificarlo.
 - No se pregunta lo que el código, la memoria o una auto-decisión razonable ya resuelven.
 - No se aplica en silencio una decisión con costo alto: se pregunta.
-- No se usa un modelo premium sin permiso explícito.
+- No se usa Fable (ni un modelo por encima de Opus) sin que el humano lo pida por nombre.
 - No se vuelve a preguntar después de la aprobación.
 
-## Racionalizaciones comunes (y su realidad)
+## Si dudás de un atajo
 
-| Excusa | Realidad |
-|---|---|
-| "Pregunto todo, así no asumo nada" | Cada pregunta técnica le cuesta tiempo al humano. Lo técnico lo decidís vos y lo mostrás en el resumen: el humano corrige en una línea lo que no le cierre. |
-| "Decido yo si el bucket es público o privado" | Si sale mal cuesta caro: deja de ser técnica y se pregunta. |
-| "Pregunto '¿cómo manejamos el stock?'" | Una pregunta abierta obliga al humano a diseñar. Se pregunta el caso: "si el stock se agota a mitad del pago, ¿qué pasa?", con opciones. |
-| "Una pregunta por turno es más clara" | Alarga el proceso sin agregar claridad. Rondas cortas, agrupadas por tema, con la recomendada primero. |
-| "Mando quince preguntas juntas para terminar rápido" | Hasta 4 por ronda. Si hacen falta quince, la mitad eran auto-decisiones. |
-| "Explico los comportamientos, confirmo y después muestro el resumen" | Es un solo resumen con una sola aprobación. Dos confirmaciones del mismo contenido le cuestan dos turnos al humano. |
-| "El runner de tests lo elige la implementación" | La implementación no le pregunta nada al humano. Si no hay suite, el runner se decide acá. |
-| "El resumen es un teaser; el detalle está en el spec" | El humano no lee el spec: el resumen es su contrato real. |
-| "El research ya lo verificó, no hace falta que abra el archivo" | El research es una pista, no evidencia. |
-| "Ya me lo respondió en el chat, no hace falta la memoria" | La fase 3 trabaja desde el paquete y la memoria, no desde el chat, que además se compacta. |
-| "El prototipo lo hago solo, es más rápido" | Con hasta 5 agentes coordinados es más rápido y el humano espera menos. |
-| "El humano aprobó, le pregunto una cosita más" | Aprobado es aprobado. |
-| "El humano sacó la mitad del alcance, pero el modo queda en mega" | El modo sigue al alcance: baja, con el motivo anotado. |
-| "Todos los subagentes con el modelo default" | El catálogo existe para aprovecharlo. Los premium, solo con permiso. |
+Las excusas habituales para saltear una regla, y por qué no valen, están en `reference.md` (en esta misma carpeta). No hace falta leerlo para correr la skill.

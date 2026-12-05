@@ -1,293 +1,189 @@
 ---
 name: hd-review
-description: "Fase 4 del framework Hiper-driven (HD), autónoma. Con todas las olas cerradas, despacha en una sola tanda, avisando el costo en tokens, tres lecturas independientes del trabajo: por ola, un revisor de código y un revisor de tests que juzga si los tests protegen el comportamiento o solo dan verde y propone mutaciones de control; y un auditor adversarial que levanta el proyecto en local e intenta romper lo construido como lo haría un usuario descuidado o malintencionado (entradas imposibles, archivos que no se piden, permisos salteados, carreras, ráfagas de miles de requests). Mientras tanto, el orquestador aplica las mutaciones: si los tests del área siguen verdes con el código roto, el test no sirve. Los rojos de la CI, que corre la suite completa en la nube, entran como hallazgos. Una sola corrección —un fixer de código y un escritor de tests en paralelo—, gate con los tests afectados, cobertura, tiempos y la CI en verde (la suite completa nunca corre en local), y una confirmación: las mutaciones que sobrevivieron ahora mueren y los ataques que rompían ahora no rompen. Si sale bien, hd-close se invoca solo. No hay auditoría visual ni prueba del humano."
+description: "Fase 4 del framework Hiper-driven (HD), autónoma. La invoca el humano en una conversación nueva con la ruta del paquete (hd-review .hd/<trabajo>/), con todas las olas cerradas. Revisión proporcional al trabajo, en una sola tanda: un revisor de código y uno de tests para todo el trabajo (hasta 3 de cada uno, por zona, si el diff es grande); un agente de mutaciones que aplica hasta 5 mutaciones de control sobre las reglas de mayor riesgo; y un auditor adversarial solo si el trabajo abrió superficie nueva (endpoints, formularios, uploads, permisos, parsers), que la ataca en local con scripts. Los revisores devuelven hallazgos en JSONL y un script los consolida. Las bajas se registran y no se corrigen. Una sola corrección con fixers en paquetes de hasta 15 hallazgos, un retoque mecánico si hace falta, gate con un script y una sola espera de la CI, que corre la suite completa (nunca en local). Confirmación: las mutaciones que sobrevivían ahora mueren y los ataques que rompían ahora no rompen. Si sale bien, carga hd-close en la misma conversación. No hay auditoría visual ni prueba del humano."
 ---
 
 # HD — Fase 4: Revisión
 
-Sos el **orquestador**. Esta fase es la que hace que el trabajo de un LLM sea **confiable**: tres lecturas independientes del mismo trabajo, en una sola tanda.
+Sos el **orquestador**. Esta fase hace que el trabajo de un LLM sea **confiable** con lecturas independientes del mismo trabajo:
 
 - **El código**: ¿hace lo que dice el plan, sin agujeros?
-- **Los tests**: ¿protegen ese comportamiento o solo están para dar verde?
-- **El sistema vivo**: ¿qué pasa cuando alguien hace lo que el código no esperaba?
+- **Los tests**: ¿protegen ese comportamiento o solo dan verde?
+- **El sistema vivo** (si hay superficie nueva): ¿qué pasa cuando alguien hace lo que el código no esperaba?
 
-No arranca hasta que **TODAS las olas están cerradas** en `hd-implement`.
+La revisión es **proporcional**: un trabajo chico tiene una revisión chica. Lo que escala con el tamaño son las zonas de revisión, no la cantidad de olas.
 
 ```
-olas cerradas
-   │
-   ├─ Paso 1 · una sola tanda, en paralelo:
-   │     ├─ revisor-ola-<N> ........ código de la ola ──→ hallazgos
-   │     ├─ revisor-tests-ola-<N> .. tests de la ola ──→ hallazgos + mutaciones propuestas
-   │     └─ auditor-adversarial .... el sistema vivo ──→ ataques que rompen
-   │
-   ├─ Paso 2 · orquestador: mutaciones de control ──→ mutaciones que sobreviven
-   │
-   ├─ Paso 3 · consolidación ──→ una lista única
-   │
-   ├─ Paso 4 · una corrección: fixer-review (código) ∥ test-review (tests) → commit → gate
-   │
-   ├─ Paso 5 · confirmación: mutaciones sobrevivientes + scripts de ataque, una vez
-   │
-   └─ Paso 6 · hd-close automático
+olas cerradas (conversación nueva)
+   ├─ Paso 1 · una tanda: revisor-codigo ∥ revisor-tests ∥ mutaciones ∥ (auditor, si hay superficie nueva)
+   ├─ Paso 2 · consolidar con un script → hallazgos alta y media a corregir; bajas registradas
+   ├─ Paso 3 · una corrección: fixers en paquetes de ≤15 ∥ test-review → commit → gate → CI (una espera)
+   ├─ Paso 4 · confirmación: mutaciones y ataques, una vez
+   └─ Paso 5 · hd-close en esta misma conversación
 ```
 
-**Por qué en una sola tanda:** las tres lecturas miran el mismo árbol y no dependen entre sí. Los revisores leen el diff; el auditor ataca el proyecto levantado; las mutaciones corren en un worktree aparte. Juntarlas permite **una sola corrección** con todos los hallazgos, y la confirmación del Paso 5 es la que prueba el árbol corregido.
+**No hay humano en esta fase.** Aparece cuando el trabajo está cerrado o si hay un freno real.
 
-**No hay humano en esta fase.** Aparece cuando el trabajo está cerrado o si hay un freno real. El aviso de tokens del Paso 1 es un aviso, no una pregunta.
+## Entrada
+
+Te invocan con `.hd/<trabajo>/`. Leé `estado.md` (tiene que decir `Fase 3 cerrada`), `spec.md` y el índice de la memoria. No leas `ledger.md` entero ni los reportes de las olas: buscá con `grep` lo que necesites. Si una ola no está cerrada, **frená**: vuelve a `hd-implement`.
 
 ## Subagentes
 
 | Subagente | Qué hace | Qué no hace |
 |---|---|---|
-| **Orquestador** | Levanta el proyecto, despacha, aplica las mutaciones, consolida, commitea, corre el gate | **No escribe código de producción ni tests** |
-| **Revisor de código** (`revisor-ola-<N>`) | Lee el diff de código de su ola y escribe hallazgos | No corrige, no ejecuta |
-| **Revisor de tests** (`revisor-tests-ola-<N>`) | Juzga los tests de su ola contra el plan y el código, y propone mutaciones de control | No corrige, no ejecuta |
-| **Auditor adversarial** (`auditor-adversarial`, o hasta 3 por superficie) | Ataca el sistema levantado en local, con scripts, y reporta lo que rompe | No edita el producto, no sale de local, no commitea |
-| **Fixer** (`fixer-review`) | Corrige los hallazgos de código, uno por uno | No toca tests, no ejecuta, no commitea |
-| **Escritor de tests** (`test-review`) | Corrige los hallazgos de tests, mata las mutaciones que sobrevivieron y escribe un test de regresión por cada hallazgo real | No toca producción; corre solo sus archivos de test |
+| **Orquestador** | Prepara el material, despacha, consolida con el script, commitea, corre el gate | **No escribe producción ni tests** |
+| `revisor-codigo[-<zona>]` | Lee el diff de código contra el spec y los planes; hallazgos en JSONL | No corrige, no ejecuta |
+| `revisor-tests[-<zona>]` | Juzga los tests contra los planes; hallazgos en JSONL | No corrige, no ejecuta |
+| `mutaciones` | Aplica hasta 5 mutaciones de control en un worktree aparte, corre los tests afectados y revierte | No corrige, no toca la rama |
+| `auditor-adversarial` | Solo si hay superficie nueva: la ataca en local con scripts re-ejecutables | No edita el producto, no sale de local |
+| `fixer-review-<n>` | Corrige un paquete de hasta 15 hallazgos de código o ataques | No toca tests, no commitea |
+| `test-review` | Tests de regresión de lo que se corrige, tests débiles y mutaciones sobrevivientes | No toca producción, no commitea |
 
-**Independencia:** ningún revisor ni auditor participó de las olas, y el que corrige no revisa. El fixer y el escritor trabajan a la vez porque tocan archivos disjuntos: producción por un lado y tests por el otro.
+Ningún revisor ni auditor participó de las olas; el que corrige no revisa. Los briefs salen de `../hd-implement/templates/briefs.md` (secciones revisor, mutaciones, auditor adversarial y fixer) y van a `.hd/<trabajo>/briefs/`.
 
-## Catálogo de modelos: la revisión va con el mejor
+## Modelos por rol
 
-1. **Leé la estrategia de `.hd/memory.md`**: el modelo por tipo de tarea y los permisos premium se aprobaron en discovery (o con la pregunta única de `hd-implement`). No se vuelve a preguntar.
-2. **Consultá el catálogo** con `list_subagent_models` si el harness lo permite, para confirmar que los modelos siguen disponibles y elegir el esfuerzo de razonamiento. Si no está disponible, usá el default y anotalo en el ledger. **El catálogo no publica precios**: si hace falta uno, se busca en internet (páginas oficiales); un precio no verificable se trata como desconocido.
-3. **Asigná**: los revisores y el auditor adversarial van con el de **mayor calidad disponible**; el fixer y el escritor de tests, con la mejor relación calidad/precio.
-4. **Premium (más de 5 USD/M en cualquier precio publicado)**: solo con permiso ya registrado en la memoria. **Esta fase no pregunta.** Sin permiso, se usa el mejor dentro del presupuesto y se anota el ruling.
-5. **Dispatch explícito**: pasá `provider`, `model` y `reasoning_effort` en cada `subagent` y anotá en el ledger qué modelo llevó cada uno.
+**En Claude Code** (tabla fija, no se pregunta):
+
+| Rol | `model` | Esfuerzo |
+|---|---|---|
+| `mutaciones` | `haiku` | medium |
+| `fixer-review-<n>`, `test-review` | `sonnet` | medium |
+| `revisor-codigo`, `revisor-tests`, `auditor-adversarial` | `opus` | high |
+
+Fable (o cualquier modelo por encima de Opus) solo si el humano lo pidió por nombre para un rol y está como `[decidido]` en la memoria.
+
+**En otro harness**: los modelos que eligió el humano (`[decidido] Modelos: ...` en la memoria). Si faltan, una sola pregunta al arrancar, como dice `hd-implement`.
 
 ## La severidad
 
-Significa lo mismo para revisores, auditor y mutaciones:
+- **alta**: el flujo no se completa; se pierden, filtran o duplican datos; un permiso deja hacer lo que no corresponde; el sistema se cae; toca dinero o seguridad; **o un test de una regla de núcleo no detecta que la regla se rompió**.
+- **media**: el resultado es incorrecto; falta una validación que deja pasar datos malos; un 500 donde va un 4xx; un test débil en una regla que no es de núcleo.
+- **baja**: cosmético, texto, orden, nombres, estilo.
 
-- **alta**: el flujo no se completa; se pierden, se filtran o se duplican datos; un permiso deja hacer lo que no corresponde; el sistema se cae o deja de responder; toca dinero o seguridad; **o un test de una regla de núcleo no detecta que la regla se rompió**.
-- **media**: el flujo se completa pero el resultado es incorrecto; falta una validación que deja pasar datos malos; un error devuelve un 500 en vez de un 4xx con mensaje; un test débil en una regla que no es de núcleo.
-- **baja**: cosmético, texto, orden, nombre de test poco claro.
+La fija quien reporta; la consolidación puede subirla, nunca bajarla (bajarla es un `Ruling:`). La duda se resuelve hacia arriba.
 
-La fija quien reporta. La consolidación puede **subirla**, nunca bajarla: bajarla es descartar un hallazgo, y eso solo con `Ruling:` en el ledger y mención en el cierre. La duda se resuelve **hacia arriba**. Un `alta` **no se parkea nunca**: se corrige o se frena el trabajo.
+**Qué se corrige**: `alta` y `media`, siempre. **Las `baja` se registran** en `reports/bajas.md` y pasan al cierre como pendientes; no entran a la corrección. Excepción: un comentario en el código, que se corrige siempre (es mecánico y es regla del repo).
 
 ## Reglas duras
 
-1. **Una sola tanda.** Revisores de código, revisores de tests y auditor adversarial se despachan en el mismo mensaje, hasta el máximo de agentes simultáneos del harness. No se parte en tandas por comodidad.
-2. **El costo en tokens se avisa.** Antes de despachar, una línea al humano con cuántos agentes se lanzan y por qué; no se espera respuesta.
-3. **Los revisores escriben solo hallazgos.** `archivo:línea`, severidad, por qué y cómo verificarlo. Nada de prosa ni arreglos.
-4. **Un test que no detecta que el código se rompió no protege nada.** La mutación sobreviviente es la prueba, y es un hallazgo aunque la cobertura diga 100%.
-5. **El auditor ataca solo en local.** Ningún request sale contra un host remoto, staging o producción, ni contra terceros reales. Las ráfagas tienen tope (ver Paso 1c).
-6. **Cada hallazgo real deja un test.** Lo que el auditor rompió o el revisor encontró y se corrige queda con un test de regresión que fallaba antes del fix y pasa después.
-7. **Una sola corrección**, con todos los hallazgos juntos. Un hallazgo, un cambio. Nada de refactors colados.
-8. **Una sola confirmación.** Si después de la corrección una mutación sigue viva o un ataque sigue rompiendo, es **freno real** con diagnóstico. No hay segunda ronda.
-9. **Ningún veredicto sin evidencia fresca en este turno.** Salida del gate que corriste vos, logs de las mutaciones y scripts de ataque con su salida.
-10. **El orquestador no escribe producción ni tests.** Los escriben `fixer-review` y `test-review`.
-11. **Presupuesto en turnos, no solo en minutos.** Cada turno de un subagente cuesta cerca de un minuto. Agotado el suyo, el agente corta y declara lo que no llegó a cubrir.
-12. **El alcance es el trabajo, no la app.** Los revisores leen el diff; el auditor ataca las superficies que el trabajo creó o cambió y las que esas superficies tocan. La app entera no es de esta fase.
-13. **Nada se instala dentro del repo.** Las herramientas del auditor viven fuera del árbol; lo que haya que tocar en el repo lo hace el orquestador.
-14. **Un comentario en el código o en un test es un hallazgo.** Se corrige borrándolo. Excepción: directivas de compilador o linter, shebang y licencia.
-15. **El contexto no autoriza a cortar.** Si aprieta, se delega más y se lee por ruta; la fase no se entrega a medias.
-16. **La suite completa nunca corre en local.** En local corren los tests afectados y los del área de cada mutación; la suite completa es la corrida de la CI sobre el commit (ver "La suite completa corre en la nube" en `hd-suite-test`). La CI se espera sin poll corto y sin frenar lo que se puede hacer mientras.
+1. **Una sola tanda**, en un solo mensaje.
+2. **Los revisores escriben solo hallazgos, en JSONL**, como mucho 30 cada uno: `archivo:línea`, severidad, regla, una línea de hallazgo y cómo verificarlo.
+3. **Un test que no detecta que el código se rompió no protege nada.** La mutación sobreviviente es la prueba.
+4. **El auditor ataca solo en local**, con topes, y solo superficie nueva.
+5. **Cada hallazgo corregido deja un test de regresión** que fallaba antes y pasa después.
+6. **Una sola corrección**, más **un retoque mecánico** (formato, lint, un comentario, el tamaño de un archivo). Si sigue rojo por otra cosa, **freno real**.
+7. **Una sola confirmación.** Si una mutación sigue viva o un ataque sigue rompiendo, freno real con diagnóstico.
+8. **Ningún veredicto sin evidencia fresca**: la línea de `gate.sh`, el JSONL de las mutaciones y los scripts de ataque con su salida.
+9. **El orquestador no escribe producción ni tests.**
+10. **El alcance es el trabajo, no la app.**
+11. **La suite completa nunca corre en local.** Y la CI se espera **una sola vez**, en el Paso 3 (o en el Paso 2 si no hay corrección), con `gh run watch` en segundo plano.
+12. **No se espera en vano**: nada de `ScheduleWakeup` de respaldo, `sleep` ni polls. Los agentes avisan al terminar.
+13. **Los reportes no se pegan en el contexto.** Entra la salida del script de consolidación, no los JSONL.
 
-## Paso 0 — Estado de cierre y preparación
+## Paso 0 — Preparación
 
-Verificá:
-
-- todas las olas de `waves.md` en `cerrada`, con sus dos commits (código y tests) y el gate verde;
-- los worktrees del trabajo eliminados (`git worktree list`) y la rama limpia, salvo artefactos `.hd/`;
-- el `ledger.md`, `waves.md` y `review-progress.md` al día, y el respaldo al día si está habilitado;
-- los comandos `Test:`, `Tests afectados:` y `Cobertura:` del spec, y la **corrida de la CI** del último push al respaldo (`CI:` en el ledger). Si sigue en curso, **no la esperes para despachar la tanda**: se lee antes de consolidar (Paso 3). Si no hay CI, anotá `Suite completa: sin CI` como riesgo para el cierre.
-
-Prepará el material **por ruta**:
-
-- diff de código de cada ola: `.hd/<trabajo>/logs/ola-<N>-codigo.patch`;
-- diff de tests de cada ola: `.hd/<trabajo>/logs/ola-<N>-tests.patch`;
-- reporte de cobertura de la rama y de duraciones: `.hd/<trabajo>/logs/cobertura.*` y `logs/duraciones.*`;
-- diff total: `.hd/<trabajo>/logs/cierre-diff.patch` (`git diff <base>..HEAD -- . ':(exclude).hd'`).
-
-**Levantá el proyecto** como job en background, con el comando del `technical_spec.md`, sobre una base de datos **local** de prueba, y comprobá que responde. Un servidor que arranca un subagente muere con él. Guardá el estado del árbol: `git status --porcelain > .hd/<trabajo>/reports/adversarial/arbol-antes.txt`. Si el proyecto no se puede levantar, el auditor no se despacha: se anota `Auditoría adversarial: NO_VERIFICABLE — <motivo>` y se reporta en el cierre, sin inventar un verde.
+1. Verificá: olas `cerradas` en `waves.md`, `git worktree list` sin worktrees del trabajo, rama limpia salvo `.hd/`.
+2. Material por ruta:
+   - `logs/cierre-diff.patch`: `git diff <base>..HEAD -- . ':(exclude).hd'`;
+   - `logs/cierre-stat.txt`: `git diff --stat <base>..HEAD -- . ':(exclude).hd'`;
+   - cobertura y duraciones de la última corrida del gate.
+3. **Zonas de revisión**: si el diff de producción tiene **menos de ~1500 líneas cambiadas**, un revisor de código y uno de tests para todo. Si es más grande, partilo en **hasta 3 zonas** (por módulo o capa, nunca por ola) y despachá un revisor de código y uno de tests por zona. Anotá el corte en `estado.md`.
+4. **¿Superficie nueva?** Mirá el diff: endpoints o rutas nuevas, formularios, uploads, cambios de auth o permisos, parsers de entrada externa, webhooks. Si **no hay**, el auditor no se despacha: `Auditoría adversarial: no aplica — sin superficie nueva`. Si hay, levantá el proyecto en background sobre una base local de prueba, comprobá que responde y guardá `git status --porcelain > reports/adversarial/arbol-antes.txt`. Si no se puede levantar: `NO_VERIFICABLE — <motivo>`, riesgo al cierre.
+5. **CI**: mirá, sin esperarla, la corrida del último push (`gh run list --branch hd-backup/<trabajo> -L 1`). Si ya terminó roja, sus rojos entran como hallazgos de origen `CI` en el Paso 2.
+6. Copiá `templates/consolidar.py` a `.hd/<trabajo>/herramientas/` y armá los briefs.
 
 ## Paso 1 — La tanda
 
-**Aviso de tokens, antes de despachar**, en una línea y sin esperar respuesta:
+Una línea al humano, sin esperar respuesta: *"Revisión: <n> agentes (<revisores>, mutaciones<, auditor>)."*
 
-> "Lanzo <N> agentes en paralelo: un revisor de código y uno de tests por cada una de las <M> olas, más <K> auditor(es) adversarial(es) sobre el proyecto levantado. Consume más tokens que revisar por partes; si preferís tandas, decilo ahora."
+Despachá en un mensaje, cada uno con *"Sos `<agente>`. Leé y cumplí `<brief>`."*:
 
-Anotá en el ledger: `Revisión: <N> agentes en una tanda (<modelos>)`.
+### `revisor-codigo[-<zona>]`
 
-### 1a — `revisor-ola-<N>`: el código
+Contra el spec, los planes de su zona y los rulings que aplican: seguridad (inyección, secretos, validaciones, auth, IDs ajenos), bugs lógicos y bordes, trampas del stack, desviaciones (lo implementado se traza al spec y lo prometido está), errores mal manejados, deuda nueva, comentarios y archivos fuera de plan.
 
-Recibe por ruta: el diff de código de su ola, el tablero de la ola (`reports/ola-<N>-tablero.md`), `spec.md`, `technical_spec.md`, los planes de la ola, el prototipo, las convenciones y la memoria.
+### `revisor-tests[-<zona>]`
 
-Busca, contra el spec y el plan:
+La pregunta: **si mañana alguien rompe esta regla, ¿algún test se pone rojo?** Reglas y ramas sin test; tests que dan verde igual (sin assert que dependa del código, mock de la unidad, snapshot como único assert, `try/catch` que se traga el fallo, promesas sin `await`, `skip`/`only`, esperados copiados del código); cobertura engañosa; tests de más de 3 s (más de 5 es alta), `sleep`, reloj o red reales, dependencia del orden; nombres que no dicen la regla.
 
-1. **Seguridad**: inyecciones, secretos, validaciones faltantes, auth esquivable, IDs ajenos accesibles.
-2. **Bugs lógicos**: bordes, flujos incompletos, errores silenciados.
-3. **Trampas del lenguaje y librerías**: concurrencia, recursos sin cerrar, errores típicos del stack.
-4. **Desviaciones**: todo lo implementado se traza al spec y a un plan, y todo lo prometido está implementado.
-5. **Comportamiento esperado**: entradas, salidas, casos borde y errores del plan.
-6. **Prototipo**: si hay UI, flujos, estados y componentes aprobados.
-7. **Estándares**: convenciones, manejo de errores, duplicación, complejidad, dependencias sin justificar, restos de debug y **comentarios** (hallazgo: se borran).
-8. **Footprints**: archivos fuera del plan sin entrada en el tablero.
+### `mutaciones`
 
-### 1b — `revisor-tests-ola-<N>`: los tests
+En un worktree propio (`.git/hd-wt/<trabajo>/mutaciones`) desde el HEAD: **hasta 5 mutaciones** sobre las reglas de mayor riesgo del spec (las de núcleo primero: dinero, permisos, datos). Una mutación mínima por regla, tests afectados, resultado, revertir. Si el harness no tiene agentes que ejecuten, las corre `herramientas/mutar.sh` con la lista que armás vos: aplica con `sed`, corre los tests afectados y revierte, todo en una pasada.
 
-Recibe por ruta: el diff de tests **y** el diff de código de su ola, los planes de la ola (sobre todo el **Comportamiento esperado**), el reporte de cobertura y el de duraciones.
+### `auditor-adversarial` (solo con superficie nueva)
 
-La pregunta que responde: **si mañana alguien rompe esta regla, ¿algún test se pone rojo?** Busca:
+Un auditor, sobre las superficies nuevas del diff. Prueba: entradas imposibles (tipos, nulos, gigantes, unicode, JSON malformado); archivos que no se piden (extensión que miente, vacío, enorme, `../`); inyección (SQL, comandos, plantillas, XSS, path traversal, SSRF); auth y permisos (sin token, token alterado, IDOR, rol sin permiso, saltear o repetir un paso); carreras (doble envío, paralelo, fuera de orden); volumen con tope (como mucho 2000 requests, 50 concurrentes, 60 s, **siempre en local**); errores que filtran.
 
-1. **Reglas sin test**: cada rama, caso borde y error del comportamiento esperado, y cada `if`, `case`, guard o `catch` nuevo del diff, tiene un test que lo recorre **y verifica su resultado**. Lo que no lo tiene es hallazgo, con la regla y el `archivo:línea`.
-2. **Tests que dan verde igual**: sin assert o con un assert que no depende del código (`expect(true)`, igualdad consigo mismo), asserts sobre el mock que el propio test configuró, mock de la unidad bajo prueba, snapshot como único assert, `try/catch` que se traga el fallo, promesas sin `await`, `skip` u `only` olvidados, esperados copiados de lo que el código devuelve en vez del plan.
-3. **Cobertura engañosa**: líneas que el reporte da por cubiertas sin que ningún assert dependa de ellas, y ramas sin cubrir en los archivos del diff.
-4. **Velocidad y estabilidad**: tests de más de 3 s (más de 5 s es alta), `sleep` o reloj real, red real, dependencia del orden, estado compartido, un test que recorre muchos casos en un loop en vez de parametrizarlos.
-5. **Nombres**: el nombre dice la regla que protege.
+Reglas: **un script por superficie**, que hace el recorrido entero en una pasada y queda como evidencia; **presupuesto** de 10 turnos; solo local y datos de prueba; terceros en sandbox o no se tocan; nada se instala dentro del repo.
 
-Además, propone **entre 3 y 5 mutaciones de control** por ola, sobre las reglas de mayor riesgo: un cambio mínimo y concreto en el código de producción que **debería** poner rojo algún test (invertir una condición, cambiar `<` por `<=`, borrar un early return, cambiar una constante, saltear una validación, devolver vacío). Cada mutación lleva el archivo, la línea, el cambio exacto (antes y después) y qué test debería detectarla.
+## Paso 2 — Consolidar
 
-### 1c — `auditor-adversarial`: intentar romperlo
+Cuando terminan todos:
 
-Recibe por ruta: la URL y el puerto del proyecto levantado, cómo crear usuarios de prueba (o los ya sembrados), `spec.md`, `technical_spec.md`, la lista de superficies del trabajo (endpoints, formularios, uploads, jobs, webhooks) y la memoria.
-
-**Cuántos**: uno por defecto. Si el trabajo expone superficies muy distintas, hasta 3 (`auditor-adversarial-<superficie>`: por ejemplo API, archivos y auth), todos en la misma tanda y sin compartir estado.
-
-Prueba lo que un usuario normal no haría y lo que uno malintencionado sí:
-
-1. **Entradas imposibles**: tipos equivocados, campos de más y de menos, nulos, vacíos, strings gigantes, números negativos, cero, enormes o con decimales donde van enteros, fechas imposibles, unicode, emojis, caracteres de control, JSON malformado, `Content-Type` mentiroso.
-2. **Archivos que no se piden**: otra extensión, extensión que miente sobre el contenido, archivo vacío, archivo por encima del límite, nombre con `../`, nombre con caracteres raros, muchos archivos a la vez, el mismo archivo dos veces.
-3. **Inyección**: SQL, NoSQL, comandos, plantillas, XSS almacenado y reflejado, cabeceras, path traversal, SSRF en todo campo que termine en una URL.
-4. **Auth y permisos**: sin token, token vencido o alterado, el recurso de otro usuario cambiando el ID (IDOR), un rol sin permiso, saltear un paso del flujo, repetir un paso que debía ser único.
-5. **Carreras y repeticiones**: doble envío, el mismo pedido en paralelo, reintentos, pasos fuera de orden, cancelar a mitad de camino.
-6. **Abuso de volumen**: una ráfaga contra los endpoints del trabajo para ver si hay límite de tasa (`429`), si el servidor sigue respondiendo, si se degradan los demás endpoints y si se generan datos basura. **Con tope**: como máximo 2000 requests por ráfaga, 50 concurrentes y 60 segundos, **siempre contra local**. Lo que se buscaba se ve con eso; más es atacar la máquina, no la app.
-7. **Errores que filtran**: stack traces, consultas SQL, rutas internas o secretos en la respuesta; 500 donde corresponde un 4xx.
-
-Reglas del auditor:
-
-- **Un script por superficie** (`.sh` con `curl`, o un script de Node o Python), que hace todo el recorrido en una pasada y vuelca un log. Nada de un request por turno: cada turno cuesta cerca de un minuto. El script se guarda: es la evidencia y es lo que corre la confirmación.
-- **Presupuesto**: 10 minutos o 10 turnos por auditor. Agotado, corta y declara lo que no probó.
-- **Solo local y datos de prueba.** No toca código de producción, no instala nada dentro del repo, no commitea. Los terceros (pagos, mail, storage, IA) solo en sandbox o mockeados; si no se puede saber, no se tocan.
-- **Lo que el sistema maneja bien también se anota** (rechazó con 4xx y mensaje claro): es la evidencia de que se probó.
-
-Formato (`.hd/<trabajo>/reports/adversarial/<superficie>.md`):
-
-```md
-# Auditoría adversarial — <superficie>
-Veredicto: RESISTE | SE_ROMPE | NO_VERIFICABLE
-- [alta|media|baja] <ataque> — request o pasos exactos — esperado — obtenido — evidencia (log/ruta)
-
-## Resistió
-- <ataque> — <cómo respondió>
-
-## No probado
-- <ataque>: <motivo>
+```
+python .hd/<trabajo>/herramientas/consolidar.py .hd/<trabajo>/reports/ --baseline .hd/<trabajo>/logs/baseline-firmas.txt
 ```
 
-Evidencia: `.hd/<trabajo>/reports/adversarial/<superficie>/ataque.<ext>` y su log.
+El script lee los JSONL de revisores, mutaciones, auditor y los rojos de CI (si los volcaste a `reports/ci.jsonl`), deduplica por `archivo:línea` y regla, ordena por severidad y escribe:
 
-**Formato de los revisores** (`reports/revision-ola-<N>.md` y `reports/revision-tests-ola-<N>.md`):
+- `reports/a-corregir.jsonl`: alta y media (y comentarios), con su origen;
+- `reports/bajas.md`: las bajas, como pendientes para el cierre;
+- `reports/sobrevivientes.jsonl`: mutaciones que sobrevivieron;
+- una línea de resumen, que es lo único que entra al contexto: `<n> a corregir (alta <a>, media <m>) · <b> bajas · mutaciones <muertas>/<total> · adversarial <veredicto>`.
 
-```md
-# Revisión <código|tests> ola <N>
-Veredicto: SIN_HALLAZGOS | CON_HALLAZGOS
-1. [alta|media|baja] <hallazgo> — archivo:línea — <por qué> — <cómo verificarlo>
+Después:
 
-## Mutaciones propuestas   (solo el revisor de tests)
-M1. archivo:línea — antes: `<...>` — después: `<...>` — debería detectarla: <test>
-```
+- Si el auditor corrió, `git status --porcelain` contra `arbol-antes.txt`: una diferencia fuera de `.hd/` es residuo; se revierte y se anota.
+- Un hallazgo sin forma de verificarlo vuelve **una vez** a quien lo reportó; si sigue igual, se registra como baja con motivo.
+- `review-progress.md`: el resumen y las rutas (template en `templates/review-progress-template.md`). No copies los hallazgos: viven en los JSONL.
+- Commit: `hd(<trabajo>): revisión — reportes, mutaciones y ataques`.
 
-## Paso 2 — Mutaciones de control (orquestador)
+**Sin nada a corregir** (ni hallazgos, ni sobrevivientes, ni rojos de CI): esperá la CI del HEAD **una vez** si sigue en curso (`gh run watch <id> --exit-status`, en segundo plano). Verde → Paso 5. Roja → sus rojos son hallazgos: Paso 3.
 
-Mientras corre la tanda, apenas llega cada reporte de tests:
+## Paso 3 — Una corrección
 
-1. Creá un worktree de mutaciones desde el HEAD de la rama: `.git/hd-wt/<trabajo>/mutaciones`. **Nunca se muta el árbol de la rama**: el proyecto que ataca el auditor corre ahí.
-2. Por cada mutación: aplicala, corré **los tests del área afectada** (no la suite entera), anotá el resultado y revertila con `git -C <wt> checkout -- <archivo>`.
-3. **Muere** si algún test se pone rojo: bien. **Sobrevive** si todo sigue verde: hallazgo con la severidad de la regla (alta si es de núcleo). Una mutación que no compila no cuenta: se anota como inválida.
-4. Resultado en `.hd/<trabajo>/reports/mutaciones.md`: mutación, test esperado, muere o sobrevive, log.
-5. Borrá el worktree de mutaciones al terminar.
+Worktree `.git/hd-wt/<trabajo>/review-fix` desde el HEAD.
 
-Presupuesto: las mutaciones son baratas porque cada una corre solo los tests de su área, con el tope de 5 s por test. Si una corrida pasa de 2 minutos, el problema es la suite: anotalo como hallazgo.
+**Paquetes**: partí `a-corregir.jsonl` en paquetes de **como mucho 15 hallazgos de código o ataques**, agrupados por archivo o módulo para que no se pisen. Un `fixer-review-<n>` por paquete, cada uno con su archivo `reports/fix-<n>.jsonl`. Si son más de 5 paquetes, hay demasiados hallazgos para una corrección: **freno real** con el resumen (el trabajo necesita otra vuelta de implementación, no una revisión).
 
-## Paso 3 — Consolidar
+**`test-review`**, a la vez: hallazgos de tests, mutaciones sobrevivientes y **un test de regresión por cada hallazgo de código y cada ataque** de los paquetes. Esperados desde el plan y el spec. Corre solo sus archivos; los de regresión quedan rojos hasta que el fix esté. Si son más de 15 ítems, partilo igual que los fixers.
 
-Cuando terminan **todos**:
+Todos en un mensaje. Al terminar:
 
-- **Leé la CI del HEAD del trabajo**: si todavía corre, esperala (`gh run watch <id> --exit-status`). Cada test rojo, triageado contra la base como dice `hd-suite-test`, es un hallazgo de código con origen `CI`, salvo los rojos del baseline con la misma firma. Bajá también el reporte de cobertura global: si bajó respecto de la CI de la base, es un hallazgo de tests.
-- Leé los reportes (no los pegues en el chat) y consolidá una lista única, deduplicada y ordenada por severidad, con el origen de cada hallazgo (código, tests, mutación, ataque o CI).
-- **Verificá el árbol**: `git status --porcelain` contra `reports/adversarial/arbol-antes.txt`. Una diferencia **fuera de `.hd/`** es residuo del auditor: se revierte, se anota y se corrige en su origen.
-- Un ataque o un hallazgo sin pasos reproducibles no se manda a corregir: se devuelve **una vez** a quien lo reportó.
-- Volcá todo a `review-progress.md` (template en `templates/review-progress-template.md`).
-- **Commiteá la evidencia** antes de corregir: `hd(<trabajo>): revisión — reportes, mutaciones y ataques`. Scripts, logs y reportes; nada de video.
+1. `git -C <wt> status --short` y `diff --stat`: cada uno en su zona, nada de más.
+2. Un commit: `hd(<trabajo>): corrección de revisión`, traído a la rama con `cherry-pick -n`. Push al respaldo.
+3. `gate.sh <HEAD antes de la corrección>`. Si queda solo algo mecánico: **un retoque** con el fixer que corresponda, commit y `gate.sh` otra vez. Si sigue rojo por otra cosa: **freno real**.
+4. Con el gate verde, push al respaldo y **la única espera de CI de la fase**: `gh run watch <id> --exit-status` en segundo plano, mientras corrés la confirmación. El veredicto verde exige las dos.
+5. Cada hallazgo corregido, con su commit, al ledger (una línea por paquete, no por hallazgo) y el estado de cada ítem en los JSONL de los fixers.
 
-**Sin hallazgos → Paso 6.** Con hallazgos → Paso 4.
+## Paso 4 — Confirmación (una sola vez)
 
-## Paso 4 — Una corrección
+- **Mutaciones sobrevivientes**: re-aplicadas por el agente `mutaciones` (o `mutar.sh`) sobre el árbol corregido. Ahora tienen que morir.
+- **Ataques que rompían**: re-levantá el proyecto y re-corré **enteros** los scripts de esas superficies.
+- Resultado en `reports/confirmacion.jsonl` y commit `hd(<trabajo>): confirmación de la revisión`.
 
-Dos agentes **a la vez**, en el mismo worktree (`.git/hd-wt/<trabajo>/review-fix`, desde el HEAD de la rama), con zonas disjuntas:
+Todo muere, todo resiste y la CI está verde → Paso 5. Si algo sobrevive, rompe o la CI queda roja con un rojo nuevo: **freno real** con diagnóstico. El código corregido no se re-revisa.
 
-**`fixer-review`**: todos los hallazgos de **código** y todos los **ataques que rompieron**.
+## Paso 5 — Cierre y encadenado
 
-- por hallazgo: archivo, comportamiento esperado, qué falló, severidad y, si es un ataque, el request exacto y su log;
-- `hd-debug` obligatorio: causa raíz primero, un cambio por hipótesis;
-- un hallazgo, un cambio; si revela un problema más grande, se anota y no se expande;
-- sin comentarios; no ejecuta scripts; no toca tests; no commitea. Reporta en `reports/fixer-review.md`.
-
-**`test-review`**: todos los hallazgos de **tests**, las **mutaciones que sobrevivieron** y un **test de regresión por cada hallazgo de código y cada ataque** que se corrige.
-
-- los esperados salen del plan y del spec, nunca de lo que el código devuelve;
-- cada test de regresión reproduce el hallazgo o el ataque (el mismo input) y verifica la respuesta correcta;
-- mismas reglas que `hd-suite-test`: un test por comportamiento, 3 s de objetivo y 5 s de tope, sin red real ni `sleep`, asserts que muerden y sin comentarios;
-- corre **solo sus archivos de test**; los de regresión van a estar rojos hasta que el fix esté, y eso se espera;
-- no toca producción; no commitea. Reporta en `reports/test-review.md`.
-
-El orquestador:
-
-1. Revisa con `git status` y `diff --stat` que cada hallazgo tenga su cambio y ninguno de más, y que cada uno se quedó en su zona.
-2. Consolida con `cherry-pick -n` y hace dos commits: `hd(<trabajo>): corrección de revisión` (código) y `hd(<trabajo>): tests de la revisión`. Después respalda.
-3. Corre **el gate en la rama**: build, lint, estándares, comentarios, **tests afectados en verde** (los del trabajo, los de regresión y los que cubren lo que tocó la corrección), **cobertura de 90% o más de líneas y ramas** sobre el código del trabajo **y ningún test por encima de 5 s**. Después **pushea al respaldo y espera la CI de ese commit: la suite completa tiene que salir verde**. Mientras la CI corre, avanzá con la confirmación (Paso 5); el veredicto verde exige las dos. Si algo sigue rojo, **freno real**: no hay segunda corrección.
-4. Anota en el ledger y en `review-progress.md` qué hallazgo se corrigió con qué commit.
-
-## Paso 5 — Confirmación (una sola vez)
-
-Con el gate verde, sobre el árbol corregido:
-
-- **Re-aplicá las mutaciones que sobrevivieron**, en un worktree de mutaciones nuevo: ahora tienen que morir.
-- **Re-levantá el proyecto** y re-corré **enteros** los scripts de ataque de las superficies que rompieron, no solo los requests que fallaron: un fix puede abrir otro hueco en el mismo endpoint.
-- Resultado en `reports/confirmacion.md` y commit: `hd(<trabajo>): confirmación de la revisión`.
-
-- **Todo muere y todo resiste**: verde, al Paso 6.
-- **Algo sobrevive o rompe**: **freno real** con diagnóstico al humano: qué se intentó y por qué no alcanzó. No hay segunda ronda.
-
-El código corregido **no se re-revisa**: la confirmación y el gate son la evidencia.
-
-## Paso 6 — Cierre y encadenado
-
-1. Actualizá `review-progress.md`: bloque por ola (código y tests), mutaciones, auditoría adversarial, corrección, confirmación y veredicto global.
-2. Actualizá el ledger: `Revisión: <N> agentes, <n> hallazgos (<código>/<tests>/<mutaciones>/<ataques>), corregidos <shas>`, `Mutaciones: <muertas>/<total>`, `Adversarial: RESISTE | SE_ROMPE corregido | NO_VERIFICABLE`, `Gate: build <r>, lint <r>, estándares <r>, afectados <r>, cobertura <n>%, test más lento <s>`, `CI: <link> — <verde | roja | sin CI> sobre <sha>`.
-3. Bajá el proyecto levantado.
-4. **Cargá la skill `hd-close` VOS MISMO** y ejecutá la fase 5. No esperes aprobación humana.
+1. `review-progress.md`: veredicto global.
+2. `estado.md`: `Fase 4 cerrada — siguiente: hd-close`, con la CI verde, las bajas registradas y los riesgos.
+3. Ledger: una línea con agentes, hallazgos por origen, corregidos, bajas, mutaciones, adversarial, gate y CI.
+4. Bajá el proyecto levantado y borrá los worktrees de la fase.
+5. **Cargá `hd-close` en esta misma conversación** y ejecutá la fase 5.
 
 ## Lo que no se hace en esta fase
 
-- No hay auditoría visual: el comportamiento lo protegen los tests y la resistencia la prueba el auditor adversarial.
-- No se mutan ni se atacan cosas fuera del trabajo.
-- No se ataca nada que no sea local, ni se superan los topes de la ráfaga.
-- No se corrige un hallazgo sin dejar su test de regresión.
-- No se ajusta un esperado para que coincida con lo que el código hace.
-- No se re-revisa el código después de la corrección: la confirmación es la evidencia.
+- No hay auditoría visual.
+- No se audita superficie que el trabajo no abrió, ni se ataca nada que no sea local.
+- No se corrige un hallazgo sin su test de regresión, ni se ajusta un esperado al código.
+- No se corrigen las bajas: se registran.
+- No se re-revisa después de la corrección.
 - No se squashean los commits.
-- No se descarta un hallazgo en silencio: si es falso positivo, se marca con motivo en el ledger.
-- No se invoca `hd-fast-implement` desde acá.
+- No se descarta un hallazgo en silencio.
 
-## Racionalizaciones comunes (y su realidad)
+## Si dudás de un atajo
 
-| Excusa | Realidad |
-|---|---|
-| "La cobertura está en 95%, los tests están bien" | La cobertura dice qué líneas corrieron, no qué se verificó. La mutación que sobrevive es la prueba de que el test no protege. |
-| "Con un revisor por ola que mire código y tests alcanza" | Son dos preguntas distintas. El revisor de tests se pregunta qué pasa si se rompe la regla, no si el código está bien. |
-| "Las mutaciones son caras" | Cada una corre los tests de su área, con tope de 5 s por test: segundos. Lo caro es el bug que pasa con la suite en verde. |
-| "Corro la suite completa en local después de la corrección, así no espero la CI" | Son 20 a 50 minutos con la máquina tomada, y la CI la corre igual. Mientras tanto se avanza con la confirmación. |
-| "Ningún usuario va a subir un .exe en el campo de avatar" | El auditor no prueba al usuario promedio: prueba al descuidado y al malintencionado. |
-| "La ráfaga de requests es un DoS" | Es contra tu propio proyecto en local, con tope. Lo que muestra es si hay límite de tasa y si el servidor aguanta. |
-| "Le pego a staging que ya está levantado" | Solo local. Staging tiene datos, terceros y otros usuarios. |
-| "El auditor encontró algo raro pero no lo puede reproducir" | Sin pasos reproducibles no se corrige: vuelve una vez al auditor. |
-| "Lo corrijo y listo, el test es burocracia" | Lo que se rompió una vez se rompe de nuevo. El test de regresión es lo que evita la segunda vez. |
-| "El test de regresión lo escribe el fixer, total sabe qué arregló" | El fixer toca producción y el escritor toca tests: trabajan a la vez y ninguno valida su propio trabajo. |
-| "Ajusto el esperado del test para que pase" | El esperado sale del plan. Si el código no lo cumple, el que se corrige es el código. |
-| "Una ronda más y converge" | Una corrección y una confirmación. Si no alcanza, el diagnóstico está mal o el problema es estructural: freno real. |
-| "Me quedé sin contexto: entrego la mitad" | Se delega más y se lee por ruta. La fase no se entrega a medias. |
+Las excusas habituales para saltear una regla, y por qué no valen, están en `reference.md` (en esta misma carpeta). No hace falta leerlo para correr la skill.

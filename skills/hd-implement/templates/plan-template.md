@@ -6,7 +6,7 @@
   valores literales y formatos se fijan acá cuando otras olas los consumen.
 
   El "Comportamiento esperado" es la fuente de dos cosas: los tests que
-  escribe el equipo test-<zona> al final de la ola, y la revisión de la
+  escribe el equipo test-<zona> a la vez que los devs, y la revisión de la
   fase 4. Si falta un caso borde acá, falta su test.
 
   El plan es la unidad de trabajo de un agente dentro del team de su ola.
@@ -28,7 +28,7 @@
 - **Crea (código)**: <ruta/exacta/archivo.ext>
 - **Modifica (código)**: <ruta/exacta/existente.ext>
 - **Elimina (código)**: <ruta/exacta/existente.ext> | no aplica
-- **Tests (los escribe test-<zona> al final de la ola)**: <ruta/exacta/del/test.ext> — crea | modifica
+- **Tests (los escribe test-<zona>, a la vez que los devs)**: <ruta/exacta/del/test.ext> — crea | modifica
 
 ## Interfaces
 
@@ -69,6 +69,14 @@
 - **Cubre**: <punto 1, 2, 3...>
 - **Tests existentes que tienen que seguir verdes**: <rutas>
 
+## Rulings y memoria que aplican
+
+<!-- Las líneas exactas, copiadas, que el agente necesita. Su brief las
+     lleva tal cual: el agente no lee el ledger ni la memoria. -->
+
+- <Ruling: ...> | ninguno
+- <[decidido] ...> | ninguna
+
 ## Criterios de aceptación
 
 - [ ] <criterio 1>
@@ -87,8 +95,8 @@
      - NO ejecuta scripts de ningún tipo: ni build, ni lint, ni tests, ni
        migraciones, ni servidores. El orquestador corre la evidencia.
      - no commitea, no toca git;
-     - NO escribe tests: los escribe el equipo test-<zona> al final de la
-       ola, desde este plan;
+     - NO escribe tests: los escribe el equipo test-<zona>, a la vez,
+       desde este plan;
      - si el plan no dice qué pasa en un caso borde, reporta
        NECESITA_CONTEXTO; no inventa comportamiento;
      - NO escribe comentarios en el código. Si el archivo que toca ya los

@@ -24,7 +24,7 @@ description: "Skill suelta de Hiper-driven (HD), fuera de la cadena de fases y s
 - Repetí el pedido en una frase: **qué flujo**, **desde dónde hasta dónde**, **qué incluye y qué no**. El alcance va en la página.
 - Si el humano nombró algo concreto («el flujo de pago con tarjeta»), ese es el alcance. Si dijo algo ancho («pagos»), tomá el **camino principal de compra** y listá suscripciones, reembolsos y otros caminos como **fuera de alcance** en Límites.
 - Si la ambigüedad cambia por completo el trabajo, hacé **una sola pregunta corta**; si no, decidí y anotalo.
-- Leé `.hd/memory.md` y, si existe, el `spec.md` y el `technical_spec.md` del trabajo: lo que ya está verificado no se vuelve a investigar ni se pregunta.
+- Leé `.hd/memory.md` (el índice), buscá con `grep` en `.hd/memory/` lo del área y, si existe, leé el `spec.md` y el `technical_spec.md` del trabajo: lo que ya está verificado no se vuelve a investigar ni se pregunta.
 - Anotá rama, commit y fecha: la página los muestra.
 
 ## Paso 1 — Trazar el flujo real
@@ -147,7 +147,7 @@ Reglas de la página:
 
 ## Si el código es grande
 
-- Repartí la lectura en subagentes por área (entradas, dominio, datos/externos) **solo si el harness lo permite**; cada uno devuelve `archivo:línea`, no prosa.
+- Repartí la lectura en subagentes por área (entradas, dominio, datos/externos) **solo si el harness lo permite**; cada uno devuelve `archivo:línea`, no prosa. En Claude Code van con `model: haiku`; en otro harness, con el modelo de tareas mecánicas que eligió el humano (memoria).
 - Consolidá vos: la conclusión, la severidad y la página no se delegan.
 - Priorizá el camino principal y los bordes de dinero, permisos y datos; el resto va a Límites.
 

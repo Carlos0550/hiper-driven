@@ -1,6 +1,6 @@
 ---
 name: hd-fast-implement
-description: "Vía rápida de Hiper-driven (HD), fuera de la cadena de fases. Siempre trabaja en una rama nueva, creada desde la rama donde está parado el humano, y la pushea al entregar; nunca commitea ni pushea a la rama del humano, a la default ni a main/master. Usar cuando el humano pide un cambio directo sobre algo ya construido y quiere velocidad, no trazabilidad: renombrar, mover una pieza, ajustar un comportamiento, arreglar un bug, tocar una migración, sumar una dependencia o una feature que él decide asumir. Como hd-implement, va siempre de la mano de los tests: si el repo no tiene suite, primero se monta con hd-suite-test; después, el mismo agente hace el cambio, escribe los tests que lo cubren (cada test de 5 segundos como máximo) y corre en local solo los tests afectados; la suite completa nunca corre en local: la corre la CI en la nube al pushear la rama. Cinco pasos por cambio: preguntas cortas solo si el pedido es ambiguo, contexto, implementación, tests y entrega. No hay auditoría visual: el comportamiento lo cubren los tests. Cada cambio deja un registro en .hd/fast/ con qué se pidió, cuándo, por qué, qué riesgos tiene y qué vieron los tests. Nada bloquea: si el cambio es grande, riesgoso o son varios objetivos, se anota el riesgo y se sigue, porque la decisión es del humano."
+description: "Vía rápida de Hiper-driven (HD), fuera de la cadena de fases. Siempre trabaja en una rama nueva, creada desde la rama donde está parado el humano, y la pushea al entregar; nunca commitea ni pushea a la rama del humano, a la default ni a main/master. Usar cuando el humano pide un cambio directo sobre algo ya construido y quiere velocidad, no trazabilidad: renombrar, mover una pieza, ajustar un comportamiento, arreglar un bug, tocar una migración, sumar una dependencia o una feature que él decide asumir. Como hd-implement, va siempre de la mano de los tests: si el repo no tiene runner de tests o CI, primero se monta la infraestructura con hd-suite-test en modo mínimo; después, el mismo agente hace el cambio, escribe los tests que lo cubren (cada test de 5 segundos como máximo) y corre en local solo los tests afectados; la suite completa nunca corre en local: la corre la CI en la nube al pushear la rama. Cinco pasos por cambio: preguntas cortas solo si el pedido es ambiguo, contexto, implementación, tests y entrega. No hay auditoría visual: el comportamiento lo cubren los tests. Cada cambio deja un registro en .hd/fast/ con qué se pidió, cuándo, por qué, qué riesgos tiene y qué vieron los tests. Nada bloquea: si el cambio es grande, riesgoso o son varios objetivos, se anota el riesgo y se sigue, porque la decisión es del humano."
 ---
 
 # HD — Vía rápida: `/hd-fast-implement`
@@ -12,14 +12,14 @@ Lo que **no** se resigna es la red de tests: un cambio rápido que rompe una reg
 | Paso | Quién | Qué hace |
 |---|---|---|
 | **1. Preguntas cortas** | el agente | si el pedido es ambiguo, 1-2 preguntas sobre el porqué o el resultado buscado; y el runner o la CI, si faltan |
-| **2. Contexto** | el agente | lee el código, las convenciones, git, la memoria y la suite; abre el registro; monta la suite o la CI con `hd-suite-test` si faltan |
+| **2. Contexto** | el agente | lee el código, las convenciones, git, la memoria y la suite; abre el registro; monta el runner o la CI con `hd-suite-test` (modo mínimo) si faltan |
 | **3. Implementación** | el mismo agente, sin subagentes | hace el cambio en el árbol actual |
 | **4. Tests** | el mismo agente | escribe los tests que cubren el cambio y corre los **tests afectados** |
 | **5. Entrega** | el agente | commitea el registro, pushea (la CI corre la suite completa) y entrega "probalo", "está listo" o "no está listo" |
 
 **La suite completa nunca corre en local.** Puede tardar de 20 a 50 minutos y tomar toda la máquina. En local corren los tests afectados; la suite completa la corre la CI cuando se pushea la rama (ver "La suite completa corre en la nube" en `hd-suite-test`).
 
-**Sin subagentes.** El agente que corre la skill investiga, escribe el cambio y sus tests, corre los tests afectados, commitea y entrega. La única excepción es `hd-suite-test`, que si falta la suite trae sus propios agentes.
+**Sin subagentes.** El agente que corre la skill investiga, escribe el cambio y sus tests, corre los tests afectados, commitea y entrega. El modo mínimo de `hd-suite-test` tampoco usa agentes. Como no hay subagentes, **no hay pregunta de modelos**: el cambio lo hace el modelo de la sesión.
 
 **Ningún comentario en el código ni en los tests.** Lo que haya que explicar va al registro. Si tocás un archivo con comentarios, los borrás en ese cambio (salvo directivas de herramienta, shebang y licencia) y lo anotás.
 
@@ -35,7 +35,7 @@ Entra **cualquier cambio** sobre algo existente: chico o grande, de un archivo o
 
 Lo que no se negocia:
 
-- **La suite.** Si el repo no tiene, se monta antes del cambio con `hd-suite-test`. La primera vía rápida en un repo sin suite tarda lo que tarde la suite: se avisa en una línea y se sigue. Si tiene suite pero no CI, `hd-suite-test` monta solo la CI.
+- **Los tests.** Si el repo no tiene runner, se monta antes del cambio con `hd-suite-test` en modo mínimo (runner, cobertura, timeout, CI y un test humo: unos pocos minutos). Si tiene runner pero no CI, monta solo la CI. Lo que no se hace es montar la suite entera: el cambio cubre lo suyo.
 - **La seguridad de ejecución.** No se aplican migraciones ni comandos contra producción sin que el humano lo autorice, y no se reescribe historia de git.
 
 ### Riesgos que se registran (no bloquean)
@@ -60,7 +60,7 @@ Preguntá **solo si el pedido es demasiado ambiguo**, y solo para entender **por
 - No preguntes detalles de implementación: los decidís vos.
 - Si el pedido ya dice qué y para qué, **no preguntes nada**.
 - Si el humano dice "no sé", elegí la opción conservadora y anotalo en el registro.
-- **Si el repo no tiene suite** (lo ves con un vistazo rápido al repo o en la memoria) y la memoria no tiene el runner decidido, sumá en el mismo mensaje la pregunta del runner de `hd-suite-test`: las opciones que encajan, cuál recomendás y por qué.
+- **Si el repo no tiene runner de tests** (lo ves con un vistazo rápido al repo o en la memoria) y la memoria no tiene el runner decidido, sumá en el mismo mensaje la pregunta del runner de `hd-suite-test`: las opciones que encajan, cuál recomendás y por qué.
 - **Si el repo no tiene CI** que corra la suite y la memoria no tiene la decisión, sumá la pregunta de la CI de `hd-suite-test`: GitHub Actions recomendado, por ser el más barato, y las alternativas que encajen.
 
 ## Paso 2 — Contexto y suite
@@ -69,10 +69,10 @@ Es el paso que evita romper algo. Antes de editar:
 
 1. **Código y repos**: `git status --short`, `HEAD` y la rama donde está parado el humano (la **rama base**). El archivo que vas a tocar, sus llamadores, el patrón que ya usa el repo y las convenciones. Si hay archivos modificados que no son del cambio, no los tocás ni los commiteás.
 2. **Rama de trabajo (siempre, antes de cualquier commit)**: el cambio nunca va sobre la rama del humano. El primer cambio de la conversación crea `hd-fast/<slug>` desde la rama base (`git switch -c hd-fast/<slug>`); los cambios siguientes de la misma conversación van en esa misma rama, salvo que el humano pida otra. Los archivos modificados que no son del pedido viajan en el árbol pero no se commitean. Anotá la rama y su base en el registro.
-3. **Memoria**: si existe `.hd/memory.md`, leela para no contradecir decisiones ya tomadas. La vía rápida la **lee**; solo escribe en ella el runner, la CI decidida y el estado de la suite, si los monta acá.
+3. **Memoria**: si existe `.hd/memory.md` (el índice), leela para no contradecir decisiones ya tomadas, y buscá con `grep` en `.hd/memory/` lo del área que vas a tocar. La vía rápida la **lee**; solo escribe en el índice el runner, la CI decidida y el estado de la suite, si los monta acá.
 4. **Suite**:
    - **Si existe**: runner, comando de tests afectados, CI y dónde viven los tests del área que vas a tocar. Para el **baseline**, corré **solo los tests afectados** por los archivos que vas a tocar (qué estaba rojo antes en esa zona) y leé la última corrida de la CI en la rama base (`gh run list --branch <rama base> -L 1`), si hay. Anotá los dos en el registro. **No corras la suite completa.**
-   - **Si no existe**, está por debajo del 90% o no hay CI: **cargá `hd-suite-test`** con el runner y la CI decididos, ejecutala completa y recién después seguí. Si `hd-suite-test` frena sin llegar al 90%, se registra el riesgo y se sigue con la suite que haya: el humano ya eligió la vía rápida.
+   - **Si no hay runner o no hay CI**: **cargá `hd-suite-test` en modo mínimo** con el runner y la CI decididos, y después seguí. **La cobertura global del repo no importa acá**: el 90% se exige sobre los archivos que toca el cambio. Si el humano quiere la suite entera, es un pedido aparte (`hd-suite-test` a mano).
 5. **Migraciones**: cómo se generan y dónde se aplican. Las escribís vos; se aplican solo donde el humano diga.
 6. **Abrí el registro antes de editar**: `.hd/fast/<YYYY-MM-DD-HHmm>-<slug>.md` y una fila en `.hd/fast/index.md` (fecha | cambio | commit | riesgo | tests).
 
@@ -87,7 +87,7 @@ Es el paso que evita romper algo. Antes de editar:
 **Decisión**: vía rápida por pedido directo del humano
 **Rama**: hd-fast/<slug> (desde <rama base> @ <sha>) — push: ok | sin remote | falló (<motivo>)
 **Excepción asumida**: <si el cambio es grande o riesgoso, decilo acá>
-**Suite**: existía (<runner>, baseline de afectados <verdes>/<total>, CI de la base <run> <verde | n rojos | sin corridas | sin CI>) | montada con hd-suite-test (<sha>)
+**Suite**: existía (<runner>, baseline de afectados <verdes>/<total>, CI de la base <run> <verde | n rojos | sin corridas | sin CI>) | infraestructura montada con hd-suite-test, modo mínimo (<sha>)
 **Tests**: <archivos de test nuevos o modificados> — <qué reglas cubren>
 **Tests afectados después**: <verdes>/<total>, cobertura de lo tocado <n>%, test más lento <s>
 **Suite completa (CI)**: <link> — en curso | verde | roja (<tests>) | sin CI
@@ -164,28 +164,13 @@ Tres formas, según el cambio:
 
 | Skill | Relación |
 |---|---|
-| `hd-suite-test` | Si el repo no tiene suite o CI, se montan antes del cambio. Sus reglas de tests, y la de qué corre en local y qué en la CI, son las de esta vía. |
+| `hd-suite-test` | Si el repo no tiene runner o CI, se montan antes del cambio en modo mínimo. Sus reglas de tests, y la de qué corre en local y qué en la CI, son las de esta vía. |
 | `hd-discovery` | Se ofrece una sola vez si el cambio pide contrato. El humano decide. |
 | `hd-implement` | No se usa acá. HD no invoca la vía rápida. |
 | `hd-review` | No se usa acá: la vía rápida no tiene revisión. |
 | `hd-close` | Conserva los commits `hd-fast: ...` y los lista; si hay cambios fast posteriores a la revisión, corre los checks y los tests afectados, y espera la CI antes de cerrar. |
 | `hd-debug` | Para bugs: causa raíz primero, test que reproduce y después el fix. |
 
-## Racionalizaciones comunes (y su realidad)
+## Si dudás de un atajo
 
-| Excusa | Realidad |
-|---|---|
-| "Es vía rápida, los tests los salteo" | La vía rápida resigna planificación, no la red de tests. Sin tests, el próximo cambio rompe este sin que nadie se entere. |
-| "El repo no tiene suite, para un cambio chico no vale la pena" | Se monta igual, una vez: el humano lo sabe y lo asume. Los cambios siguientes ya la tienen. |
-| "El test lo escribo mirando lo que devuelve el código" | El esperado sale del pedido. Si copiás lo que devuelve, el test certifica lo que haya, bug incluido. |
-| "Un test con un loop de veinte llamadas cubre todo" | Y tarda minutos. Parametrizá: cada caso, su test, con 5 s de tope. |
-| "Rompí un test viejo, lo borro" | Si protegía una regla que el pedido cambia, se actualiza y se anota. Si no, el que está mal es el cambio. |
-| "Toqué la interfaz, lo pruebo en el navegador" | No hay auditoría visual. El comportamiento lo cubren los tests: si una regla de la interfaz no tiene test, lo que falta es el test. |
-| "Delego el cambio a un subagente para ir más rápido" | En la vía rápida el trabajo lo hace el mismo agente. |
-| "El cambio es grande, lo derivo a HD" | No lo decidís vos. Se ofrece una vez y se registra el riesgo. |
-| "Commiteo el código ahora y los tests después" | El commit del cambio lleva sus tests. |
-| "La suite tenía rojos antes, uno más no se nota" | Por eso se toma el baseline: un rojo nuevo es tuyo. |
-| "Corro la suite completa una vez, para estar seguro" | Son 20 a 50 minutos con la máquina tomada. En local, los afectados; la suite completa, en la CI. |
-| "Espero la CI antes de entregar" | No hace falta: se entrega con el link del run, que es el veredicto de la suite completa. Solo se espera si el humano lo pide. |
-| "No hace falta registrar, está en el chat" | El chat se pierde. El registro dice qué se pidió, por qué y con qué riesgo. |
-| "Ya estoy en dev, commiteo directo ahí" | El cambio va en `hd-fast/<slug>`, creada desde dev. Dev queda intacta hasta que el humano decida integrarlo. |
+Las excusas habituales para saltear una regla, y por qué no valen, están en `reference.md` (en esta misma carpeta). No hace falta leerlo para correr la skill.

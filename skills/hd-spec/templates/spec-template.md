@@ -20,20 +20,20 @@
 - **Build**: <comando de build o typecheck> | no aplica
 - **Lint**: <comando de lint y formato> | no aplica
 - **Estándares**: <comando único de chequeo: make check | pnpm verify | npm run check> | no aplica
-- **Test**: <comando> | se crea con hd-suite-test
-- **Tests afectados**: <comando> | se crea con hd-suite-test — lo único que corre en local
-- **Cobertura**: <comando> | se crea con hd-suite-test
-- **Suite**: existe (<runner>, <n>%) | se monta con hd-suite-test antes de la ola 1 (<runner>)
-- **CI** (suite completa, nunca en local): <servicio> — <workflow> | se monta con hd-suite-test (<servicio>) | ninguna (riesgo)
+- **Test** (suite completa, solo CI): <comando> | lo crea hd-suite-test (modo mínimo)
+- **Tests afectados**: <comando> | lo crea hd-suite-test (modo mínimo) — lo único que corre en local
+- **Cobertura**: <comando> | lo crea hd-suite-test (modo mínimo)
+- **Suite**: existe (<runner>) | hd-suite-test en modo mínimo antes de la ola 1 (<runner>) — la cobertura global no condiciona la cadena
+- **CI** (suite completa, nunca en local): <servicio> — <workflow> | la monta hd-suite-test en modo mínimo (<servicio>) | ninguna (riesgo)
 - **Worktrees**: .git/hd-wt/<trabajo>/ — symlinks de dependencias: <node_modules | .venv | target | no aplica>
 - **Baseline**: pendiente (se corre antes de la ola 1) | <sha> — <n> hallazgos preexistentes
 - **Prototipo**: .hd/<trabajo>/prototype/ | no aplica (<motivo>)
 - **Resumen visual al cierre**: sí | no — decidido por el humano en discovery
 - **Technical spec**: .hd/<trabajo>/technical_spec.md
-- **QA de artefactos**: review-progress.md (bloque "Paquete (fase 2)")
+- **Estado**: .hd/<trabajo>/estado.md
 - **Fecha**: <fecha>
-- **Memoria**: .hd/memory.md (<N> entradas nuevas; fuente de las decisiones)
-- **Estado**: aprobado por el humano en discovery; paquete auditado
+- **Memoria**: .hd/memory.md (índice) + .hd/memory/<trabajo>.md (histórico, <N> entradas nuevas)
+- **Aprobación**: aprobado por el humano en discovery; QA independiente en hd-implement
 
 ## Resumen del entendimiento
 
@@ -92,7 +92,7 @@
 - **Runner**: <...>
 - **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola
 - **Tiempo por test**: objetivo 3 s, tope 5 s
-- **Suite previa**: existe | se monta con hd-suite-test antes de la ola 1
+- **Suite previa**: existe | hd-suite-test en modo mínimo antes de la ola 1 (runner, CI y test humo)
 
 ## Decisiones y supuestos
 
@@ -144,5 +144,5 @@
 
 - **Fecha**: <fecha>
 - **Aprobó**: resumen | prototipo | ambos
-- **QA de artefactos**: APROBADO (<fecha>)
+- **QA del contrato**: lo corre hd-implement (review-progress.md)
 - **Observaciones**: <...>

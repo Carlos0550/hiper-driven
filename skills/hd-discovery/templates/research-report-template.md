@@ -2,7 +2,8 @@
   Reporte de research — Framework Hiper-driven (HD)
   Lo escribe un subagente de solo lectura para el orquestador.
   No arregla, no diseña, no commitea. Devuelve evidencia, no opiniones.
-  ANTES DE EMPEZAR: lee .hd/memory.md y no re-investigues lo que ya está.
+  ANTES DE EMPEZAR: lee .hd/memory.md (índice) y buscá con grep en
+  .hd/memory/ lo del área; no re-investigues lo que ya está.
   El orquestador verifica a mano los hallazgos que sostienen el diseño y los
   vuelca a la memoria como [hecho] con archivo:línea.
 -->

@@ -17,8 +17,9 @@
 - **Paquete**: .hd/<trabajo>/
 - **Spec**: .hd/<trabajo>/spec.md
 - **Planes y olas**: los escribe hd-implement (plans/, waves.md)
+- **Estado**: .hd/<trabajo>/estado.md (leer primero)
 - **Prototipo**: .hd/<trabajo>/prototype/ | no aplica
-- **Memoria**: .hd/memory.md
+- **Memoria**: .hd/memory.md (índice) + .hd/memory/<trabajo>.md (histórico; se busca con grep)
 - **Modo**: directo | cambio chico | mega cambio
 - **Fecha**: <fecha>
 
@@ -37,7 +38,8 @@
 | spec.md | contrato con el humano | segundo |
 | prototype/ | referencia visual | si hay UI |
 | discovery/ | notas y research | para dudas de contexto |
-| .hd/memory.md | hechos verificados y decisiones del humano | antes de preguntar cualquier cosa |
+| estado.md | fase, comandos, modelos, rulings vigentes | antes que nada |
+| .hd/memory.md | índice de hechos y decisiones vigentes (el histórico, con grep) | antes de preguntar cualquier cosa |
 
 ## Contexto y arquitectura
 
@@ -86,16 +88,17 @@
 - **Build**: <comando> | no aplica
 - **Lint**: <comando> | no aplica
 - **Estándares**: <comando> | no aplica
-- **Test**: <comando> | se crea con hd-suite-test
-- **Tests afectados**: <comando> | se crea con hd-suite-test — lo único que corre en local
-- **Cobertura**: <comando> | se crea con hd-suite-test
-- **Suite**: existe — <runner>, <n>% líneas / <n>% ramas | se monta con hd-suite-test antes de la ola 1 — runner <X> (decidido en discovery | ruling)
-- **CI** (suite completa, nunca en local): <servicio> — <workflow> — se dispara con los push a hd/**, hd-fast/** y hd-backup/** | se monta con hd-suite-test (<servicio>) | ninguna (riesgo)
-- **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola, medida con los tests afectados; la global, medida por la CI, no baja
+- **Test** (suite completa, solo CI): <comando> | lo crea hd-suite-test (modo mínimo)
+- **Tests afectados**: <comando> | lo crea hd-suite-test (modo mínimo) — lo único que corre en local
+- **Cobertura**: <comando> | lo crea hd-suite-test (modo mínimo)
+- **Suite**: existe — <runner> | hd-suite-test en modo mínimo antes de la ola 1 — runner <X> (decidido en discovery | ruling)
+- **CI** (suite completa, nunca en local): <servicio> — <workflow> — se dispara con los push a hd/**, hd-fast/** y hd-backup/** | la monta hd-suite-test en modo mínimo (<servicio>) | ninguna (riesgo)
+- **Cobertura mínima**: 90% de líneas y ramas sobre lo que toca cada ola, medida con los tests afectados
 - **Tiempo por test**: objetivo 3 s, tope 5 s
 - **Comportamiento existente a proteger**: <reglas que la suite tiene que seguir cubriendo>
 - **Baseline**: pendiente (lo corre hd-implement antes de la ola 1)
-- **Proyecto en local** (para el auditor adversarial de la fase 4): <comando de arranque, puerto, base local, seeds, cómo crear usuarios>
+- **Proyecto en local** (por si la fase 4 lanza al auditor adversarial): <comando de arranque, puerto, base local, seeds, cómo crear usuarios>
+- **Superficie nueva**: <endpoints, formularios, uploads, permisos, parsers que el trabajo crea o cambia> | ninguna
 
 ## Restricciones y convenciones
 
@@ -116,11 +119,11 @@
 ## Definición de terminado
 
 - Build + lint + estándares limpios en la rama, con evidencia fresca del orquestador.
-- Cada ola consolidada, con su commit de código y su commit de tests, y gate verde: tests afectados, cobertura >= 90% de lo tocado y ningún test por encima de 5 s.
+- Cada ola consolidada en un commit (código y tests) con gate verde: tests afectados, cobertura >= 90% de lo tocado y ningún test por encima de 5 s.
 - Suite completa verde en la CI sobre el commit revisado (nunca corrida en local).
-- Revisores de código y de tests por ola sin hallazgos abiertos.
+- Revisión de código y de tests sin hallazgos alta ni media abiertos (las bajas, registradas).
 - Mutaciones de control muertas: si se rompe una regla, algún test se pone rojo.
-- Auditoría adversarial resistida (o lo que rompió, corregido con su test de regresión).
+- Si hay superficie nueva: auditoría adversarial resistida (o lo que rompió, corregido con su test de regresión).
 
 ## Preguntas abiertas
 

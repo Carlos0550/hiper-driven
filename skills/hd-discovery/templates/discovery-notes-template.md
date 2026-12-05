@@ -4,8 +4,8 @@
   NO son el spec: son la materia prima. El spec se escribe en hd-spec.
   No contienen código de producción ni instrucciones de implementación.
 
-  La memoria compartida vive aparte, en .hd/memory.md: acá van los punteros,
-  no la copia. Cada hallazgo verificado y cada respuesta tienen su entrada ahí.
+  La memoria vive aparte: el índice en .hd/memory.md y el histórico del
+  trabajo en .hd/memory/<trabajo>.md. Acá van los punteros, no la copia.
 -->
 
 # Discovery notes: <trabajo>
@@ -16,7 +16,7 @@
 - **Estado**: research | preguntas | prototipo | aprobado para el paquete
 - **Modo**: directo | cambio chico | mega cambio (cambios: <de → a, motivo>)
 - **Slug**: <kebab-case>
-- **Memoria**: `.hd/memory.md` — <N> entradas nuevas de este trabajo
+- **Memoria**: `.hd/memory/<trabajo>.md` — <N> entradas nuevas; índice `.hd/memory.md` — <n> líneas nuevas o reemplazadas
 
 ## Pedido en una frase
 
@@ -32,7 +32,7 @@
 ## Hallazgos verificados a mano
 
 <!-- Solo los que el orquestador abrió y contrastó. Cada uno con su entrada
-     en .hd/memory.md ([hecho] ... — fuente: archivo:línea). -->
+     en .hd/memory/<trabajo>.md ([hecho] ... — fuente: archivo:línea). -->
 
 1. <hallazgo> — `archivo:línea` — <qué implica para el pedido> — memoria: <entrada>
 2. ...
@@ -45,9 +45,9 @@
 
 ## Suite de tests
 
-- **Existe**: sí (<runner>, <comando>, <n>% líneas / <n>% ramas) | no | parcial
-- **Runner decidido** (si no existe): <runner + cobertura (+ flujos en navegador)> — humano, <fecha> — memoria: [decidido] Suite ...
-- **Tests afectados**: <comando> | se crea con hd-suite-test
+- **Runner**: existe (<runner>, <comando>) | no existe — la cobertura global no condiciona la cadena
+- **Runner decidido** (si no existe): <runner + cobertura> — humano, <fecha> — memoria: [decidido] Suite ...
+- **Tests afectados**: <comando> | lo crea hd-suite-test (modo mínimo)
 - **CI** (corre la suite completa; en local nunca): existe (<servicio>, <workflow>) | decidida: <servicio> — humano, <fecha> — memoria: [decidido] CI ... | ninguna (riesgo)
 
 ## Preguntas y respuestas
@@ -129,20 +129,18 @@
 |---|---|---|---|---|---|---|
 | 1 | <...> | <...> | <...> | <...> | <...> | <...> |
 
-## Estrategia de modelos
+## Modelos por rol
 
-<!-- Catálogo consultado con list_subagent_models (si el harness lo permite).
-     El catálogo NO publica precios: precios y calidad se buscan en internet
-     (páginas oficiales) y van a .hd/memory.md como [hecho] con URL y fecha;
-     los permisos premium, como [decidido]. Un precio no verificable no se
-     asume: se pregunta. -->
+<!-- Claude Code: tabla fija (haiku mecánico, sonnet implementación y tests,
+     opus auditoría), no se pregunta. Otro harness: los elige el humano entre
+     los disponibles, una vez por proyecto, y van al índice de la memoria. -->
 
-- **Catálogo disponible**: sí | no (default, anotado en memoria)
-- **Research**: <modelo> — <por qué>
-- **Prototipo / implementación / tests**: <modelo> — <por qué>
-- **Auditoría con criterio**: <modelo> — <por qué>
-- **Premium aprobados (más de 5 USD/M)**: <modelo, tareas, fecha> | ninguno
-- **Memoria**: <punteros a las entradas>
+- **Harness**: Claude Code (tabla fija) | <nombre> — modelos disponibles: <...>
+- **Mecánico / research**: <modelo> — <tabla | humano, fecha>
+- **Prototipo / implementación / tests**: <modelo> — <tabla | humano, fecha>
+- **Auditoría (QA, revisores, adversarial)**: <modelo> — <tabla | humano, fecha>
+- **Excepciones pedidas por nombre**: <modelo, rol> | ninguna
+- **Memoria**: [decidido] Modelos ... | no aplica (Claude Code)
 
 ## Prototipo
 
@@ -171,4 +169,4 @@
 - **Correcciones antes de aprobar**: <qué cambió> | ninguna
 - **Observaciones**: <...>
 - **Memoria**: `[decidido] aprobado ...`
-- **Siguiente**: hd-spec (automático, sin volver a preguntar); al terminar, carga hd-implement sola en la misma conversación
+- **Siguiente**: hd-spec (automático, en esta conversación); al terminar, el humano abre una conversación nueva con hd-implement

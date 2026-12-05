@@ -1,385 +1,266 @@
 ---
 name: hd-implement
-description: "Fase 3 del framework Hiper-driven (HD), autónoma. La carga hd-spec sola, en la misma conversación, con la ruta del paquete; también se puede invocar a mano con esa ruta para retomar. La fuente es el paquete, no el chat. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano (dev, testing o la que sea) y commitea ahí el paquete: nunca trabaja sobre la rama del humano. Relee el paquete y verifica el código; si el repo no tiene suite de tests, primero corre hd-suite-test con el runner que el humano eligió en discovery. Después escribe los planes y waves.md, los somete a un QA independiente y ejecuta las olas en serie. Cada ola tiene dos tiempos en un mismo worktree: primero un equipo de 2 a 5 agentes implementa en paralelo, cada uno en su zona y con un tablero compartido; al terminar, un equipo de tests aparte cubre el comportamiento de la ola desde el plan. Los agentes no commitean: el orquestador integra, hace un commit de código y otro de tests, y corre el gate —build, lint, estándares, tests afectados en verde, cobertura de 90% o más del código de la ola y ningún test por encima de 5 segundos—. La suite completa nunca corre en local: la corre la CI en la nube con cada push al respaldo, y su veredicto lo lee hd-review. Cada agente se despacha con el modelo del catálogo que corresponde a su tarea; los premium (más de 5 USD por millón de tokens) solo con permiso del humano, con una única pregunta permitida si no hay ruling previo. Esta fase no tiene revisor independiente: la revisión es la fase 4. Al terminar carga hd-review."
+description: "Fase 3 del framework Hiper-driven (HD), autónoma. La invoca el humano en una conversación nueva, con la ruta del paquete que dejó hd-spec (hd-implement .hd/<trabajo>/): arranca con el contexto limpio y la fuente es el paquete, no el chat. Crea la rama de trabajo hd/<trabajo> desde la rama donde está parado el humano y commitea ahí el paquete. Si el repo no tiene runner de tests o CI, monta solo la infraestructura con hd-suite-test en modo mínimo. Escribe los planes y waves.md y los somete, junto con el paquete, a un único QA independiente. Ejecuta las olas en serie: en cada ola, de 1 a 5 devs implementan en paralelo y, a la vez, un equipo de tests aparte escribe los tests desde el plan; cuando los devs terminan, los de tests los corren y completan la cobertura sobre el diff. Cada agente recibe solo su paquete de briefs. El orquestador hace un commit por ola y corre el gate con un solo script: build, lint, estándares, comentarios, tests afectados, cobertura de 90% o más de lo que tocó la ola y ningún test por encima de 5 segundos. La suite completa nunca corre en local: la corre la CI. Cada agente va con el modelo de su rol (tabla fija en Claude Code; en otro harness, el que eligió el humano). Esta fase no revisa. Al terminar, le pide al humano que abra una conversación nueva con hd-review."
 ---
 
 # HD — Fase 3: Implementación
 
-Sos el **orquestador**. Arrancás con la ruta de un paquete que escribió `hd-spec` y un trabajo que el humano ya aprobó en discovery. Normalmente te carga `hd-spec` en la misma conversación; también pueden invocarte a mano para retomar. En los dos casos **la fuente es el paquete**: lo que recuerdes del chat de discovery no cuenta si no está escrito en el paquete o en la memoria, y el chat se puede compactar en cualquier momento. Tu trabajo es reconstruir el contexto, escribir los planes, armar las olas como **teams**, dirigirlos y dejar cada ola cubierta por tests. **No escribís código de producción ni tests**: escribís artefactos, despachás, integrás, commiteás y corrés la evidencia.
+Sos el **orquestador**. Arrancás en una conversación nueva con la ruta de un paquete que escribió `hd-spec` y que el humano aprobó en discovery. **La fuente es el paquete**: lo que no esté escrito en `.hd/<trabajo>/` o en la memoria no existe para vos. Tu trabajo es reconstruir el contexto, escribir los planes, armar las olas, despachar a los equipos con paquetes chicos, integrar y correr la evidencia. **No escribís código de producción ni tests.**
 
-## Entrada: la ruta del paquete
+## Entrada
 
-`hd-spec` te carga con la ruta, o el humano te invoca con ella. Si no la tenés, buscá el único `.hd/<trabajo>/` con paquete aprobado y sin commitear; si hay más de uno, pedila. Validá que exista `.hd/<trabajo>/` con:
+Te invocan con `.hd/<trabajo>/`. Si no la tenés, buscá el único `.hd/<trabajo>/` con `estado.md` en fase 2 o 3; si hay más de uno, pedila.
 
-- `spec.md` y `technical_spec.md`;
-- `ledger.md`;
-- `review-progress.md` con el bloque `Paquete (fase 2)` en **APROBADO**;
-- el prototipo, si el spec dice que hay UI;
-- `.hd/memory.md` (si no existe, creala vacía y anotá que faltó);
-- la **rama base** del spec (donde está parado el humano), con el paquete sin commitear en el árbol; o, si se retoma, la rama `hd/<trabajo>` con el paquete ya commiteado.
+Leé **primero `estado.md`**: dice en qué fase y paso está el trabajo, la rama base, los comandos, los modelos y los rulings vigentes. Después `technical_spec.md`, `spec.md` y el README del prototipo. **No leas `ledger.md` entero**: es un log; buscá en él con `grep` lo que necesites. La memoria se consulta por su índice (`.hd/memory.md`) y con `grep`, nunca entera.
 
-Si falta algo o el QA está denegado, **frená**: el paquete se completa con `hd-spec`. No improvises el contrato.
+Si falta `spec.md`, `technical_spec.md` o `estado.md`, **frená**: el paquete se completa con `hd-spec`.
 
-Leé primero `technical_spec.md`, después `spec.md`, el README del prototipo, el veredicto de QA y la memoria. La memoria se consulta **antes** de cualquier búsqueda: si el dato ya está ahí, no se vuelve a investigar.
+Si se retoma un trabajo a medias, `estado.md` dice desde dónde seguir: seguí desde ahí, sin rehacer lo que ya está commiteado.
 
 ## Subagentes
 
 | Subagente | Qué hace | Qué no hace |
 |---|---|---|
-| **Orquestador** | Re-deriva, escribe planes y olas, despacha, integra, commitea, corre el gate | **No escribe código de producción ni tests** |
-| `qa-planes` | Audita los planes y `waves.md` contra el paquete antes de la ola 1 | No escribe planes, no ejecuta |
-| **Dev** (`dev-<zona>`, 2 a 5) | Implementa su zona en el worktree compartido, en paralelo, y deja sus decisiones en el tablero | No sale de su zona sin anotarlo, **no escribe tests**, no ejecuta scripts, no commitea |
-| **Test** (`test-<zona>`, 1 a 5) | Al terminar los devs, cubre con tests el comportamiento de la ola desde el plan; corre **solo sus archivos de test** | No toca producción, no commitea, no cambia la configuración del runner |
-| **Fixer** (`fixer-ola-<N>`) | Corrige los **fallos del gate** de una ola, sean de código o de tests | No rediseña, no amplía alcance, no ejecuta scripts, no commitea |
-| **Revisores y auditor adversarial** (fase 4) | Revisan el trabajo completo | No participaron de la implementación |
+| **Orquestador** | Re-deriva, escribe planes, olas y briefs, despacha, integra, commitea, corre el gate | **No escribe código de producción ni tests** |
+| `qa-contrato` | Audita, una sola vez, el paquete y los planes antes de la ola 1 | No escribe lo que audita, no ejecuta |
+| **Dev** (`dev-<zona>`, 1 a 5) | Implementa su zona en el worktree de la ola y anota sus decisiones en el tablero | No escribe tests, no ejecuta scripts, no commitea |
+| **Test** (`test-<zona>`, 1 a 5) | Escribe los tests de la ola desde el plan, a la vez que los devs; después los corre y completa la cobertura sobre el diff | No toca producción, no commitea |
+| **Fixer** (`fixer-ola-<N>`) | Corrige los fallos del gate de una ola, en código o en tests | No rediseña, no amplía alcance, no commitea |
 
-**Esta fase no revisa.** No hay revisor, ni auditor, ni autoauditoría: **no lances un subagente para revisar el código, no juzgues vos la intención del código y no escribas hallazgos.** Revisar es trabajo de `hd-review`, una sola vez, con todas las olas cerradas.
+**Esta fase no revisa.** No lances revisores ni auditores y no escribas hallazgos: eso es `hd-review`, una vez, con todas las olas cerradas. Lo que sí hay por ola es el **gate** (evidencia mecánica) y la **inspección de zonas** (cada agente se quedó en su lugar y lo dejó anotado).
 
-Lo que sí existe acá, por ola, es el **gate** (evidencia mecánica: compila, linta, cumple estándares, los tests afectados pasan, la cobertura llega y los tests son rápidos) y la **inspección de zonas** (¿cada agente se quedó en su lugar y lo dejó anotado?). Ninguno de los dos opina sobre diseño ni seguridad.
+## Modelos por rol
 
-## Catálogo de modelos: cada tarea, su modelo
+**Si corrés en Claude Code** (la herramienta para lanzar subagentes acepta `model: haiku | sonnet | opus`), la tabla es fija y no se pregunta:
 
-Antes de despachar, consultá el catálogo del harness con `list_subagent_models` (sin argumentos: proveedores autorizados; con `provider`: sus modelos; con `provider` + `model`: sus esfuerzos de razonamiento). Si el harness no lo permite o no hay modelos, usá el default y anotalo en el ledger: esto no frena el trabajo.
+| Rol | `model` | Esfuerzo |
+|---|---|---|
+| `research-<área>`, tareas mecánicas | `haiku` | medium |
+| `dev-<zona>`, `test-<zona>`, `fixer-ola-<N>` | `sonnet` | medium |
+| `qa-contrato` | `opus` | high |
 
-**El catálogo no publica precios.** Precios, calidad y velocidad se averiguan **buscando en internet** (páginas oficiales de precios, documentación pública) y cada dato va a la memoria con su URL y fecha. Un precio no verificable se trata como **desconocido** y se pregunta antes de usar el modelo.
+Fable (o cualquier modelo por encima de Opus) **nunca** se usa por defecto: solo si el humano lo pidió por nombre y para un rol, y eso está en la memoria como `[decidido]`. El orquestador es la sesión del humano; lo recomendado es Opus con esfuerzo medium.
 
-1. **La estrategia de discovery manda si existe.** El modelo por tipo de tarea y los permisos premium de la memoria son `[decidido]`. No se vuelve a preguntar.
-2. **Investigá los candidatos que falten en internet** (`web_search`, `web_fetch`). **Nunca consultes al provider por su API para precios.** Lo verificado va a la memoria como `[hecho]` con URL y fecha.
-3. **Asigná por tipo de tarea**:
-   - `research-<área>`: el más barato y/o rápido que cumpla.
-   - `dev-<zona>`, `test-<zona>` y `fixer-ola-<N>`: la mejor relación calidad/precio.
-   - `qa-planes` y la revisión de la fase 4: el de mayor calidad disponible.
-4. **Premium (más de 5 USD/M en cualquier precio publicado), solo con permiso**: si la memoria ya tiene el permiso, usalo y anotalo. **Excepción única de esta fase**: si conviene un modelo premium y no hay ruling previo, preguntale al humano **una sola vez** —qué modelo, qué precio, para qué tareas— y registrá la respuesta. Si dice que no o no contesta, usá el mejor dentro del presupuesto y anotá el ruling.
-5. **Dispatch explícito**: al lanzar cada `subagent`, pasá `provider`, `model` y `reasoning_effort`. Anotá en `waves.md` y en el ledger qué modelo lleva cada agente.
+**En cualquier otro harness**, los modelos por rol los eligió el humano en discovery entre los que el harness ofrece (`[decidido] Modelos: ...` en la memoria). Si no están en la memoria (el trabajo no pasó por discovery en este harness), preguntalos **una sola vez**, al arrancar: una pregunta por grupo de roles —tareas mecánicas, implementación y tests, auditoría—, con los modelos disponibles como opciones y tu recomendación primero. La respuesta va a la memoria y no se vuelve a preguntar.
+
+En cada despacho pasá el modelo y el esfuerzo explícitos, y anotalos en `waves.md`.
 
 ## Reglas duras
 
-1. **Cada ola termina cubierta por tests.** Primero implementan los devs; después un equipo `test-<zona>` aparte escribe los tests del comportamiento de la ola **desde el plan**, no desde el código. Sin tests, la ola no cierra.
-2. **Ninguna afirmación de éxito sin evidencia fresca en este turno.** "Compila" y "pasan los tests" exigen la salida que corriste vos, en la rama consolidada; "pasa la suite completa", el run de la CI de ese commit. La salida de un subagente no es evidencia.
-3. **El team es obligatorio y trabaja en paralelo real.** Entre 2 y 5 devs **al mismo tiempo** en el mismo worktree, cada uno con su zona y el **tablero de la ola** al día. Un solo agente solo si la pieza es indivisible, con el motivo en `waves.md`. Si el reparto deja agentes esperando, el corte está mal y se re-corta **antes** de despachar.
-4. **Los devs no ejecutan scripts.** Ni build, ni lint, ni typecheck, ni tests, ni migraciones, ni servidores, ni git. **Los `test-<zona>` solo ejecutan el runner sobre sus propios archivos de test**: un test que nunca corrió no es un test. El orquestador corre toda la evidencia que cuenta.
+1. **Cada ola termina cubierta por tests**, escritos por agentes distintos de los devs y **desde el plan**, no desde el código.
+2. **Ninguna afirmación de éxito sin evidencia fresca en este turno.** "Compila" y "pasan los tests" exigen la salida del gate que corriste vos en la rama; "pasa la suite completa", el run verde de la CI sobre ese commit. La salida de un subagente no es evidencia.
+3. **El equipo se arma por piezas que arrancan juntas**, de 1 a 5 devs. Si la ola tiene una sola pieza, un solo dev. No se parte una pieza indivisible para llenar un equipo.
+4. **Los devs no ejecutan scripts.** Ni build, ni lint, ni tests, ni servidores, ni git. **Los `test-<zona>` y los fixers corren solo los tests de los archivos que tocan.** El orquestador corre toda la evidencia que cuenta.
 5. **El orquestador no escribe código de producción ni tests.**
-6. **Una corrección por gate.** Si después de la corrección sigue rojo, es **freno real**.
-7. **Las olas van en serie; el paralelismo vive dentro de la ola.** Una ola no se lanza hasta que la anterior está cerrada y su worktree borrado.
-8. **La unidad es la ola.** Un worktree, dos commits (código y tests) y un gate por ola. Los commits se conservan.
-9. **Los tests siguen las reglas de `hd-suite-test`**: un test por comportamiento (los casos de una misma regla, parametrizados), **3 segundos de objetivo y 5 de tope**, sin red real ni `sleep` ni reloj real, asserts que muerden y sin certificar bugs.
-10. **El alcance es del humano.** Vos decidís lo técnico (planes, orden, teams, interfaces internas, worktrees); no cambiás el producto. Si hace falta, enmienda con el humano.
-11. **Todo el trabajo va en `hd/<trabajo>`, y solo se pushea esa rama y `hd-backup/<trabajo>`.** Nunca un commit ni un push a la rama base del humano, a la default, y jamás a `main` o `master`. Nunca `--force`.
-12. **El humano no está presente.** Lo que falte se resuelve con la memoria, con el código o con un ruling anotado en el ledger. Solo un cambio de alcance vuelve al humano, y eso es un freno real. La única excepción es la pregunta única por un modelo premium.
-13. **Cada agente se despacha con el modelo que corresponde a su tarea**; los premium solo con permiso explícito.
-14. **La fase 3 no revisa.** El control de esta fase es el gate (mecánico) y la inspección de zonas (contrato).
-15. **Sin comentarios en el código ni en los tests.** Ningún agente de la fase los escribe, y el que toca un archivo borra los que ya tenía. Excepción: directivas de compilador o linter, shebang y licencia. El gate lo chequea.
-16. **La suite completa nunca corre en local.** Puede tardar de 20 a 50 minutos y tomar toda la máquina. En local corren los tests afectados; la suite completa la corre la CI con cada push al respaldo (ver "La suite completa corre en la nube" en `hd-suite-test`). Si `hd-suite-test` corre en esta fase, su corrida completa es la única excepción.
+6. **Una corrección por gate**, más **un retoque mecánico** si después de la corrección solo queda formato, lint, un comentario o el tamaño de un archivo. Si sigue rojo por otra cosa, es **freno real**.
+7. **Las olas van en serie; el paralelismo vive dentro de la ola.**
+8. **La unidad es la ola**: un worktree, un commit (código y tests juntos) y un gate. Los commits se conservan.
+9. **Los tests siguen las reglas de `hd-suite-test`**: un test por comportamiento, los casos parametrizados, 3 s de objetivo y 5 de tope, sin red real ni `sleep` ni reloj real, asserts que muerden y sin certificar bugs.
+10. **El alcance es del humano.** Lo técnico lo decidís vos; si cambia el producto, es enmienda o freno real.
+11. **Todo va en `hd/<trabajo>`, y solo se pushea esa rama y `hd-backup/<trabajo>`.** Nunca la rama base, la default, `main` ni `master`. Nunca `--force`.
+12. **El humano no está presente.** Lo que falte se resuelve con la memoria, el código o un ruling. Solo un cambio de alcance lo despierta (freno real); la única pregunta permitida es la de modelos, si falta y no estás en Claude Code.
+13. **Cada agente recibe solo su paquete.** Un brief de `.hd/<trabajo>/briefs/<agente>.md` con lo que le toca: su plan, su zona, sus interfaces y las líneas exactas de los rulings o de la memoria que su plan cita. Nunca "leé el spec, el ledger y la memoria".
+14. **Sin comentarios en el código ni en los tests.** Excepción: directivas de compilador o linter, shebang y licencia. El gate lo chequea.
+15. **La suite completa nunca corre en local.** En local corren los tests afectados; la suite completa la corre la CI con cada push.
+16. **No se espera en vano.** Nada de turnos que solo preguntan "¿ya terminó?" (`ScheduleWakeup` de respaldo, `sleep`, polls): los agentes avisan al terminar y la CI se espera con `gh run watch` en segundo plano.
 
-## Paso 0 — Re-derivación (antes de tocar nada)
+## Paso 0 — Re-derivación
 
-El paquete se escribió antes, sin el código verificado delante. Tu primer trabajo no es ejecutarlo: es **verificarlo**.
+El paquete se escribió sin el código verificado delante. Antes de ejecutarlo, **verificalo**:
 
-1. **Leé el paquete completo** por rutas: technical spec, spec, prototipo, ledger, QA y la memoria.
-2. **Inspeccioná el código involucrado**: entry points, contratos, consumidores, modelo de datos, configuración, build, lint, estándares, **la suite de tests y su cobertura**, y las convenciones. Podés usar un `research-<área>` para recorrerlo a lo ancho, pero **el camino crítico lo verificás vos**: los archivos que el trabajo va a tocar y las interfaces que consume.
-3. **Contrastá el paquete con el código**: ¿los archivos existen? ¿las firmas coinciden? ¿están todos los consumidores? ¿los comandos de verificación son esos? ¿el prototipo refleja la UI actual?
-4. **Buscá huecos**: contexto que el paquete no tenía, casos borde que el código revela, contratos que no cierran, deuda que va a morder.
-5. **Volcá a la memoria** lo que verifiques y no estuviera: `[hecho] ... — fuente: archivo:línea`.
+1. Inspeccioná el código involucrado: entry points, contratos, consumidores, datos, build, lint, estándares, la suite y las convenciones. Un `research-<área>` puede recorrerlo a lo ancho; **el camino crítico lo verificás vos**.
+2. Contrastá: ¿los archivos existen?, ¿las firmas coinciden?, ¿están todos los consumidores?, ¿los comandos son esos?
+3. Buscá huecos: casos borde que el código revela, contratos que no cierran, deuda que va a morder.
+4. Lo verificado que no estaba en la memoria va al histórico del trabajo y, si es un hecho vigente del proyecto, al índice.
 
-Escribí todo en `.hd/<trabajo>/waves.md` (template en `templates/waves-template.md`), sección **Re-derivación**.
+Todo en `waves.md` (template en `templates/waves-template.md`), sección **Re-derivación**.
 
-### Si algo no cuadra
+Si algo no cuadra: lo técnico es un `Ruling:` (qué, por qué, qué cuesta si te equivocaste) en el ledger y en `estado.md`; una duda de contexto se resuelve con la opción conservadora y un ruling; un cambio de alcance es freno real; un paquete que el código desmiente se frena y se reporta.
 
-- **Decisión técnica** (planes, orden, team, interfaz interna, worktree): la tomás vos y la anotás como `Ruling: <qué> — <por qué> — <qué cuesta si te equivocaste>` en el ledger y en `waves.md`.
-- **Duda de contexto** (el código no coincide con el spec, falta un dato, hay dos caminos válidos): **no preguntes**. Resolvé con la memoria y el código; si no alcanza, tomá la opción conservadora, anotá el ruling y seguí.
-- **Cambio de alcance o de producto**: lo aprueba el humano. Si lo aprueba, escribí una **Enmienda** en `spec.md` (fecha, qué, por qué, impacto) y en `waves.md`. Si es un trabajo nuevo o mucho más grande, **no lo absorbas**: freno real y a discovery.
-- **Paquete inconsistente**: si el QA aprobó algo que el código desmiente, frená y reportá; no ejecutes un contrato roto.
+El **modo** (directo, chico, mega) sigue al alcance real, en las dos direcciones, con su ruling. "Ya casi está" no es motivo para bajarlo.
 
-## Paso 1 — Modo
+## Paso 1 — Rama, suite y baseline
 
-Confirmá el modo del spec. **El modo sigue al alcance real**, en las dos direcciones:
+**Rama de trabajo (siempre nueva):**
 
-- **Sube** (directo → chico → mega) si aparece complejidad oculta: contratos, datos en masa, módulos enteros, consumidores que no se veían.
-- **Baja** si el alcance se achicó: una enmienda sacó una pieza del spec, o la re-derivación muestra que parte ya está resuelta en el código. Bajar no es relajar el rigor: es dejar de pagar maquinaria que ya no hace falta.
+1. Verificá que estás en la rama base que anotó `estado.md`. Si no, frená.
+2. `git status --short`: lo único sin commitear tiene que ser el paquete (`.hd/<trabajo>/`) y la memoria. Si hay cambios del humano, frená.
+3. `git switch -c hd/<trabajo>`.
+4. Primer commit: `hd(<trabajo>): contrato — spec, technical spec y prototipo`. Sin `logs/` y sin `-f`.
+5. Si hay remote: `git push <remote> HEAD:refs/heads/hd-backup/<trabajo>`. Si falla, anotá y seguí.
 
-Cada cambio de modo es un `Ruling` con su motivo, en el ledger y en `waves.md`. "Ya casi está" no es un motivo para bajar.
+Si se retoma y `hd/<trabajo>` ya existe, cambiate a ella y seguí.
 
-## Paso 2 — Rama de trabajo, base, suite y baseline
+**Suite y CI:**
 
-- **Rama de trabajo (siempre nueva)**: el trabajo nunca se hace sobre la rama del humano. Desde donde está parado (`dev`, `testing`, la default o la que sea), creá `hd/<trabajo>`:
-  1. Verificá que estás en la rama base que anotó el spec. Si no, frená: el paquete se escribió sobre otra base.
-  2. `git status --short`: lo único sin commitear tiene que ser el paquete (`.hd/<trabajo>/` y `.hd/memory.md`). Si hay otros cambios del humano, **frená**: la rama de trabajo no se los lleva.
-  3. `git switch -c hd/<trabajo>`. Los archivos del paquete viajan con el árbol.
-  4. **Primer commit**: `hd(<trabajo>): contrato — spec, technical spec y prototipo`, con el paquete y la memoria. Sin `logs/` y sin forzar lo ignorado con `-f`.
-  5. Si hay remote, subilo al respaldo: `git push <remote> HEAD:refs/heads/hd-backup/<trabajo>`. Nunca `--force`. Si falla, anotá y seguí.
-  6. Anotá en el ledger `Rama de trabajo: hd/<trabajo> (desde <rama base> @ <sha>)` y `Paquete: commit <sha>`.
-  - **Si se retoma** y `hd/<trabajo>` ya existe con el paquete commiteado, cambiate a ella y seguí desde el último commit del trabajo.
-- **Base de las olas**: el commit del paquete (o el último commit del trabajo si retomás), con `git status` limpio.
-- **Suite de tests**: mirá el `Test:`, el `Tests afectados:`, el `Cobertura:` y la `CI:` del spec y la memoria.
-  - **Si el repo no tiene suite**, la tiene por debajo de 90% de líneas y ramas, o no tiene CI que la corra, **cargá `hd-suite-test`** y ejecutala completa en la rama del trabajo, **sin preguntar**: el runner lo eligió el humano en discovery y está en la memoria. Si no está, usá el recomendado por `hd-suite-test` y anotá el ruling. Los commits `hd(suite): ...` quedan en la rama, antes de la ola 1. Si la suite no llega al 90% y `hd-suite-test` frena, es **freno real**: sin suite no hay contra qué medir las olas.
-- **Baseline**: con el árbol limpio, corré **build, lint, estándares y los tests afectados por el trabajo** (los de los archivos que el technical spec dice que se tocan y los de sus consumidores directos) con cobertura y duraciones, una vez y en la rama. **No corras la suite completa**: para la suite completa, leé la última corrida de la CI en la rama base (`gh run list --branch <rama base> -L 1`); el push del paquete al respaldo dispara además una corrida sobre el mismo código. Registrá los fallos conocidos (nombre y firma), la cobertura de lo que se va a tocar y el test más lento.
-  - Si el baseline **no compila** en los módulos que el trabajo toca: **freno real**.
-  - Si el lint falla en una porción grande del repo (más de ~20% de los archivos): **freno real**.
-  - Si los tests afectados o la CI de la base tienen rojos previos, se registran por nombre: el gate de cada ola y la revisión los ignoran solo si siguen siendo los mismos.
-  - Si al repo le falta build, lint o estándares: `no aplica`, y se anota. Si no hay CI ni remote: `Suite completa: sin CI`, como riesgo que llega al cierre.
-- Anotá en el ledger: `Baseline: <sha> — <n> hallazgos (<firmas>) — afectados <verdes>/<total>, cobertura de lo que se toca <n>% líneas, <n>% ramas — CI base: <run> <verde | n rojos (<firmas>) | sin corridas | sin CI>`.
+- Si el repo **no tiene runner de tests** o **no tiene CI** que corra la suite, cargá `hd-suite-test` en **modo mínimo**, con el runner y la CI de la memoria: instala el runner, la cobertura y el timeout, deja el comando de tests afectados, la CI y un test humo. No mapea la app ni escribe la suite. Si la memoria no tiene la decisión, usá la recomendada y anotá el ruling.
+- Si el repo tiene suite, **no importa su cobertura global**: el 90% se exige sobre lo que toca cada ola.
 
-### Si el trabajo toca varios repos
+**Gate en un script.** Escribí `.hd/<trabajo>/herramientas/gate.sh` a partir de `templates/gate-template.sh`, con los comandos de `estado.md`. Recibe la base de la ola, corre todo con la salida a `logs/` y devuelve **una línea**: `GATE OK` o `GATE ROJO` con los fallos. Al contexto solo entra esa línea y, si es rojo, las firmas de los fallos.
 
-- Cada repo tiene su rama base, su rama de trabajo `hd/<trabajo>` (creada desde la rama donde está parado ese repo), su remote, su suite y su baseline; anotá todo por repo.
-- Un plan no debería tocar dos repos; si lo hace, partilo o justificalo como un cambio de contrato coordinado.
-- El gate se corre en cada repo tocado: una ola está verde solo si todos sus repos lo están.
-- Los worktrees y los commits van por repo.
+**Baseline**: con el árbol limpio, `gate.sh` sobre los archivos que el trabajo va a tocar, una vez. Para la suite completa, leé la última corrida de la CI en la rama base (`gh run list --branch <rama base> -L 1`). Registrá los rojos conocidos por firma: el gate y la revisión los ignoran solo si siguen siendo los mismos.
 
-## Paso 3 — Los planes
+- Si no compila en los módulos que se tocan, o el lint falla en más de ~20% del repo: **freno real**.
+- Si no hay CI ni remote: `Suite completa: sin CI`, riesgo que llega al cierre.
 
-`hd-spec` dejó el **qué** (spec) y el **cómo encaja** (technical spec). Los planes los escribís vos, ahora, con el código verificado delante.
+Anotá todo en `estado.md` y en el ledger.
 
-Un archivo por plan en `.hd/<trabajo>/plans/plan-NN-<nombre>.md`, con `templates/plan-template.md`. Cada plan declara, con valores exactos (sin globs, sin "y archivos relacionados"):
+**Varios repos**: cada uno con su rama base, su rama de trabajo, su suite, su gate y su baseline. Una ola está verde solo si todos sus repos lo están.
 
-- **Archivos**: cuáles crea, modifica y elimina, y **qué archivos de test** va a escribir el `test-<zona>`.
-- **Interfaces**: qué consume de olas anteriores y qué produce para las siguientes, con firmas exactas.
-- **Depende de**: qué olas anteriores. Nunca de otro plan de su misma ola.
-- **Comportamiento esperado**, numerado: entradas y salidas, cada regla y su rama, casos borde, errores y códigos, y qué NO cambia. **Es la fuente de los tests y de la revisión**: si un caso borde no está acá, no va a tener test.
-- **Tests esperados**: qué puntos del comportamiento cubre cada test y qué tests existentes tienen que seguir verdes.
-- **Criterios de aceptación** y **especialidad sugerida**.
+## Paso 2 — Planes
 
-**Ni lógica ni implementación en el plan.** Firmas, tipos, constantes y formatos solo cuando son el contrato que otras olas consumen (Ola 0).
+Un archivo por plan en `.hd/<trabajo>/plans/plan-NN-<nombre>.md` (template en `templates/plan-template.md`), con valores exactos:
 
-**Modo directo o cambio chico:** un único plan, breve. **Mega cambio:** varios planes.
+- **Archivos**: qué crea, modifica y elimina, y **qué archivos de test** va a escribir el `test-<zona>`.
+- **Interfaces**: qué consume de olas anteriores y qué produce, con firmas exactas.
+- **Comportamiento esperado**, numerado: entradas y salidas, cada regla y su rama, bordes, errores y qué NO cambia. **Es la fuente de los tests y de la revisión.**
+- **Tests esperados**: qué puntos cubre cada test y qué tests existentes tienen que seguir verdes.
+- **Rulings y memoria que aplican**: las líneas exactas, copiadas, para que el brief del agente las lleve sin que tenga que buscarlas.
 
-## Paso 4 — `waves.md`: olas y teams
+Ni lógica ni implementación en el plan; firmas, tipos y constantes solo cuando son contrato (Ola 0). Modo directo o chico: un plan. Mega: varios.
 
-La fuente autoritativa de la ejecución es tu `waves.md`. El `technical_spec.md` lista piezas y dependencias; vos decidís olas, teams y zonas, pero no cambiás el alcance.
+## Paso 3 — `waves.md`: olas y equipos
 
-Armá la matriz:
-
-| Ola | Agente | Zona (crea / modifica región) | Modelo | Interfaces (produce / consume) | Depende de | Datos | Lockfile / build |
+| Ola | Agente | Zona (crea / modifica región) | Modelo | Interfaces (produce / consume) | Depende de | Datos | Lockfile |
 |---|---|---|---|---|---|---|---|
 
-y, por ola, el equipo de tests:
+y, por ola, el equipo de tests (agente, planes que cubre, archivos de test, modelo).
 
-| Ola | Agente | Planes que cubre | Archivos de test | Modelo |
-|---|---|---|---|---|
+- **Olas en serie.** Una ola se lanza con la anterior cerrada: commit hecho, gate verde y worktree borrado.
+- **Ola 0, contratos**: solo si hay contratos nuevos que otras olas consumen. Lleva sus tests.
+- **Devs**: de 1 a 5, uno por pieza que puede arrancar sin esperar a nadie. Si hay más piezas que 5, partí en olas.
+- **Zonas, no archivos sueltos**: qué crea, qué modifica y en qué región, qué comparte y con quién, qué no toca.
+- **Tests**: de 1 a 5 `test-<zona>`, con archivos de test disjuntos.
+- **Tablero**: `<worktree>/.hd-ola-<N>.board.md`, lo crea el orquestador antes de despachar.
+- **Dependencias y lockfiles**: un plan que las cambia va solo, en su ola; la instalación la hace el orquestador antes.
+- **Ola de datos**: lo que mueve datos existentes va al final, sola. Antes: confirmación del humano, respaldo y prueba en seco.
 
-Reglas:
+### QA del contrato y los planes (una sola vez, antes de la ola 1)
 
-- **Olas en serie.** Una ola se lanza cuando la anterior está cerrada: commits hechos, gate verde y worktree borrado. **La siguiente arranca sola.**
-- **Ola 0, contratos**: solo si hay contratos nuevos que otras olas consumen. Puede ir con un solo dev porque un contrato no se parte, y también lleva sus tests. Al cerrar, la Ola 1 se despacha en el mismo flujo.
-- **Team por ola**: entre 2 y 5 devs cuando el trabajo se puede partir; uno solo si la pieza es indivisible, con el motivo escrito.
-- **El corte es por piezas que arrancan juntas.** Si menos de dos pueden empezar sin esperar a nadie, re-cortá por otra dimensión (archivo, pantalla, endpoint, zona del árbol).
-- **Zonas, no archivos sueltos.** Por agente: qué **crea**, qué **modifica y en qué región** (símbolo, función o bloque, con su ancla), qué **comparte y con quién** y qué **no toca**.
-- **Equipo de tests**: entre 1 y 5 `test-<zona>`, cortados por archivos de test disjuntos. Puede haber menos agentes de test que devs.
-- **Tablero obligatorio**: `<worktree>/.hd-ola-<N>.board.md`, lo crea el orquestador antes de despachar. Lo usan los dos equipos.
-- **Interfaces congeladas antes del dispatch.**
-- **Dependencias y lockfiles**: un plan que cambia dependencias va **solo**, en su propia ola; la instalación la hace el orquestador antes de despachar.
-- **Máximo 5 agentes por equipo.** Si hay más piezas, partí en olas.
-- **Ola de datos**: todo lo que mueve datos existentes va al final, sola. Antes: confirmación de datos en producción del humano, respaldo y prueba en seco.
+Un **`qa-contrato`** independiente lee, por ruta, `spec.md`, `technical_spec.md`, el prototipo, `discovery/notes.md`, el índice de la memoria, los planes y `waves.md`. **No ejecuta.** Busca:
 
-### QA de los planes (antes de la ola 1)
+1. **Coherencia con lo aprobado**: el spec no inventa alcance ni contradice el resumen, la Q&A, las auto-decisiones o el prototipo; spec y technical spec dicen lo mismo.
+2. **Comportamientos completos** en el spec y en los planes: disparador, qué hace, qué muestra, qué pasa si falla, qué no cambia; entradas, salidas, reglas, bordes y errores.
+3. **Criterios verificables**: cada uno se responde sí o no mirando el sistema.
+4. **Cobertura**: cada criterio y cada comportamiento está en algún plan, cada punto del comportamiento tiene un test previsto, y ningún plan agrega alcance.
+5. **Zonas y olas**: regiones disjuntas o con dueño, interfaces consistentes, Ola 0 si hay contratos, datos al final y solos.
+6. **Sin lógica** fuera de los contratos de Ola 0.
+7. **Tests y CI**: runner, comandos, cobertura mínima y tope por test.
 
-Un **`qa-planes`** independiente, con el modelo de mayor calidad, audita por ruta los planes y `waves.md` contra `spec.md`, `technical_spec.md`, el prototipo y la memoria. **No ejecuta**: lee. Busca:
-
-1. **Cobertura del spec**: cada criterio de aceptación y cada comportamiento aprobado está en algún plan, y no hay plan que agregue alcance.
-2. **Comportamiento esperado completo**: entradas, salidas, reglas, bordes, errores y qué no cambia. Un plan sin bordes no tiene de dónde sacar sus tests.
-3. **Tests esperados**: cada punto del comportamiento tiene al menos un test previsto, y los tests existentes afectados están listados.
-4. **Zonas**: regiones disjuntas o con dueño declarado, interfaces de producción y consumo consistentes, dependencias por ola correctas.
-5. **Olas**: Ola 0 si hay contratos, datos al final y solos, olas en serie, equipos de 2 a 5.
-6. **Sin lógica**: solo contratos cuando son Ola 0.
-
-Veredicto en `review-progress.md`, bloque `Planes (fase 3)`. **Una corrección**: corregís los planes y el QA confirma solo los hallazgos. Si sigue rojo, **freno real**.
+Veredicto en `review-progress.md`, bloque `Contrato y planes (fase 3)`. **Una corrección**: corregís los artefactos (un hallazgo, un cambio) y el QA confirma solo esos hallazgos. Si sigue rojo, **freno real**. Si un hallazgo pide cambiar el alcance, es freno real.
 
 Commit: `hd(<trabajo>): planes y olas`.
 
-## Paso 5 — El ciclo de una ola
+## Paso 4 — El ciclo de una ola
 
 ```
-worktree + tablero → devs en paralelo → inspección → tests en paralelo → inspección
-   → commit de código → commit de tests → gate → (fixer, una vez) → cierre
+worktree + tablero + briefs → devs ∥ tests (desde el plan) → inspección
+   → tests corren y completan cobertura → inspección → commit → gate → (fixer, una vez) → cierre
 ```
 
-### 1. Preparar el worktree
+### 1. Preparar
 
-**Un worktree por ola** (no por plan): los dos equipos trabajan ahí.
+- `git worktree add --detach .git/hd-wt/<trabajo>/ola-<N> <HEAD de la rama>`. Los worktrees viven en `.git/hd-wt/`, nunca dentro del árbol.
+- Links de dependencias en vez de reinstalar (`node_modules`, `.venv`, `vendor`, `target/`). En Windows, si el symlink no está permitido, una *junction*. Copiá los `.env` de prueba que hagan falta.
+- **Tablero** con el mapa de los dos equipos, las zonas, las interfaces congeladas y la regla de releer antes de escribir. No se commitea: al cerrar la ola se copia a `reports/ola-<N>-tablero.md`.
+- **Briefs**: un archivo por agente en `.hd/<trabajo>/briefs/<agente>.md`, armado con la sección de su rol de `templates/briefs.md` y sus parámetros: worktree, SHA base, su plan, su zona, sus interfaces, las líneas de rulings y memoria que su plan cita, y su ruta de reporte. Si los parámetros se repiten, armalos con un script.
 
-```
-git worktree add --detach .git/hd-wt/<trabajo>/ola-<N> <base-de-la-ola>
-```
+### 2. Despachar devs y tests a la vez
 
-- Los worktrees viven en `.git/hd-wt/<trabajo>/`, nunca dentro del árbol: un worktree bajo `.hd/` aparece sin trackear y `git add -A` se lo lleva.
-- **Symlinks de dependencias** en vez de reinstalar (`node_modules`, `.venv`, `vendor`, `target/`): los `test-<zona>` corren el runner ahí.
-- Todos salen de la **misma base** (el HEAD de la rama en el momento del dispatch). Anotá el SHA.
-- **Creá el tablero** con el mapa de los dos equipos, las zonas, las interfaces congeladas y la regla de releer antes de escribir. No se commitea: al cerrar la ola se copia a `.hd/<trabajo>/reports/ola-<N>-tablero.md`.
+Todos en **un solo mensaje**, cada uno con el prompt mínimo: *"Sos `<agente>`. Leé y cumplí `.hd/<trabajo>/briefs/<agente>.md`."*, con su modelo y su esfuerzo.
 
-### 2. Despachar a los devs
-
-Todos en **un solo mensaje**, con **rutas** y no con contenido, y con `provider`, `model` y `reasoning_effort` explícitos.
-
-**Brief de cada `dev-<zona>`**:
-
-1. Su plan, el spec, el technical spec, el README del prototipo y los contratos de la Ola 0, por ruta.
-2. **El mapa del team y el tablero**: quién es cada compañero, qué zona tiene, qué produce y qué consume.
-3. **Su zona exacta** y **las interfaces congeladas**, con firmas.
-4. El worktree absoluto de la ola y el SHA base.
-5. La memoria `.hd/memory.md`.
-6. Su ruta de reporte: `.hd/<trabajo>/reports/ola-<N>-<agente>.md`, en el repo principal.
-7. **Arrancá ya, sin esperar a nadie.**
-
-**Contrato del dev**:
-
-1. Escribe **solo código de producción**, solo en su zona. **No escribe tests**: los escribe el equipo de tests, desde el plan, cuando él termine.
-2. Implementa según su plan, el spec, el technical spec y las interfaces. No rediseña ni cambia el alcance.
-3. **Trabaja en paralelo, no espera.** Si depende de algo que todavía no existe, programa contra la interfaz congelada y lo anota en el tablero.
-4. **El tablero es obligatorio**: lo lee entero al empezar y agrega una línea en cada decisión, choque, corrección o al terminar.
-5. **Antes de escribir en un archivo compartido, lo relee**, e integra su cambio sobre lo que hay.
-6. **Puede corregir la zona de otro** solo si está rota o contradice lo declarado: lee primero su entrada en el tablero, hace el cambio mínimo y lo anota como `corrijo <archivo:región> de <agente>: <qué estaba mal> — <qué hice>`.
-7. Respeta las convenciones del repo.
-8. **No ejecuta scripts de ningún tipo** y no toca git.
-9. **No deja restos ni comentarios**; si el archivo que toca trae comentarios, los borra y lo anota.
-10. Si el plan no dice qué pasa en un caso borde, reporta `NECESITA_CONTEXTO`: no inventa comportamiento. El orquestador lo resuelve con la memoria, el código o un ruling, y le devuelve la respuesta en el mismo worktree.
-11. Reporta estado (`LISTO` / `LISTO_CON_DUDAS` / `NECESITA_CONTEXTO` / `TRABADO`), archivos tocados, decisiones y lo que quedó pendiente.
-
-**El tablero**, una línea por entrada:
-
-```
-HH:mm | <agente> | <archivo:región> | <qué hice o decidí> | <por qué> | <impacto en el resto>
-```
-
-**Protocolo de choque**: antes de escribir en un archivo compartido, releerlo; si el otro ya lo resolvió de otra forma y funciona, no se pisa; si está roto, se corrige con la entrada `corrijo ...`; **la última decisión escrita manda**; con dos caminos válidos para la misma región, decide el dueño de la región.
+- **Devs**: implementan su zona. No esperan a nadie: si dependen de algo que todavía no existe, programan contra la interfaz congelada y lo anotan en el tablero. Si el plan no dice qué pasa en un caso borde, reportan `NECESITA_CONTEXTO` y no inventan.
+- **Tests, primer tiempo**: escriben los tests de sus planes **desde el Comportamiento esperado**, contra las interfaces congeladas, sin mirar la implementación. Todavía no tienen que pasar.
 
 ### 3. Inspeccionar el código
+
+Cuando terminan los devs:
 
 ```
 git -C <wt> status --short
 git -C <wt> diff --stat
 ```
 
-- **Leé el tablero.** Todo archivo o región fuera de la zona de un agente tiene que estar explicado ahí; si no lo está, se devuelve **una vez** a ese agente, y si reincide es freno real.
-- Buscá restos, comentarios, generados, archivos de otro plan y **tests escritos por un dev** (no corresponde: se sacan y se anotan).
-- Resolvé los `NECESITA_CONTEXTO` antes de despachar los tests: el equipo de tests no puede cubrir un comportamiento que quedó a medias.
-- **Commit de transporte del código** en el worktree: stageá solo los archivos de producción de los planes, nunca el tablero.
+- Leé el tablero, no los reportes completos. Todo archivo o región fuera de la zona de un agente tiene que estar explicado ahí; si no lo está, vuelve **una vez** a ese agente.
+- Buscá restos, comentarios, generados y tests escritos por un dev (se sacan y se anotan).
+- Resolvé los `NECESITA_CONTEXTO` con la memoria, el código o un ruling, antes de seguir.
 
-### 4. Despachar al equipo de tests
+### 4. Tests, segundo tiempo
 
-Con el código de la ola terminado, despachá a todos los `test-<zona>` en **un solo mensaje**, en el **mismo worktree**.
+Con el código terminado, a cada `test-<zona>` (el mismo agente si el harness permite seguir hablándole; si no, uno nuevo con su brief y su reporte del primer tiempo por ruta):
 
-**Brief de cada `test-<zona>`**:
+- corre **solo sus archivos** y ajusta lo que esté mal **en el test**;
+- si el código hace otra cosa que el plan, el test queda **rojo** y lo anota en el tablero como `diverge <archivo:línea> — plan dice <X>, código hace <Y>`: no ajusta el esperado;
+- completa la cobertura de **cada rama nueva del diff** (`git -C <wt> diff <base>..`) hasta 90% de líneas y ramas de lo que tocó la ola;
+- ningún test por encima de 3 s; si uno no baja de 5, lo parte o mockea lo lento.
 
-1. Los planes que cubre, por ruta: **la sección Comportamiento esperado es la fuente de los esperados**.
-2. El diff de código de la ola (`git -C <wt> diff <base>..HEAD`) para saber qué ramas nuevas existen.
-3. Sus archivos de test exactos, el runner y el comando para correr **solo esos archivos**, con duraciones.
-4. Las reglas de `hd-suite-test` (un test por comportamiento, parametrizar, 3 s de objetivo y 5 de tope, sin red real ni `sleep` ni reloj real, mockear el borde y no la unidad, asserts que muerden, sin comentarios).
-5. El tablero y la memoria.
-6. Su ruta de reporte: `.hd/<trabajo>/reports/ola-<N>-<agente>.md`.
+Inspección: solo archivos de test, nada de producción, cada divergencia en el tablero.
 
-**Contrato del `test-<zona>`**:
+### 5. Consolidar
 
-1. Cubre **cada punto del comportamiento esperado** de sus planes y **cada rama nueva** del diff: `if`, `case`, guard, `catch`, error. Lo que no pueda cubrir lo reporta con el motivo.
-2. **El esperado sale del plan, nunca de lo que el código devuelve.** Si el código hace otra cosa que el plan, el test queda **rojo** y lo anota en el tablero como `diverge <archivo:línea> — plan dice <X>, código hace <Y>`. No ajusta el esperado: lo resuelve el fixer del gate.
-3. Corre **solo sus archivos** hasta que los tests correctos pasen y ninguno supere los 3 s. Si uno no baja de 5, lo parte o mockea lo lento; no sube el timeout.
-4. No toca producción, la configuración del runner ni los archivos de otro `test-<zona>`. No commitea ni toca git.
-5. Reporta estado, tests escritos con el punto del plan que cubre cada uno, divergencias y tests de más de 3 s.
+- Copiá el tablero a `reports/ola-<N>-tablero.md` y borralo del worktree.
+- Commit en el worktree con los archivos de producción y de test de la ola (nunca el tablero ni `git add -A`).
+- Traelo a la rama con `git cherry-pick -n <sha>`, sumá `waves.md`, `estado.md` y el ledger, y hacé **un commit**: `hd(<trabajo>): ola N — <qué entró>`. Si el cherry-pick conflictúa, hubo dos versiones del mismo archivo sin nota en el tablero: frená y revisá la ola.
+- Respaldo: push a `hd-backup/<trabajo>`. Si falla, anotá y seguí.
 
-### 5. Consolidar la ola
+### 6. Gate
 
-- **Inspeccioná los tests**: solo archivos de test, sin tocar producción, cada divergencia anotada en el tablero.
-- **Commit de transporte de los tests** en el worktree.
-- **Copiá el tablero** a `.hd/<trabajo>/reports/ola-<N>-tablero.md` y borralo del worktree.
-- **Traé los dos commits a la rama** con `git cherry-pick -n`, uno por vez, y hacé dos commits:
-  - `hd(<trabajo>): ola N — <qué entró>`: código, ledger y `waves.md`;
-  - `hd(<trabajo>): ola N — tests`.
-  Si el cherry-pick conflictúa, hubo dos versiones del mismo archivo sin nota en el tablero: **frená y revisá la ola**.
-- **Los commits van antes del gate**: son la base del gate y del fixer.
-- **Respaldo**: si está habilitado, subí los commits a `hd-backup/<trabajo>`. Si falla, anotá y seguí.
+`gate.sh <base-de-la-ola>` en la rama. Mira, en orden:
 
-### 6. Gate de la ola
+1. build o typecheck;
+2. lint, sin errores nuevos respecto del baseline;
+3. estándares, si el repo tiene un comando único;
+4. comentarios agregados en el diff de la ola (salvo directivas de herramienta, shebang y licencias);
+5. tests afectados: los de la ola y los que cubren los archivos que tocó y sus consumidores directos, en verde salvo los rojos del baseline con la misma firma. **Nunca la suite completa**;
+6. cobertura de 90% o más de líneas y ramas sobre los archivos de producción de la ola;
+7. ningún test por encima de 5 s;
+8. CI de olas anteriores: si terminó alguna corrida del respaldo desde el último gate y salió roja, sus rojos (triageados contra la base como dice `hd-suite-test`) entran como fallos. **La ola no espera a la CI.**
 
-Corré en la rama consolidada, en este orden, con la salida a `.hd/<trabajo>/logs/`:
+**Si hay fallos nuevos:**
 
-1. **Build / typecheck**: el comando `Build:` del spec.
-2. **Lint / formato**: `Lint:`. Sin errores nuevos; los del baseline con la misma firma se ignoran.
-3. **Estándares**: el comando único de chequeo, si existe.
-4. **Comentarios**: el diff de la ola no agrega líneas de comentario en código ni en tests. `git diff <base-ola>..HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.go' '*.py' '*.rb' '*.rs' '*.java' '*.kt' '*.cs' '*.php' | grep -E '^\+[[:space:]]*(//|/\*|#)'` y, para SQL, `'*.sql'` con `'^\+[[:space:]]*--'`. No debe devolver nada salvo directivas de herramienta (`@ts-expect-error`, `eslint-disable`, `noqa`, `prettier-ignore`), shebang y licencias.
-5. **Tests afectados** (`Tests afectados:`): los tests de la ola más los que cubren los archivos que la ola tocó y sus consumidores directos, todos en verde salvo los rojos del baseline con la misma firma. **Nunca la suite completa.**
-6. **Cobertura de la ola** (`Cobertura:`, con esa misma corrida): **90% o más de líneas y de ramas sobre los archivos de producción que la ola creó o modificó**. La cobertura global la mide la CI y la juzga `hd-review`.
-7. **Tiempo**: ningún test por encima de **5 s**. Los de más de 3 s se listan en el ledger.
-8. **CI de olas anteriores**: si terminó alguna corrida de la CI del respaldo desde el último gate (`gh run list --branch hd-backup/<trabajo> -L 3`) y salió roja, sus tests rojos, triageados contra la base como dice `hd-suite-test`, entran a este gate como fallos nuevos. La ola **no espera** a la CI: la corrida de su propio push se lee en el gate siguiente o en `hd-review`.
-
-**Si hay fallos nuevos**:
-
-- Triageá: código mal, test mal (el esperado no coincide con el plan, es lento o es inestable), convención mal o entorno.
-- Lanzá **UNA** corrección: un `fixer-ola-<N>` desde el HEAD de la rama, en un worktree nuevo (`.git/hd-wt/<trabajo>/ola-<N>-fix`), con **todos** los fallos, las divergencias del tablero, la ruta de los planes y `hd-debug` obligatorio. **Para cada test rojo, el plan decide**: si el código no cumple el plan, se corrige el código; si el test no cumple el plan, se corrige el test. **Nunca se ajusta un esperado para que coincida con el código.** Si falta cobertura, el fixer agrega los tests de las ramas que el reporte marca. No rediseña, no amplía alcance, **no ejecuta scripts** y reporta en `.hd/<trabajo>/reports/fixer-ola-<N>-gate.md`.
-- Consolidá con `cherry-pick -n`, commit `hd(<trabajo>): ola N — corrección de gate`, respaldá y re-corré el gate **una vez**.
-- Si sigue rojo: **freno real**. No hay segunda corrección.
+- Triageá: código mal, test mal (el esperado no coincide con el plan, es lento o inestable), convención o entorno.
+- **UNA** corrección: un `fixer-ola-<N>` en un worktree nuevo (`ola-<N>-fix`) desde el HEAD de la rama, con todos los fallos, las divergencias del tablero, su plan y `hd-debug` obligatorio. **El plan decide**: si el código no lo cumple, se corrige el código; si el test no lo cumple, se corrige el test. Nunca se ajusta un esperado al código. Puede correr los tests de los archivos que toca.
+- Consolidá en un commit `hd(<trabajo>): ola N — corrección de gate`, respaldá y re-corré `gate.sh` una vez.
+- Si solo queda algo mecánico (formato, lint, un comentario, el tamaño de un archivo): un **retoque** con el mismo fixer, commit y `gate.sh` otra vez.
+- Si sigue rojo por otra cosa: **freno real**.
 
 ### 7. Cerrar la ola
 
-- Actualizá el ledger: `Ola N: base <sha>`, `team`, `tests`, `zonas`, `worktree`, `código <sha>`, `tests <sha>`, `gate <resultado>`, `cobertura <n>% líneas / <n>% ramas`, `test más lento <s>`, `corrección <sha>`, `estado por agente`, `Push: ...`.
-- Actualizá `waves.md`: estado `cerrada`, commits, gate y cobertura.
-- Borrá los worktrees de la ola (`git worktree remove --force` + `git worktree prune`).
-- Pasá a la siguiente ola sin pausa ni reporte.
-
-**Si una ola no cierra, no se lanza la siguiente.** La siguiente espera **el gate verde y el worktree borrado, no al humano**.
+- Ledger (una línea por hecho): base, equipo, commit, gate, cobertura, test más lento, corrección, estado por agente, push.
+- `waves.md`: ola `cerrada`. `estado.md`: próxima ola.
+- `git worktree remove --force` y `git worktree prune`.
+- Seguí con la siguiente ola sin pausa ni reporte.
 
 ## Ola 0 y ola de datos
 
-- **Ola 0 (contratos)**: va primero, con un solo dev o un team mínimo, y también lleva sus tests (los contratos se prueban: formatos, validaciones, errores). No es un checkpoint humano: el contrato se aprobó en discovery y las decisiones nuevas van como `Ruling:`.
-- **Ola de datos**: última, sola, nunca en paralelo. Antes de aplicar nada: confirmación del humano de que hay datos en producción, respaldo verificado y prueba en seco. **La migración la escribe un dev; los tests de la migración (sobre una base local de prueba) un `test-<zona>`; la aplica el orquestador**, después del respaldo y la prueba en seco.
+- **Ola 0 (contratos)**: primero, con un dev, y con sus tests (formatos, validaciones, errores). No es un checkpoint humano.
+- **Ola de datos**: última y sola. La migración la escribe un dev, sus tests (sobre una base local de prueba) un `test-<zona>`, y la aplica el orquestador después del respaldo y la prueba en seco.
 
-## Evidencia, contexto y ledger
+## Contexto y memoria del trabajo
 
-```
-NINGUNA AFIRMACIÓN DE ÉXITO SIN EVIDENCIA FRESCA EN ESTE TURNO.
-```
-
-- "Compila", "pasa el lint" y "pasan los tests afectados" exigen la salida que corriste vos en la rama consolidada. "Pasa la suite completa" exige el run verde de la CI sobre ese commit, nunca una corrida local.
-- Lo que corre un `test-<zona>` en el worktree le sirve a él para escribir; **no es evidencia**. El único verde es el gate del orquestador.
-
-**Economía de contexto (no es un tope ni una razón para cortar):**
-
-- No leas reportes completos: el tablero y `git status`/`diff --stat` alcanzan para el resto.
-- Redirigí toda salida larga a `.hd/<trabajo>/logs/<ola>-<paso>.log` y traé solo las líneas de fallo, el resumen de cobertura y los tests lentos.
-- No pegues planes en los prompts: pasá la ruta.
-- Cuando el trabajo supera las tres olas, **el ledger es tu memoria**: releelo en vez de confiar en el historial.
-
-**Presupuesto de reloj:**
-
-- **Cada turno de un subagente cuesta cerca de un minuto.** El trabajo se agrupa: una tanda por turno, no un paso por turno.
-- **Un fixer va al fallo, no explora el repo.**
-- **Presupuesto por agente**: si un agente pasa del doble de lo que tardó el más lento de su equipo, el orquestador lo corta, mira el tablero y decide con lo que haya.
-
-**Ledger** (`.hd/<trabajo>/ledger.md`): baseline, suite, planes, QA de planes, olas, teams, worktrees, commits, gate, cobertura, correcciones, pushes, estrategia de modelos, permisos premium, cambios de modo, enmiendas y rulings. Después de una compactación, el ledger y git mandan.
+- **`estado.md` es tu memoria corta**: después de cada paso, reescribilo (fase, paso, próxima acción, SHAs, rulings vigentes en una línea cada uno, riesgos abiertos). Si la conversación se compacta o se corta, se retoma desde ahí.
+- **`ledger.md` es el log**: se agrega, no se relee entero.
+- Salidas largas a `logs/`; al contexto, solo las líneas que deciden algo.
+- Los reportes de los agentes no se pegan: alcanza con el tablero, `git status` y `diff --stat`.
+- **Presupuesto por agente**: si un agente pasa del doble de lo que tardó el más lento de su equipo, cortalo, mirá el tablero y decidí con lo que haya.
 
 ## Enmiendas y rulings
 
-- **`Ruling:`** es una decisión técnica tomada en nombre del humano: qué, por qué y qué cuesta si te equivocaste. Va al ledger y al cierre.
-- **`Enmienda:`** es un cambio de alcance aprobado por el humano: fecha, qué cambió, por qué, impacto y aprobación. Va en `spec.md`, en `waves.md` y en los planes afectados. Si el cambio es grande, es un trabajo nuevo que arranca por discovery.
+- **`Ruling:`**: decisión técnica en nombre del humano —qué, por qué y qué cuesta si te equivocaste—. Va al ledger y a `estado.md`; el cierre los lista todos.
+- **`Enmienda:`**: cambio de alcance aprobado por el humano. Va en `spec.md`, en `waves.md` y en los planes afectados. Si es grande, es un trabajo nuevo.
 
-## Salida
+## Salida: traspaso a la revisión
 
-Con todas las olas cerradas y su evidencia en el ledger, **cargá la skill `hd-review` VOS MISMO** y arrancá la fase 4 en el mismo flujo. No hay pausa humana.
+Con todas las olas cerradas:
 
-Los cambios quedan en `hd/<trabajo>` **como dos commits por ola** (código y tests), con los worktrees borrados y los commits respaldados en `hd-backup/<trabajo>`. La CI de ese último push queda corriendo la suite completa: no la esperes acá, la lee `hd-review`. Anotá en el ledger `CI: <link> — en curso`.
+1. `estado.md`: `Fase 3 cerrada — siguiente: hd-review`, con el HEAD, la corrida de la CI del último push (`gh run list --branch hd-backup/<trabajo> -L 1`, en curso o terminada) y los riesgos abiertos.
+2. Commit `hd(<trabajo>): cierre de las olas` con `estado.md`, `waves.md` y el ledger, y push al respaldo.
+3. Una línea al humano, sin pregunta:
 
-## Racionalizaciones comunes (y su realidad)
+> *"Olas cerradas en `hd/<trabajo>` (<N> olas, gate verde). Para la revisión, abrí una conversación nueva parado en `<repo>` e invocá `hd-review .hd/<trabajo>/`."*
 
-| Excusa | Realidad |
-|---|---|
-| "Tengo el contexto de discovery en el chat, no hace falta releer el paquete" | La fuente es el paquete. El chat se compacta y no es evidencia: la re-derivación parte de los archivos. |
-| "Ya estoy en dev, trabajo acá y me ahorro la rama" | El trabajo siempre va en `hd/<trabajo>`, creada desde donde está el humano. Su rama queda intacta hasta que él decida integrar. |
-| "El paquete está aprobado, ejecuto y listo" | El paquete se escribió antes. La re-derivación es tu primer trabajo. |
-| "Los planes ya los podría haber hecho hd-spec" | Los planes se escriben con el código verificado delante, recién en esta fase. |
-| "El repo no tiene tests, sigo sin ellos" | Sin suite no hay contra qué medir. Primero `hd-suite-test`, con el runner que se eligió en discovery. |
-| "Que el dev escriba sus tests, conoce el código" | Por eso mismo no: escribiría el esperado mirando lo que hizo. El test sale del plan, y lo escribe otro. |
-| "El test falla, ajusto el esperado" | El esperado es el plan. Si el código no lo cumple, se corrige el código. |
-| "Un test que recorre todos los casos en un loop es más completo" | Y tarda minutos. Se parametriza: cada caso, su test, con 5 s de tope. |
-| "Subo el timeout, este test necesita más" | Se mockea lo lento. Un test de más de 5 s es rojo. |
-| "Corro la suite completa en el gate, por las dudas" | Son 20 a 50 minutos con la máquina tomada, por ola. En local van los tests afectados; la suite completa la corre la CI con el push al respaldo. |
-| "Espero la CI antes de lanzar la ola siguiente" | La ola no la espera: sus rojos entran al gate siguiente o a la revisión. Esperar es pagar media hora por ola sin avanzar. |
-| "Llegamos al 85%, alcanza" | El gate pide 90% de líneas y ramas sobre lo que tocó la ola. Lo que falta va al fixer. |
-| "Con un agente por ola es más simple" | El default es un team de 2 a 5 trabajando a la vez: la ola termina más rápido y el daño sigue contenido. |
-| "Hago varias olas en paralelo y gano tiempo" | Se paraleliza dentro de la ola, no entre olas. |
-| "El tablero es burocracia" | Es lo único que evita el choque silencioso entre agentes. |
-| "El dev puede correr el build para verificar" | No: los devs no ejecutan nada. Los `test-<zona>` corren solo sus tests; la evidencia es el gate. |
-| "Reviso rápido antes de consolidar" | La fase 3 no revisa. Gate e inspección de zonas nada más. |
-| "Una corrección más y converge" | Una por gate. Si no alcanza, freno real. |
-| "Lo arreglo yo, lanzar un agente es overhead" | El orquestador no escribe producción ni tests. |
-| "El modo era mega, sigue siendo mega aunque sacamos la mitad" | El modo sigue al alcance: si se achicó por enmienda, baja, con ruling. |
-| "Bajo de modo porque ya casi está" | Se baja porque el alcance se achicó, no porque se esté terminando. |
-| "Todos los agentes con el modelo default" | Research barato, implementación y tests calidad/precio, QA y revisión el mejor. |
-| "El modelo premium es mejor, lo uso y listo" | Más de 5 USD/M exige permiso explícito. Sin ruling previo se pregunta una sola vez. |
+Y terminá. **No cargues `hd-review` en esta conversación**: la revisión arranca con el contexto limpio y lee el estado del paquete.
+
+## Si dudás de un atajo
+
+Las excusas habituales para saltear una regla, y por qué no valen, están en `reference.md` (en esta misma carpeta). No hace falta leerlo para correr la skill.
