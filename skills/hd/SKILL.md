@@ -50,7 +50,7 @@ Entra **cualquier cambio** sobre algo existente: chico o grande, de un archivo o
 
 Lo que no se negocia:
 
-- **Los tests.** Si el repo no tiene runner, se monta antes del cambio con `hd-suite-test` en modo mínimo (runner, cobertura, timeout, CI y un test humo: unos pocos minutos). Si tiene runner pero no CI, monta solo la CI. Lo que no se hace es montar la suite entera: el cambio cubre lo suyo.
+- **Los tests.** Si el repo no tiene runner, se monta antes del cambio con `hd-suite-test` en modo mínimo (runner, cobertura, timeout, CI y un test humo: unos pocos minutos). Si tiene una parte (runner sin cobertura, o sin CI), monta solo lo que falta. Lo que no se hace es montar la suite entera: el cambio cubre lo suyo.
 - **La seguridad de ejecución.** No se aplican migraciones ni comandos contra producción sin que el humano lo autorice, y no se reescribe historia de git.
 
 ### Riesgos que se registran (no bloquean)
@@ -146,9 +146,9 @@ Es el paso que evita romper algo. Antes de despachar:
 3. **Memoria**: leé `.hd/memory.md` entero y buscá con `grep` en `.hd/memory/` lo del área. Lo que ya está no se vuelve a investigar ni a preguntar.
 4. **Suite**:
    - **Si existe**: runner, comando de tests afectados, CI y dónde viven los tests del área. Para el **baseline**, corré **solo los tests afectados** por los archivos que se van a tocar y leé la última corrida de la CI en la rama base (`gh run list --branch <rama base> -L 1`), si hay. **No corras la suite completa.**
-   - **Si no hay runner o no hay CI**: **cargá `hd-suite-test` en modo mínimo** con el runner y la CI decididos, y después seguí. El 90% se exige sobre los archivos que toca el cambio, no sobre el repo.
+   - **Si falta el runner, la medición de cobertura o la CI** (salvo que la memoria diga `CI <repo>: ninguna`): **cargá `hd-suite-test` en modo mínimo** con el runner y la CI decididos, y después seguí. El 90% se exige sobre los archivos que toca el cambio, no sobre el repo.
 5. **Migraciones**: cómo se generan y dónde se aplican. Se escriben en el cambio; se aplican solo donde el humano diga.
-6. **Si es un bug**: investigá la causa raíz con `hd-debug` antes de escribir el brief. La causa, con `archivo:línea`, va en el brief.
+6. **Si es un bug** (o un build o lint roto, un comportamiento inesperado o un problema de performance): leé `debug.md` (en esta misma carpeta) e investigá la causa raíz como dice ahí antes de escribir el brief. La causa, con `archivo:línea`, va en el brief.
 7. **Abrí el registro**: `.hd/fast/<YYYY-MM-DD-HHmm>-<slug>/registro.md` y una fila en `.hd/fast/index.md` (fecha | pedido | commit | riesgo | tests | mutaciones).
 8. **Escribí los briefs** en `.hd/fast/<fecha>-<slug>/briefs/`, desde `templates/briefs.md`: el pedido y su porqué, el **comportamiento esperado** (lo que el humano pidió y respondió, regla por regla, con los casos borde), la **lista exacta de archivos** de producción para el dev y de test para el test, el patrón a seguir, las interfaces que el test puede usar, las líneas de memoria que aplican y los límites (un solo objetivo, sin refactors colados).
 
@@ -282,13 +282,9 @@ Solo si el humano lo pide o si el harness no puede lanzar subagentes. Queda anot
 
 El orquestador hace todo, pero conserva la separación lo más posible: **escribe los tests primero**, desde el brief y antes de tocar producción; después implementa; después revisa su diff con la lista del Paso 4 como si fuera de otro. Las mutaciones se hacen igual, con la misma regla de revertir y verificar el árbol.
 
-## Relación con las otras skills
+## Relación con `hd-suite-test`
 
-| Skill | Relación |
-|---|---|
-| `hd-suite-test` | Si el repo no tiene runner o CI, se montan antes del cambio en modo mínimo. Sus reglas de tests, y la de qué corre en local y qué en la CI, son las de este flujo. |
-| `hd-debug` | Para bugs: el orquestador encuentra la causa raíz, el test la reproduce en rojo y después el dev la arregla. |
-| `hd-logic-comprehension` | Si el humano quiere entender un flujo antes de cambiarlo, la invoca a mano; el mapa sirve de contexto para el brief. |
+Si al repo le falta el runner, la medición de cobertura o la CI, se monta antes del cambio en modo mínimo. Sus reglas de tests, y la de qué corre en local y qué en la CI, son las de este flujo.
 
 ## Si dudás de un atajo
 

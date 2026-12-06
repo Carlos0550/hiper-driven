@@ -2,7 +2,7 @@
 
 **HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, arma un brief y lo reparte entre subagentes con contexto fresco: uno implementa y otro escribe los tests desde tu pedido, sin mirar la implementación. Después el orquestador revisa, corre los tests, prueba con mutaciones que los tests muerden, commitea en una rama propia, anota todo y te lo entrega.
 
-Se invoca con **`/hd`**. Además hay tres herramientas sueltas, que se invocan a mano: la suite de tests (`hd-suite-test`), el debugging sistemático (`hd-debug`) y la lupa (`hd-logic-comprehension`), que explica visualmente cualquier flujo que quieras entender.
+Se invoca con **`/hd`**. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano.
 
 Tres pilares:
 
@@ -31,7 +31,7 @@ pedido
 |---|---|
 | **1. Preguntas** | Lo que solo vos sabés o decidís: el porqué, el resultado buscado, la lógica de negocio, los casos borde. **Hasta 10 por pedido**, en rondas cortas, y también en el camino si al investigar aparece una duda. Si el pedido toca frontend, pregunta si querés un prototipo antes. Si faltan el runner o la CI, pregunta cuál usar. |
 | **2. Contexto y brief** | Crea la rama `hd-fast/<slug>` desde donde estás parado. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo mínimo.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
-| **3. Implementación** | Un `dev` implementa y un `test` escribe los tests a la vez, desde el comportamiento esperado del brief. Si es un bug, el orquestador encuentra la causa raíz (`hd-debug`) y el test que lo reproduce tiene que fallar antes de despachar el fix. |
+| **3. Implementación** | Un `dev` implementa y un `test` escribe los tests a la vez, desde el comportamiento esperado del brief. Si es un bug, el orquestador encuentra la causa raíz (`debug.md`, dentro de `hd`) y el test que lo reproduce tiene que fallar antes de despachar el fix. |
 | **4. Tests y control** | El test corre y completa la cobertura. El orquestador revisa el diff contra el brief (alcance, tests que pasan siempre, esperados copiados del código) y corre los tests afectados: verde, 90% de lo tocado y nada por encima de 5 s. Commit con código y tests juntos. Después, hasta 5 **mutaciones de control**: si alguna sobrevive, el test escribe el que la mata. |
 | **5. Entrega** | Si cambió el frontend, **capturas** de las vistas tocadas en tres anchos, cuando se puede. Commitea registro y memoria, pushea `hd-fast/<slug>` (la CI corre la suite completa), te deja parado en esa rama y te dice "probalo", "está listo" o "no está listo", con el link de la corrida de la CI. |
 
@@ -68,35 +68,24 @@ Lo que ya está en la memoria no se vuelve a preguntar ni a investigar.
 
 ## La suite de tests: `hd-suite-test`
 
-`hd-suite-test` tiene dos modos:
+**La premisa**: una suite sirve si avisa cuando se rompe algo que le importa al negocio, no por la cantidad de tests ni por el porcentaje. El código dice qué hace la app, no qué debería hacer: el resultado esperado de cada test sale de una fuente (vos, la documentación, un contrato, un commit que arregló algo). Una rama rara es una pista: suele ser la cicatriz de un bug, pero se investiga o se pregunta antes de darla por regla.
 
-- **Mínimo**, el de `/hd`: cuando el repo no tiene runner o no tiene CI, `/hd` lo usa antes del cambio para montar el runner, la cobertura, el timeout, el comando de tests afectados, la CI y un test humo. No mapea ni escribe la suite: cada cambio escribe sus tests.
-- **Completo**, solo a mano: el humano lo invoca cuando quiere la suite entera de un repo o de un workspace con varios repos conectados. Es lo que describe el resto de esta sección.
+Tiene dos modos:
 
-- **El runner lo elige el humano.** La skill le explica qué opciones encajan en su ecosistema (pytest, Jest, Vitest, Playwright, JUnit, `go test`…), cuál recomienda y por qué. Con `/hd`, la pregunta va en el Paso 1 y la respuesta queda en la memoria.
-- **La premisa**: una función con muchos `if`, `case` y helpers es la cicatriz de bugs y casos borde que costó resolver. Cada rama es una regla y tiene su test.
-- **Agentes mapeadores** recorren la app de punta a punta: reglas, ramas, bordes, errores, contratos entre repos y **bugs viejos según git**, que se convierten en tests de regresión obligatorios.
-- **Escritores por área** cubren cada regla, en paralelo, y corren solo sus archivos.
-- **90% de líneas y ramas**, por repo y por módulo de núcleo. **Ningún test pasa de 5 segundos** (objetivo: 3): nada de un test que recorre veinte casos asíncronos en un loop.
-- **No toca código de producción.** Lo que parece un bug queda como fallo esperado más hallazgo para el humano; lo no testeable sin refactor, también.
-- **El modo completo es el único que corre la suite completa en local**, porque la está creando. Deja montados el comando de **tests afectados** (lo único que corre en local en el resto de HD) y la **CI** que corre la suite completa en cada push de `hd/**` y `hd-fast/**`. Recomendada: **GitHub Actions**, la más barata (gratis en repos públicos y con minutos incluidos en privados); alternativas: GitLab CI, Bitbucket Pipelines, CircleCI o Buildkite, según dónde viva el repo.
+- **Mínimo**, el de `/hd`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
+- **Completo**, solo a mano: crea o completa la suite de un repo, o de varios repos conectados.
 
-## La lupa: `hd-logic-comprehension`
+Cómo trabaja el completo:
 
-Cuando el humano la invoca a mano, **`hd-logic-comprehension`** convierte el pedido («armá el mapa del flujo de pago») en una **web estática** que muestra:
+1. **Elegís** el runner, la CI y los modelos, con una recomendación.
+2. **Los mapeadores** listan las reglas de la app con su prioridad y su fuente, y los bugs viejos según git, que pasan a ser tests de regresión.
+3. **Ves el mapa antes de gastar en escribir**: elegís el alcance (todo el repo o solo el núcleo: dinero, permisos, datos y estados) y contestás hasta 10 dudas sobre reglas que el código no explica.
+4. **Los escritores** cubren cada regla, por área y en paralelo.
+5. **El control** corre la suite, mide la cobertura y rompe a propósito reglas del núcleo para verificar que algún test falle. Lo que falta se corrige en una sola ronda.
 
-- el mapa de capas;
-- el flujo paso a paso;
-- las reglas de negocio;
-- los casos borde;
-- los hallazgos (bugs, validaciones faltantes, riesgos);
-- el impacto.
-
-Se guarda en `.hd/logic/<fecha>-<slug>/` y se abre con doble clic.
-
-- **Se invoca solo a mano, nunca sola.** «Explicame» o «cómo funciona» se contestan en el chat.
-- **Es solo lectura.** No modifica código, no crea rama ni tests, y no arregla lo que encuentra.
-- **Cada afirmación lleva `archivo:línea`.**
+- **90% de líneas y ramas** en cada módulo de núcleo y, si el alcance es todo el repo, también en el total. **Ningún test pasa de 5 segundos** (objetivo: 3).
+- **No toca código de producción.** Lo que parece un bug te llega como hallazgo.
+- **La suite completa corre en la CI**, en cada push de las ramas de trabajo y de las ramas base. El modo completo es el único que la corre en local, porque la está creando. Recomendada: **GitHub Actions** (gratis en repos públicos y con minutos incluidos en privados); también sirven GitLab CI, Bitbucket Pipelines, CircleCI o Buildkite.
 
 ## Ramas y push
 
@@ -118,13 +107,15 @@ hiper-driven/
 └── skills/                     # cada skill es autocontenida: copiás la carpeta y listo
     ├── hd/                     # El flujo: el humano dirige, subagentes implementan y testean
     │   ├── SKILL.md
+    │   ├── debug.md            # bugs: causa raíz y test de regresión antes que el fix
     │   ├── reference.md        # atajos habituales y por qué no valen
     │   └── templates/          # briefs por rol, script de capturas (inspeccion-visual.mjs)
-    ├── hd-suite-test/          # Suite de tests: modo mínimo (lo usa hd) y completo (a mano)
-    ├── hd-debug/               # Causa raíz y test de regresión antes que el fix
-    └── hd-logic-comprehension/ # Explica un flujo con una web estática
-        ├── SKILL.md
-        └── templates/          # mapa de lógica (index.html, styles.css, app.js)
+    └── hd-suite-test/          # Los tests automáticos del repo
+        ├── SKILL.md            # premisa, modo mínimo (lo usa hd), tests afectados y CI
+        ├── completo.md         # modo completo, a mano
+        ├── reglas.md           # reglas de los tests, para los agentes del modo completo
+        ├── reference.md        # atajos habituales y por qué no valen
+        └── templates/          # workflow de GitHub Actions (hd-tests.yml)
 ```
 
 ## Instalación
@@ -135,7 +126,7 @@ Las skills usan el formato portable `SKILL.md` (frontmatter YAML + markdown), co
 - **DeepSeek Harness**: copiá las carpetas a tu directorio de skills y cargalas con la herramienta `skill`.
 - **Cualquier otro agente**: el contenido es markdown puro; referenciarlo o pegarlo al inicio del trabajo funciona igual.
 
-**Si tenías instalada la versión de 5 fases**, borrá de tu directorio de skills `hd-discovery`, `hd-spec`, `hd-implement`, `hd-review`, `hd-close` y `hd-fast-implement` (que ahora es `hd`).
+**Si tenías instalada una versión anterior**, borrá de tu directorio de skills `hd-discovery`, `hd-spec`, `hd-implement`, `hd-review`, `hd-close`, `hd-logic-comprehension`, `hd-fast-implement` (que ahora es `hd`) y `hd-debug` (que ahora está dentro de `hd`).
 
 ## Contribuir
 
