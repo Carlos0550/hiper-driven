@@ -18,5 +18,5 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "El escritor no puede ejecutar, como el resto de HD" | Es la excepción de esta skill: un test que nunca corrió no es un test. Solo corre sus archivos. |
 | "Si esta skill corre la suite completa en local, las demás también pueden" | Esta la está creando y tiene que medirla. Las demás corren los tests afectados y leen la CI. |
 | "Sin CI no hay suite completa, la corro en local" | Tampoco. Se registra el riesgo y se le avisa al humano: la máquina no se bloquea 50 minutos. |
-| "La suite está al 60%, la cadena tiene que completarla antes de arrancar" | La cadena solo usa el modo mínimo, y solo si falta el runner o la CI. El 90% se exige sobre lo que toca cada cambio. La suite entera es un pedido aparte del humano. |
+| "La suite está al 60%, `hd` tiene que completarla antes de arrancar" | `hd` solo usa el modo mínimo, y solo si falta el runner o la CI. El 90% se exige sobre lo que toca cada cambio. La suite entera es un pedido aparte del humano. |
 | "Ya que monto el runner en modo mínimo, mapeo un poco la app" | El modo mínimo no mapea ni escribe tests de la app. Cada cambio escribe los suyos. |

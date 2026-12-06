@@ -1,23 +1,21 @@
 ---
 name: hd-logic-comprehension
-description: "Skill suelta de Hiper-driven (HD), fuera de la cadena de fases y sin rama, worktree, spec, olas ni tests. Se invoca SOLO de forma explícita: el humano la pide por su nombre («usá hd-logic-comprehension», «/hd-logic-comprehension») o pide a propósito el mapa de lógica de algo. Un pedido suelto de explicación —«explicame», «cómo funciona», «entendé esto», «de qué depende», «qué pasa si falla»— NO la activa: se responde en el chat, directo, sin web ni ceremonia. Cuando se invoca, traza el código real de punta a punta, arma el mapa de capas y dependencias, el flujo paso a paso, las reglas de negocio, los casos borde y los hallazgos (bugs, validaciones faltantes, riesgos) con archivo:línea, y entrega una web estática HTML/CSS/JS en .hd/logic/<fecha>-<slug>/ que lo explica visualmente. Es solo lectura: no modifica código de producción, no arregla lo que encuentra y no pushea; si el humano pide arreglar, eso es hd-debug o hd-fast-implement."
+description: "Skill suelta de Hiper-driven (HD), fuera del flujo y sin rama, worktree ni tests. Se invoca SOLO de forma explícita: el humano la pide por su nombre («usá hd-logic-comprehension», «/hd-logic-comprehension») o pide a propósito el mapa de lógica de algo. Un pedido suelto de explicación —«explicame», «cómo funciona», «entendé esto», «de qué depende», «qué pasa si falla»— NO la activa: se responde en el chat, directo, sin web ni ceremonia. Cuando se invoca, traza el código real de punta a punta, arma el mapa de capas y dependencias, el flujo paso a paso, las reglas de negocio, los casos borde y los hallazgos (bugs, validaciones faltantes, riesgos) con archivo:línea, y entrega una web estática HTML/CSS/JS en .hd/logic/<fecha>-<slug>/ que lo explica visualmente. Es solo lectura: no modifica código de producción, no arregla lo que encuentra y no pushea; si el humano pide arreglar, eso es hd-debug o hd."
 ---
 
 # HD — Lupa: comprensión de lógica
 
-**Qué es.** Una skill suelta, **fuera de la cadena de fases**. Convierte un pedido explícito de mapa en una web estática que explica el flujo real, sus reglas, sus bordes y lo que está mal. No crea contrato, no abre rama, no arma olas, no revisa y no arregla: **lee el código y lo explica**.
+**Qué es.** Una skill suelta, **fuera del flujo de `hd`**. Convierte un pedido explícito de mapa en una web estática que explica el flujo real, sus reglas, sus bordes y lo que está mal. No abre rama, no revisa y no arregla: **lee el código y lo explica**.
 
 **Se invoca solo a mano, nunca sola.** Esta skill se carga únicamente cuando el humano la pide de forma explícita: la nombra («usá `hd-logic-comprehension`», «/hd-logic-comprehension») o pide a propósito el mapa de lógica de algo. Un pedido suelto de explicación —«explicame», «cómo funciona», «entendé», «mapeá», «de qué depende», «qué pasa si», «por qué se comporta así», «qué validaciones faltan», un onboarding— **no la activa**: se responde en el chat, directo y en prosa, que es lo que el humano quiere, sin hacerlo esperar por una presentación. Si te parece que el caso merece el mapa, ofrecelo en una frase y esperá el sí; no lo armes por tu cuenta.
 
-**Regla de oro: entender no es tocar.** La única escritura permitida es la carpeta del mapa en `.hd/logic/<fecha>-<slug>/`. El código de producción, las migraciones, la configuración y los tests no se tocan. Si encontrás un bug, se documenta; si el humano pide arreglarlo, eso es `hd-debug` o `hd-fast-implement`, no esta skill.
+**Regla de oro: entender no es tocar.** La única escritura permitida es la carpeta del mapa en `.hd/logic/<fecha>-<slug>/`. El código de producción, las migraciones, la configuración y los tests no se tocan. Si encontrás un bug, se documenta; si el humano pide arreglarlo, eso es `hd-debug` o `hd`, no esta skill.
 
 ## Qué NO es
 
-- No es discovery: no pregunta para construir un contrato ni aprueba nada.
-- No es `hd-review`: no es un gate, no corrige y no audita la app.
+- No es `hd`: no hace cambios, no corrige y no audita la app.
 - No es `hd-debug`: no busca la causa raíz de un fix ni aplica uno.
 - No levanta la app ni ejecuta flujos: esta skill es lectura estática.
-- No es una fase HD: no escribe `spec.md`, `technical_spec.md`, planes, `waves.md`, ledger ni review-progress.
 
 ## Paso 0 — Delimitar el pedido
 
@@ -136,7 +134,7 @@ Reglas de la página:
 
 - Un párrafo: **qué hace el flujo**, los **2-3 hallazgos** más importantes y la **ruta de la página**. No pegues la página en el chat.
 - Decí explícitamente qué **no se pudo verificar** (los Límites).
-- Si el humano pide arreglar lo encontrado, **no lo hagas acá**: cargá `hd-debug` o `hd-fast-implement` y dejá el mapa como evidencia.
+- Si el humano pide arreglar lo encontrado, **no lo hagas acá**: cargá `hd-debug` o `hd` y dejá el mapa como evidencia.
 
 ## Git
 
@@ -147,14 +145,14 @@ Reglas de la página:
 
 ## Si el código es grande
 
-- Repartí la lectura en subagentes por área (entradas, dominio, datos/externos) **solo si el harness lo permite**; cada uno devuelve `archivo:línea`, no prosa. Si el proyecto tiene su propia regla de delegación (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/` o una skill de delegación), esa manda. Si no, en Claude Code van con `model: haiku`; en otro harness, con el modelo de tareas mecánicas que eligió el humano (memoria).
+- Repartí la lectura en subagentes por área (entradas, dominio, datos/externos) **solo si el harness lo permite**; cada uno devuelve `archivo:línea`, no prosa. Van con el modelo mecánico que eligió el humano (`[decidido] Modelos` en la memoria). Si la memoria no lo tiene, leé sin subagentes: esta skill no abre la ronda de modelos.
 - Consolidá vos: la conclusión, la severidad y la página no se delegan.
 - Priorizá el camino principal y los bordes de dinero, permisos y datos; el resto va a Límites.
 
 ## Prohibido
 
 - Modificar código de producción, migraciones, configuración o tests.
-- Crear rama, worktree, spec, planes, ledger, olas, QA, revisión o commits de producto.
+- Crear rama, worktree o commits de producto.
 - Ejecutar migraciones, cobros, requests que muten datos o levantar la app.
 - Instalar dependencias o usar red para «entender» lo que el repo no dice.
 - Inventar reglas, casos o bugs; o presentar una inferencia como hecho.

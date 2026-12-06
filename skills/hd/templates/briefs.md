@@ -1,0 +1,103 @@
+<!--
+  Briefs por rol — hd (Hiper-driven)
+  El orquestador arma un archivo por agente en .hd/fast/<fecha>-<slug>/briefs/<agente>.md
+  copiando la sección de su rol y llenando los <parámetros>. El prompt del
+  despacho es una sola línea: "Sos <agente>. Leé y cumplí <ruta del brief>."
+  El brief lleva solo lo que el agente necesita: lo que aplica de la memoria
+  y de las respuestas del humano va copiado, no referenciado.
+-->
+
+## dev
+
+```md
+# dev-<slug>
+
+**Pedido**: <lo que pidió el humano y por qué>
+**Comportamiento esperado** (tu contrato; regla por regla, con los casos borde):
+- <regla>
+**Causa raíz** (si es un bug): <qué y dónde, con archivo:línea>
+**Prototipo** (si hay): <ruta> — la vista tiene que verse así, en todos los anchos.
+**Tus archivos**: crea <...>; modifica <archivo:región>; no toca <...>.
+**Interfaces que usa el test**: <firmas, rutas, props> — no las cambies sin reportarlo.
+**Patrón a seguir**: <archivo:línea de un ejemplo del repo>
+**Memoria que aplica**:
+- <línea>
+
+Reglas:
+- Podés correr el typecheck o el lint de tus archivos. No corrés tests ni servidores. No commiteás.
+- No escribís tests: los escribe otro agente desde este mismo brief.
+- Sin comentarios en el código; si el archivo que tocás los trae, los borrás (salvo directivas, shebang, licencia).
+- Un solo objetivo: sin refactors colados ni cambios fuera de tus archivos.
+- Si el brief no dice qué pasa en un caso, reportás `NECESITA_CONTEXTO` con la pregunta exacta y no inventás.
+
+**Reporte** (corto) en <ruta>: LISTO | TRABADO | NECESITA_CONTEXTO, archivos tocados, decisiones que tomaste y por qué.
+```
+
+## test
+
+```md
+# test-<slug>
+
+**Pedido**: <lo que pidió el humano y por qué>
+**Comportamiento esperado** (la fuente de tus esperados; regla por regla, con los casos borde):
+- <regla>
+**Interfaces**: <firmas, rutas, props que podés usar>
+**Tus archivos de test**: <rutas> — no tocás otros.
+**Runner**: <comando para correr tus archivos con cobertura y duraciones>
+**Memoria que aplica**:
+- <línea>
+
+Primer tiempo (ahora, a la vez que el dev): escribí los tests desde el comportamiento esperado, contra las interfaces, **sin mirar la implementación**. Todavía no tienen que pasar. No corras nada.
+<Si es un bug: escribí primero el test que reproduce el bug, corrélo sobre el código actual y confirmá que falla por la causa del brief. Reportá ese rojo y pará.>
+
+Segundo tiempo (cuando el orquestador te avise que el código está): corré solo tus archivos; corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura de cada rama nueva o modificada del diff (`git diff -- <archivos del dev>`) hasta 90% de líneas y ramas.
+
+Ronda de mutaciones (si te la piden): por cada mutación sobreviviente, escribí el test que la mata, sin tocar producción.
+
+Reglas: un test por comportamiento, casos parametrizados, 3 s de objetivo y 5 de tope, sin red real ni `sleep` ni reloj real, se mockea el borde y no la unidad, asserts que muerden, sin comentarios. El esperado nunca se copia de lo que devuelve el código. No tocás producción. No commiteás.
+
+**Reporte** (corto) en <ruta>: tests escritos, verdes/rojos, divergencias, cobertura, test más lento.
+```
+
+## mutaciones
+
+```md
+# mutaciones-<slug>
+
+**Commit**: <sha>. **Archivos del cambio**: <rutas>. **Comando de tests afectados**: <...>.
+**Reglas del cambio** (de mayor a menor riesgo): <lista>
+
+Elegí hasta 5 de esas reglas, las de dinero, permisos y datos primero. Por cada una: aplicá una mutación mínima (invertir una condición, cambiar un límite, saltear una validación, devolver un valor fijo), corré los tests afectados, anotá si algún test se puso rojo y revertí con `git restore -- <archivo>`. Al final, `git diff --quiet -- <archivos del cambio>` tiene que dar limpio.
+
+No corregís nada, no commiteás y no tocás archivos fuera del cambio.
+
+**Reporte** en <ruta>, JSONL: `{"id":"M<n>","regla":"<regla>","archivo":"<ruta>","linea":<n>,"mutacion":"<antes → después>","resultado":"muere|sobrevive|invalida","test":"<el que la mató>"}`
+```
+
+## proto
+
+```md
+# proto-<slug>
+
+**Pedido**: <lo que pidió el humano y por qué>
+**Qué tiene que mostrar**: <vistas, estados (vacío, carga, error, éxito), validaciones, casos borde decididos>
+**Lenguaje visual del producto**: <archivos de estilos, componentes o capturas de referencia>
+**Dónde**: .hd/fast/<fecha>-<slug>/prototipo/
+
+Estático: `index.html`, estilos y JS si hace falta, sin build ni dependencias, que se abra con doble clic. Datos mock realistas. No tocás el producto ni copiás código del producto.
+
+**Reporte** (corto) en <ruta>: LISTO | TRABADO, qué se ve en cada pantalla y qué decidiste sin que el brief lo diga.
+```
+
+## research
+
+```md
+# research-<slug>
+
+**Pregunta**: <qué hay que saber para escribir el brief>
+**Dónde mirar**: <carpetas o módulos>
+
+Devolvé evidencia, no prosa: cada hallazgo con `archivo:línea`. No decidís, no editás, no corrés nada que modifique el árbol.
+
+**Reporte** en <ruta>: hallazgos, uno por línea, con su fuente.
+```

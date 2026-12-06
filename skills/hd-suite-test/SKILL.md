@@ -1,11 +1,11 @@
 ---
 name: hd-suite-test
-description: "Skill independiente de Hiper-driven (HD) con dos modos. Modo mínimo: lo usa la cadena (hd-implement antes de la ola 1, hd-fast-implement antes del cambio) solo cuando el repo no tiene runner de tests o no tiene CI: instala el runner, la cobertura y el timeout, deja el comando de tests afectados, monta la CI (GitHub Actions recomendado, el más barato) y un test humo; no mapea la app ni escribe la suite, porque los tests los escribe cada cambio. Modo completo: solo cuando el humano lo invoca a mano, para montar o completar la suite de un repo o de un workspace con varios repos: el runner lo elige el humano (la skill explica qué opciones encajan y cuál conviene), agentes mapeadores recorren la app de punta a punta —lógica de negocio, cada rama de cada if y cada case, helpers, errores, bugs viejos según git— y un equipo de escritores cubre cada regla con tests, hasta 90% de líneas y de ramas, con ningún test por encima de 5 segundos (objetivo: 3). No toca código de producción. El modo completo es el único lugar de HD donde la suite completa corre en local, porque la está creando; en el resto corre en la CI y en local solo los tests afectados."
+description: "Skill independiente de Hiper-driven (HD) con dos modos. Modo mínimo: lo usa hd antes del cambio, solo cuando el repo no tiene runner de tests o no tiene CI: instala el runner, la cobertura y el timeout, deja el comando de tests afectados, monta la CI (GitHub Actions recomendado, el más barato) y un test humo; no mapea la app ni escribe la suite, porque los tests los escribe cada cambio. Modo completo: solo cuando el humano lo invoca a mano, para montar o completar la suite de un repo o de un workspace con varios repos: el runner lo elige el humano (la skill explica qué opciones encajan y cuál conviene), agentes mapeadores recorren la app de punta a punta —lógica de negocio, cada rama de cada if y cada case, helpers, errores, bugs viejos según git— y un equipo de escritores cubre cada regla con tests, hasta 90% de líneas y de ramas, con ningún test por encima de 5 segundos (objetivo: 3). No toca código de producción. El modo completo es el único lugar de HD donde la suite completa corre en local, porque la está creando; en el resto corre en la CI y en local solo los tests afectados."
 ---
 
 # HD — `hd-suite-test`: la suite que protege la lógica de negocio
 
-Esta skill **no es una fase**. Monta la suite de tests automatizados de un repo o de un workspace multi-repo, para que arreglar o agregar algo no rompa lo que ya funciona.
+Esta skill **no es el flujo**: es una herramienta aparte. Monta la suite de tests automatizados de un repo o de un workspace multi-repo, para que arreglar o agregar algo no rompa lo que ya funciona.
 
 La premisa: **una función con varios `if`, varios `case` y varios helpers no es desprolijidad: es la cicatriz de los casos borde, bugs y errores que costó dejar la app andando.** Cada una de esas ramas es una regla de negocio que alguien pagó, y cada una tiene que quedar cubierta por un test que falle el día que alguien la rompa.
 
@@ -13,15 +13,12 @@ La premisa: **una función con varios `if`, varios `case` y varios helpers no es
 
 | Quién la invoca | Cuándo | Modo | Preguntas |
 |---|---|---|---|
-| **`hd-implement`**, antes de la ola 1 | el repo no tiene runner de tests o no tiene CI | **mínimo** | **no**: runner y CI salen de la memoria (discovery) o de un ruling |
-| **`hd-fast-implement`**, antes del cambio | el repo no tiene runner de tests o no tiene CI | **mínimo** | las del runner y la CI van en el Paso 1 de la vía rápida |
-| **El humano**, a mano | cuando quiere la suite del repo completa | **completo** | sí: el runner y la CI (Paso 1), y los modelos si no está en Claude Code |
+| **`hd`**, antes del cambio | el repo no tiene runner de tests o no tiene CI | **mínimo** | las del runner y la CI van en el Paso 1 de `hd` |
+| **El humano**, a mano | cuando quiere la suite del repo completa | **completo** | sí: el runner y la CI (Paso 1), y los modelos si la memoria no los tiene |
 
-**La cadena nunca corre el modo completo.** Que la suite del repo esté por debajo del 90% no dispara nada: en la cadena, el 90% se exige sobre lo que toca cada ola o cada cambio. Montar la suite entera de un repo es un trabajo en sí mismo, que el humano pide cuando quiere.
+**`hd` nunca corre el modo completo.** Que la suite del repo esté por debajo del 90% no dispara nada: en `hd`, el 90% se exige sobre lo que toca cada cambio. Montar la suite entera de un repo es un trabajo en sí mismo, que el humano pide cuando quiere.
 
-Si la invoca la cadena y la memoria no tiene la decisión del runner o de la CI, **no se pregunta**: se usa el recomendado (tabla del Paso 1 y GitHub Actions) y se anota `Ruling: <runner | CI> <X> — <por qué> — <qué cuesta cambiarlo>` en el ledger.
-
-## Modo mínimo (el de la cadena)
+## Modo mínimo (el de `hd`)
 
 Monta lo necesario para que cada cambio pueda escribir y correr sus tests, y para que la suite completa corra en la nube. Nada más.
 
@@ -32,7 +29,7 @@ Monta lo necesario para que cada cambio pueda escribir y correr sus tests, y par
 5. **`.hd/suite/estado.md`** con runner, comandos (`Tests afectados:`, `Cobertura:`, `Test:` solo CI) y CI, y una línea en el índice de la memoria.
 6. Vuelve a la skill que la llamó. No mapea, no escribe tests de la app, no corre la suite completa.
 
-Sin subagentes: lo hace el orquestador de la skill que la llamó, en unos pocos turnos.
+Sin subagentes: lo hace el orquestador de `hd`, en unos pocos turnos.
 
 ## Modo completo (solo a mano)
 
@@ -63,15 +60,15 @@ Los escritores son la **única excepción** a la regla de HD de que los subagent
 11. **La suite entera es rápida.** Corre en paralelo cuando el runner lo permite; la suite completa se mide y se reporta. Si pasa de unos minutos, se dice qué la hace lenta.
 12. **Sin producción ni datos reales.** Base de prueba local, en memoria o con transacción revertida por test; terceros siempre mockeados.
 13. **La suite completa corre en local solo en el modo completo de esta skill.** Fuera de acá corre en la CI, y en local solo los tests afectados (ver la sección siguiente).
-14. **Modelos**: si el proyecto tiene su propia regla de delegación (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/` o una skill de delegación para las `hd-*`), esa manda para los roles que cubre. Si no, en Claude Code, `haiku` para los mapeadores y `sonnet` (esfuerzo medium) para los escritores. En otro harness, los que el humano eligió (`[decidido] Modelos` en la memoria); si no están, se preguntan en el Paso 1, junto con el runner.
+14. **Modelos**: los que el humano eligió (`[decidido] Modelos` en el índice de la memoria): el mecánico para los mapeadores, el de tests para los escritores. Si no están, se preguntan en el Paso 1, junto con el runner, igual que en `hd` (sección "Modelos"): opciones del harness más las skills o scripts de otros proveedores que haya en `.claude/`, con esfuerzo y recomendación.
 
 ## La suite completa corre en la nube, nunca en local
 
 Una suite completa puede tardar de 20 a 50 minutos y tomar todos los recursos de la máquina. Por eso, en todo HD:
 
-- **El modo completo de esta skill es el único que corre la suite completa en local**: la está creando y tiene que medirla (Paso 0 y Paso 5). Ninguna otra skill, fase ni agente la corre en local, tampoco "una vez para estar seguros".
+- **El modo completo de esta skill es el único que corre la suite completa en local**: la está creando y tiene que medirla (Paso 0 y Paso 5). Ninguna otra skill ni agente la corre en local, tampoco "una vez para estar seguros".
 - **En local se corren solo los tests afectados**: los nuevos o modificados, los que cubren los archivos de producción tocados y los de sus consumidores directos. La cobertura de lo tocado y los tiempos se miden con esa misma corrida.
-- **La suite completa la corre la CI** en cada push de una rama de trabajo (`hd/**`, `hd-fast/**`, `hd-backup/**`). Su resultado es la evidencia de la suite completa: se lee con `gh`, no se reemplaza con una corrida local.
+- **La suite completa la corre la CI** en cada push de una rama de trabajo (`hd/**`, `hd-fast/**`). Su resultado es la evidencia de la suite completa: se lee con `gh`, no se reemplaza con una corrida local.
 - **Un rojo de la CI se triagea corriendo ese test puntual en local**, sobre el HEAD y sobre la rama base (en un worktree temporal): si también falla en la base, es previo y se registra con su firma; si no, lo rompió el trabajo.
 - **Sin CI** (repo sin remote o sin servicio configurado), la suite completa no corre en ningún lado: se anota como riesgo (`Suite completa: sin CI`) y se reporta al humano. Tampoco entonces se corre en local.
 
@@ -102,7 +99,7 @@ Recomendado: **GitHub Actions**. Es el más barato: gratis en repos públicos, c
 
 El workflow (`.github/workflows/hd-tests.yml`, o el equivalente del servicio):
 
-- se dispara en `push` a `hd/**`, `hd-fast/**` y `hd-backup/**`, en `pull_request` y a mano (`workflow_dispatch`);
+- se dispara en `push` a `hd/**` y `hd-fast/**`, en `pull_request` y a mano (`workflow_dispatch`);
 - corre la suite completa con cobertura y duraciones, con los mismos umbrales que la configuración del runner, y sube el reporte como artefacto;
 - cachea las dependencias, tiene `timeout-minutes` y `concurrency` por rama con `cancel-in-progress`: un push nuevo cancela la corrida vieja, que ya no importa;
 - no usa secretos de producción: la suite no los necesita (regla 12).
@@ -120,11 +117,11 @@ Cómo se lee, con GitHub Actions:
 2. Por cada repo del workspace: lenguaje, framework, gestor de paquetes, runner y tests existentes, comando de tests, herramienta de cobertura y su último número si se puede medir, CI.
 3. **Workspace multi-repo**: listá los repos y **cómo se conectan** (un front que consume una API, servicios que se hablan por HTTP o colas, paquetes compartidos, eventos). Cada conexión es un contrato que la suite tiene que cubrir de los dos lados.
 4. Solo en modo completo: corré la suite existente, si hay, y anotá el baseline: verdes, rojos, cobertura y tiempos. Un rojo previo no se arregla acá: se reporta.
-5. **Rama**: en modo mínimo, trabajá en la rama de trabajo que ya existe (`hd/<trabajo>` o `hd-fast/<slug>`). En modo completo, creá siempre `hd/suite-test` desde la rama donde está parado (`dev`, `testing` o la que sea): nunca se commitea en la rama del humano.
+5. **Rama**: en modo mínimo, trabajá en la rama de trabajo que ya abrió `hd` (`hd-fast/<slug>`). En modo completo, creá siempre `hd/suite-test` desde la rama donde está parado (`dev`, `testing` o la que sea): nunca se commitea en la rama del humano.
 
 ## Paso 1 — Recomendación y elección del runner
 
-Solo si la invoca el humano, o la vía rápida, y la memoria no tiene la decisión. Fuera de Claude Code, en modo completo y sin modelos en la memoria, en el mismo mensaje va la pregunta de modelos por rol (mapeo y escritura) entre los disponibles. **Una pregunta por repo, todas en un mismo mensaje.**
+Solo si la invoca el humano, o `hd`, y la memoria no tiene la decisión. En modo completo y sin modelos en la memoria, en el mismo mensaje va la pregunta de modelos (regla 14). **Una pregunta por repo, todas en un mismo mensaje.**
 
 Por cada repo, presentá 2 o 3 opciones con:
 
@@ -149,7 +146,7 @@ Los flujos de punta a punta en el navegador son **pocos y cortos**: solo los cr�
 
 La respuesta va a la memoria como `[decidido] Suite <repo>: <runner> + <cobertura> (+ <flujos en navegador>) — humano, <fecha>`.
 
-**Si el repo no tiene CI que corra la suite**, en el mismo mensaje va la pregunta del servicio: GitHub Actions recomendado (el más barato y, si el repo está en GitHub, sin cuentas nuevas) y las alternativas de la tabla que encajen con dónde vive el repo. La respuesta va como `[decidido] CI <repo>: <servicio> — humano, <fecha>`. Si el humano no quiere CI, se anota igual (`[decidido] CI <repo>: ninguna — la suite completa no corre fuera de esta skill`) y es un riesgo que cada fase reporta.
+**Si el repo no tiene CI que corra la suite**, en el mismo mensaje va la pregunta del servicio: GitHub Actions recomendado (el más barato y, si el repo está en GitHub, sin cuentas nuevas) y las alternativas de la tabla que encajen con dónde vive el repo. La respuesta va como `[decidido] CI <repo>: <servicio> — humano, <fecha>`. Si el humano no quiere CI, se anota igual (`[decidido] CI <repo>: ninguna — la suite completa no corre fuera de esta skill`) y es un riesgo que cada cambio reporta.
 
 ## Paso 2 — Mapeo de punta a punta
 
@@ -218,9 +215,9 @@ Si sigue por debajo, **no se baja el umbral ni se excluye código para llegar**:
 - **`.hd/suite/estado.md`**: runner por repo, comandos (`Test:`, `Tests afectados:`, `Cobertura:`), CI (servicio, workflow y cómo se lee), cobertura de líneas y de ramas (global y por módulo), duración de la suite, tests lentos, exclusiones con motivo, fallos esperados con su hallazgo, contratos entre repos cubiertos y fecha.
 - **Memoria**: `[hecho] Suite <repo>: <runner>, comando <...>, afectados <...>, cobertura <...>, CI <servicio y workflow> — fuente: .hd/suite/estado.md`.
 - **Commits**: uno por área (`hd(suite): tests de <área>`) más el de estado y mapa (`hd(suite): estado y mapa`).
-- **Push**: si la invocó el humano, al final `git push --set-upstream <remote> hd/suite-test` y quedate parado en esa rama. Si la invocó la cadena, el push lo hace la skill que la llamó. Nunca a la rama base, a la default ni a `main`/`master`, y nunca `--force`.
+- **Push**: si la invocó el humano, al final `git push --set-upstream <remote> hd/suite-test` y quedate parado en esa rama. Si la invocó `hd`, el push lo hace `hd`. Nunca a la rama base, a la default ni a `main`/`master`, y nunca `--force`.
 - **Primera corrida de la CI**, si la invocó el humano: el push la dispara. Esperala sin poll corto; tiene que dar el mismo verde que el gate local. Si da otro resultado (entorno, dependencias, timeouts), se corrige el workflow, no los tests, y se anota.
-- **Entrega**, si la invocó el humano: cobertura alcanzada, duración de la suite, link de la corrida de la CI y su resultado, hallazgos (los bugs aparentes primero), qué quedó sin cubrir, cómo correr los tests afectados y que la suite completa corre en la CI. Si la invocó la cadena, vuelve a la skill que la llamó con la ruta de `estado.md`.
+- **Entrega**, si la invocó el humano: cobertura alcanzada, duración de la suite, link de la corrida de la CI y su resultado, hallazgos (los bugs aparentes primero), qué quedó sin cubrir, cómo correr los tests afectados y que la suite completa corre en la CI. Si la invocó `hd`, vuelve a `hd` con la ruta de `estado.md`.
 
 ## Workspace con varios repos
 
@@ -233,10 +230,8 @@ Si sigue por debajo, **no se baja el umbral ni se excluye código para llegar**:
 
 | Skill | Relación |
 |---|---|
-| `hd-discovery` | Detecta si hay runner y CI. Si faltan, hace las preguntas y las deja en la memoria para que la cadena no vuelva a preguntar. |
-| `hd-implement` | Si falta el runner o la CI, corre el modo mínimo antes de la ola 1. Después, cada ola escribe sus tests. |
-| `hd-fast-implement` | Si falta el runner o la CI, corre el modo mínimo antes del cambio. |
-| `hd-review` | Juzga los tests del trabajo con el mismo criterio que esta skill. |
+| `hd` | Si falta el runner o la CI, corre el modo mínimo antes del cambio. Después, cada cambio escribe sus tests con las reglas de esta skill. |
+| `hd-debug` | El test de regresión de cada bug sigue las reglas de esta skill. |
 
 ## Si dudás de un atajo
 

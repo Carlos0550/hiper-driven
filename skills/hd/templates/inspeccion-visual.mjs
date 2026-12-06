@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Inspección visual de HD: capturas por vista y por ancho, más chequeos mecánicos.
 // Uso: node inspeccion-visual.mjs <config.json>
-// Requiere el paquete `playwright` y Chromium instalados FUERA del repo (ver hd-review).
+// Requiere el paquete `playwright` y Chromium instalados FUERA del repo (ver hd, Paso 5).
 // Salida: <salida>/visual-script.jsonl, <salida>/capturas/*.png y una línea de resumen.
 import { chromium } from "playwright";
 import fs from "node:fs";
