@@ -83,7 +83,7 @@ Si el runner no calcula los afectados, la lista la arma quien corre: los tests d
 
 Puede tardar de 20 a 50 minutos y tomar toda la máquina. Por eso, **en local no la corre nadie**, tampoco "una vez para estar seguros". La única excepción es el modo completo, que la está creando.
 
-- **La corre la CI** en cada push de una rama de trabajo. Ese resultado es la evidencia.
+- **La corre la CI** en el PR de la rama de trabajo. Ese resultado es la evidencia, y sin verde no se mergea.
 - **Un rojo de la CI** se investiga corriendo ese test puntual en local, en el HEAD y en la rama base (en un worktree temporal). Si también falla en la base, es previo y se registra; si no, lo rompió el trabajo.
 - **Sin CI**, la suite completa no corre en ningún lado: se anota como riesgo (`Suite completa: sin CI`) y se le avisa al humano.
 
@@ -93,8 +93,8 @@ El servicio lo elige el humano. Recomendá **GitHub Actions** si el repo está e
 
 Con GitHub Actions, copiá `templates/hd-tests.yml` a `.github/workflows/` y completá los `<parámetros>`, con la última versión mayor de cada action. En otro servicio, lo mismo con su sintaxis. Si el repo ya tiene CI que corre los tests, no crees otra: sumale lo que le falte de esta lista.
 
-- **Corre en las ramas de trabajo (`hd/**`, `hd-fast/**`) y en las ramas base** (la default y la de integración, si hay). Sin corridas en la base, `hd` no puede saber qué rojos son previos.
-- **No corre dos veces lo mismo**: en un PR que sale de una rama de trabajo, la corrida del push ya cubrió ese commit. Un push nuevo cancela la corrida vieja de esa rama.
+- **Corre solo en dos PR**: el de `hd-fast` a la rama base y el de la rama base a la productiva. Prueba la mezcla de las dos ramas, que es lo que queda después del merge.
+- **No corre en los push.** Un commit nuevo en el PR cancela la corrida vieja.
 - **Corre la suite completa** con cobertura y duraciones, y sube el reporte aunque falle.
 - **Umbral de cobertura**: ninguno después del modo mínimo; el que deja el modo completo, si corrió.
 - **Sin secretos de producción.**
@@ -102,7 +102,7 @@ Con GitHub Actions, copiá `templates/hd-tests.yml` a `.github/workflows/` y com
 Cómo se lee, con `gh`:
 
 - corrida de un commit: `gh run list --workflow hd-tests.yml --commit <sha> -L 1`;
-- esperarla: `gh run watch <id> --exit-status` en segundo plano, nunca con un poll corto;
+- esperarla: el vigilante del Paso 6 de `hd` (`templates/pr.sh vigilar <pr>`), nunca con un poll corto;
 - fallos: `gh run view <id> --log-failed` redirigido a un log; al contexto, solo los tests rojos y su firma;
 - cobertura: `gh run download <id>`.
 

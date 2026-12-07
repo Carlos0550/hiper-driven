@@ -11,7 +11,7 @@ Solo cuando el humano lo pide a mano. Crea la suite de un repo, o completa la qu
 3. infraestructura ... runner, cobertura, fixtures, CI
 4. escritura ......... test-<área>
 5. control ........... suite completa → commits → control-suite (mutaciones) → una ronda de huecos
-6. entrega ........... estado, push, CI
+6. entrega ........... estado, entrega y cierre de la rama (PR → verde → merge)
 ```
 
 | Quién | Qué hace | Qué no hace | Modelo |
@@ -30,7 +30,7 @@ Los modelos son los que eligió el humano (`[decidido] Modelos` en la memoria). 
 1. Leé `.hd/memory.md` y `.hd/suite/estado.md`, si existen.
 2. Por repo: lenguaje, framework, gestor de paquetes, runner, tests, cobertura y CI.
 3. **Si ya hay suite**, el baseline (verdes, rojos, cobertura, tiempos) sale de la última corrida de la CI en la rama base. Corréla en local solo si no hay una que sirva. Los rojos previos se reportan, no se arreglan.
-4. Creá `hd/suite-test` desde la rama donde está parado el humano. Si hay cambios sin commitear, no los toques ni los commitees, y anotá esos archivos: `control-suite` no los muta.
+4. Creá la rama de trabajo, **`hd-fast`**, como dice el Paso 2 de `hd`. Si hay cambios sin commitear, no los toques ni los commitees, y anotá esos archivos: `control-suite` no los muta.
 
 ## Paso 1 — Elección
 
@@ -96,13 +96,13 @@ La estabilidad la prueba la CI, que es la segunda corrida, en otro orden y en ot
 ## Paso 6 — Entrega
 
 1. **`.hd/suite/estado.md`**: runner, comandos, CI, alcance, cobertura total y por módulo de núcleo, umbral de la CI, duración, tests lentos, exclusiones, fallos esperados y mutaciones vivas. Una línea en el índice de la memoria que apunte ahí. Commit: `hd(suite): estado y mapa`.
-2. **Push**: `git push --set-upstream <remote> hd/suite-test`, y quedate en esa rama. Nunca a la rama base, a la default ni a `main`/`master`, y nunca `--force`.
-3. **Esperá la primera corrida de la CI**, sin poll corto. Si da distinto que en local, buscá la causa: si es del entorno, se corrige el workflow; si un test depende del orden, del reloj o de la máquina, se corrige el test.
+2. **Push, PR y vigilante**, como dice el Paso 6 de `hd`: PR de `hd-fast` a la rama base, merge y limpieza cuando está en verde. Nunca a `main` sin la autorización explícita del humano.
+3. **Si la CI da distinto que en local**, buscá la causa: si es del entorno, se corrige el workflow; si un test depende del orden, del reloj o de la máquina, se corrige el test.
 4. **Entregá**, en este orden:
    - los hallazgos, con los que parecen bugs primero;
    - qué quedó protegido y qué no: cobertura, mutaciones muertas y vivas, reglas sin cubrir;
    - cuántas reglas del núcleo quedaron como caracterización, y cuáles conviene que confirme;
-   - duración de la suite, link de la CI y comando de tests afectados.
+   - duración de la suite, link del PR y comando de tests afectados.
 
 ## Varios repos
 

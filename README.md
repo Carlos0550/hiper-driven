@@ -1,6 +1,6 @@
 # Hiper-driven (HD)
 
-**HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, arma un brief y lo reparte entre subagentes con contexto fresco: uno implementa y otro escribe los tests desde tu pedido, sin mirar la implementación. Después el orquestador revisa, corre los tests, prueba con mutaciones que los tests muerden, commitea en una rama propia, anota todo y te lo entrega.
+**HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, arma un brief y lo reparte entre subagentes con contexto fresco: uno implementa y otro escribe los tests desde tu pedido, sin mirar la implementación. Después el orquestador revisa, corre los tests, prueba con mutaciones que los tests muerden, commitea en una rama propia, anota todo y te lo entrega. Al terminar, abre el PR a tu rama y lo mergea cuando la CI está en verde.
 
 Se invoca con **`/hd`**. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano.
 
@@ -25,15 +25,19 @@ pedido
   4. tests y control ...... test completa la cobertura → revisión del orquestador → tests afectados → commit
                             → mutaciones → las que sobreviven: un test más, una ronda
   5. entrega .............. capturas (si cambió el frontend) → memoria y registro → push → entrega
+
+pila completa
+  6. cierre ............... PR a tu rama → vigilante → PR en verde y pila completa: merge, volver a tu rama y borrar hd-fast
 ```
 
 | Paso | Qué hace |
 |---|---|
 | **1. Preguntas** | Lo que solo vos sabés o decidís: el porqué, el resultado buscado, la lógica de negocio, los casos borde. **Hasta 10 por pedido**, en rondas cortas, y también en el camino si al investigar aparece una duda. Si el pedido toca frontend, pregunta si querés un prototipo antes. Si faltan el runner o la CI, pregunta cuál usar. |
-| **2. Contexto y brief** | Crea la rama `hd-fast/<slug>` desde donde estás parado. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo mínimo.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
+| **2. Contexto y brief** | Crea la rama `hd-fast` desde donde estás parado. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo mínimo.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
 | **3. Implementación** | Un `dev` implementa y un `test` escribe los tests a la vez, desde el comportamiento esperado del brief. Si es un bug, el orquestador encuentra la causa raíz (`debug.md`, dentro de `hd`) y el test que lo reproduce tiene que fallar antes de despachar el fix. |
 | **4. Tests y control** | El test corre y completa la cobertura. El orquestador revisa el diff contra el brief (alcance, tests que pasan siempre, esperados copiados del código) y corre los tests afectados: verde, 90% de lo tocado y nada por encima de 5 s. Commit con código y tests juntos. Después, hasta 5 **mutaciones de control**: si alguna sobrevive, el test escribe el que la mata. |
-| **5. Entrega** | Si cambió el frontend, **capturas** de las vistas tocadas en tres anchos, cuando se puede. Commitea registro y memoria, pushea `hd-fast/<slug>` (la CI corre la suite completa), te deja parado en esa rama y te dice "probalo", "está listo" o "no está listo", con el link de la corrida de la CI. |
+| **5. Entrega** | Si cambió el frontend, **capturas** de las vistas tocadas en tres anchos, cuando se puede. Commitea registro y memoria, pushea `hd-fast` y te dice "probalo", "está listo" o "no está listo". |
+| **6. Cierre** | Cuando no quedan pedidos, abre el PR a la rama donde estabas y lo vigila en segundo plano. La CI corre la suite completa y mientras tanto podés seguir pidiendo. Con **el PR en verde y todos los pedidos terminados**, mergea, te deja en tu rama actualizada y borra `hd-fast`. Si hay un rojo, lo corrige o te avisa. **A `main`, nunca sin que lo autorices.** |
 
 | Quién | Qué hace |
 |---|---|
@@ -62,7 +66,7 @@ Cada pedido deja una carpeta `.hd/fast/<YYYY-MM-DD-HHmm>-<slug>/` con el `regist
 La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**:
 
 - **`.hd/memory.md`, el índice**: corto, con lo vigente del proyecto (runner, CI, modelos, convenciones, reglas de negocio confirmadas, preferencias). Se lee entero antes de cada pedido.
-- **`.hd/memory/<rama>.md`, el histórico de la conversación**: de solo agregar. Cada pedido (`[pedido]`), cada respuesta tuya y cada decisión del orquestador (`[decidido]`), lo verificado en el código con `archivo:línea` (`[hecho]`), lo que se hizo y por qué con su commit (`[cambio]`) y las correcciones. Se busca con `grep`.
+- **`.hd/memory/<fecha>-<slug>.md`, el histórico de la conversación**: de solo agregar. Cada pedido (`[pedido]`), cada respuesta tuya y cada decisión del orquestador (`[decidido]`), lo verificado en el código con `archivo:línea` (`[hecho]`), lo que se hizo y por qué con su commit (`[cambio]`) y las correcciones. Se busca con `grep`.
 
 Lo que ya está en la memoria no se vuelve a preguntar ni a investigar.
 
@@ -85,18 +89,21 @@ Cómo trabaja el completo:
 
 - **90% de líneas y ramas** en cada módulo de núcleo y, si el alcance es todo el repo, también en el total. **Ningún test pasa de 5 segundos** (objetivo: 3).
 - **No toca código de producción.** Lo que parece un bug te llega como hallazgo.
-- **La suite completa corre en la CI**, en cada push de las ramas de trabajo y de las ramas base. El modo completo es el único que la corre en local, porque la está creando. Recomendada: **GitHub Actions** (gratis en repos públicos y con minutos incluidos en privados); también sirven GitLab CI, Bitbucket Pipelines, CircleCI o Buildkite.
+- **La suite completa corre en la CI**, solo en los PR: de `hd-fast` a tu rama y de tu rama a producción. Nunca en cada push. El modo completo es el único que la corre en local, porque la está creando. Recomendada: **GitHub Actions** (gratis en repos públicos y con minutos incluidos en privados); también sirven GitLab CI, Bitbucket Pipelines, CircleCI o Buildkite.
 
-## Ramas y push
+## Ramas, PR y `main`
 
-Todo cambio va en **una rama nueva, creada desde donde estás parado**: `dev`, `testing`, la default o la que sea. Tu rama no recibe ni un commit.
+Todo cambio va en **`hd-fast`**, creada desde donde estás parado: `dev`, `testing` o la que sea (la rama base). El nombre es siempre el mismo, y la rama se borra al terminar.
 
 | Pregunta | Respuesta |
 |---|---|
-| **Quién crea la rama** | `/hd` (`hd-fast/<slug>`) o `hd-suite-test` invocada a mano (`hd/suite-test`). |
-| **Qué se pushea** | Solo la rama de trabajo. **Nunca** la rama base, la default, `main` ni `master`. **Nunca `--force`.** |
-| **Integrar** | Lo decidís vos: merge local o PR hacia tu rama. HD no mergea. |
-| **Sin remote** | No hay push: el cambio queda en la rama local y se anota en el registro. |
+| **Quién crea la rama** | `/hd`, o `hd-suite-test` invocada a mano. Si `hd-fast` ya existe con trabajo sin integrar, te pregunta qué hacer. |
+| **Qué se pushea** | Solo `hd-fast`. **Nunca** directo a la rama base, y **nunca `--force`.** |
+| **Cómo se integra** | Con un PR a la rama base, que se mergea solo cuando los checks están en verde y no quedan pedidos pendientes. |
+| **`main` o `master`** | **Ni PR, ni merge, ni push sin que lo autorices en esa conversación.** Ningún documento ni autorización anterior alcanza. |
+| **Paso a producción** | Solo si lo pedís: PR de tu rama a `main`, vigilante y merge en verde. Mientras esa CI corre no se cambia nada y los pedidos nuevos se apilan, salvo que pidas no esperar. |
+| **Sin CI** | El PR queda abierto y decidís vos. |
+| **Sin remote** | No hay PR: el cambio queda en `hd-fast` local. |
 
 ## Estructura del repo
 
@@ -109,7 +116,7 @@ hiper-driven/
     │   ├── SKILL.md
     │   ├── debug.md            # bugs: causa raíz y test de regresión antes que el fix
     │   ├── reference.md        # atajos habituales y por qué no valen
-    │   └── templates/          # briefs por rol, script de capturas (inspeccion-visual.mjs)
+    │   └── templates/          # briefs por rol, capturas (inspeccion-visual.mjs), vigilante y cierre del PR (pr.sh)
     └── hd-suite-test/          # Los tests automáticos del repo
         ├── SKILL.md            # premisa, modo mínimo (lo usa hd), tests afectados y CI
         ├── completo.md         # modo completo, a mano

@@ -18,7 +18,7 @@ El trabajo se reparte:
 - **`test-<slug>`** escribe el test que reproduce el bug y lo corre sobre el código actual: tiene que fallar por esa causa. Después del fix, corre sus archivos.
 - **`dev-<slug>`** aplica el fix (Fase 4) con el rojo ya confirmado. No corre tests.
 
-En el modo directo (sin subagentes), lo hace todo el orquestador, en el mismo orden. La suite completa nunca corre en local: la corre la CI al pushear la rama.
+En el modo directo (sin subagentes), lo hace todo el orquestador, en el mismo orden. La suite completa nunca corre en local: la corre la CI en el PR.
 
 ## Fase 1 — Investigación de causa raíz
 
@@ -44,7 +44,7 @@ En el modo directo (sin subagentes), lo hace todo el orquestador, en el mismo or
 
 1. **Test de regresión ANTES del fix, y el mismo test después.** La reproducción se escribe como test: falla hoy, pasa con el fix y se queda en la suite para que el bug no vuelva. Mismas reglas que `hd-suite-test`: un comportamiento, 5 s de tope, sin red real. Si no podés reproducirlo, o no entendiste la causa (volvé a la Fase 1) o es intermitente y necesitás más instrumentación, no un fix a ciegas.
 2. **Un solo cambio** que ataca la causa raíz. Nada de "ya que estoy" ni refactors colados. **Sin comentarios**: el fix no agrega ninguno y borra los del archivo que toca, salvo directivas de herramienta, shebang y licencia.
-3. **El fix no está listo hasta que build, lint, estándares y los tests afectados pasan limpios en la rama.** La suite completa la corre la CI después del push, y su link va en la entrega.
+3. **El fix no está listo hasta que build, lint, estándares y los tests afectados pasan limpios en la rama.** La suite completa la corre la CI en el PR.
 4. Si el fix **no funciona**: STOP y contá. Con menos de 3 intentos → volvé a Fase 1 con la información nueva. **3 o más fixes fallidos = problema de arquitectura**: frená, cuestioná los fundamentos y llevale el problema al humano. El cuarto fix sin esa conversación está prohibido.
 
 ## Red flags — si te escuchás pensando esto, volvé a Fase 1
@@ -66,7 +66,7 @@ En el modo directo (sin subagentes), lo hace todo el orquestador, en el mismo or
 | "Es una emergencia, no hay tiempo" | Sistemático es MÁS RÁPIDO que prueba y error a ciegas. |
 | "Escribo el test después de confirmar que anda" | El test va antes: si no lo viste fallar, no sabés si reproduce el bug. |
 | "Ajusto el test para que pase con el fix" | El esperado sale del pedido. Si el fix no lo cumple, el fix está mal. |
-| "Corro la suite completa para asegurarme" | En local, los tests afectados; la suite completa la corre la CI al pushear. |
+| "Corro la suite completa para asegurarme" | En local, los tests afectados; la suite completa la corre la CI en el PR. |
 
 ## Cierre
 

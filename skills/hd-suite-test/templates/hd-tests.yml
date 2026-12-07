@@ -1,27 +1,21 @@
 name: hd-tests
 
 on:
-  push:
-    branches:
-      - "hd/**"
-      - "hd-fast/**"
-      - "<rama base>"
   pull_request:
+    branches:
+      - "<rama base>"
+      - "<rama productiva>"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: hd-tests-${{ github.event_name }}-${{ github.ref }}
+  group: hd-tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   suite:
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository ||
-      !(startsWith(github.head_ref, 'hd/') || startsWith(github.head_ref, 'hd-fast/'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

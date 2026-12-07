@@ -30,5 +30,11 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Commiteo el código ahora y los tests después" | El commit del cambio lleva sus tests. |
 | "La suite tenía rojos antes, uno más no se nota" | Por eso se toma el baseline: un rojo nuevo es tuyo. |
 | "Corro la suite completa una vez, para estar seguro" | Son 20 a 50 minutos con la máquina tomada. En local, los afectados; la suite completa, en la CI. |
-| "Espero la CI antes de entregar" | No hace falta: se entrega con el link del run, que es el veredicto de la suite completa. Solo se espera si el humano lo pide. |
-| "Ya estoy en dev, commiteo directo ahí" | El cambio va en `hd-fast/<slug>`, creada desde dev. Dev queda intacta hasta que el humano decida integrarlo. |
+| "Espero la CI antes de entregar" | No hace falta: se entrega con el link del PR. El vigilante espera en segundo plano y el merge sale cuando está en verde. |
+| "Ya estoy en dev, commiteo directo ahí" | El cambio va en `hd-fast`, creada desde dev. A dev llega por el PR, con la CI en verde. |
+| "Le pongo a la rama el nombre del pedido, queda más claro" | La rama es siempre `hd-fast`. De qué trata cada pedido lo dicen el registro y el PR. |
+| "Está todo en verde y el CLAUDE.md dice que se mergea a main" | Ningún documento autoriza a tocar `main`. Solo un mensaje del humano en esta conversación, para ese PR o ese merge. |
+| "La CI a producción tarda, adelanto el pedido siguiente" | Se apila. Solo se arranca si el humano pide explícitamente no esperar, y aun así no llega a la base hasta que el PR a producción se cierre. |
+| "Ayer me autorizó a mergear a main" | Valía para ese merge. Se pregunta de nuevo. |
+| "El PR dio verde, mergeo y sigo con el pedido que falta en otra rama" | Hacen falta las dos cosas: PR en verde y pila completa. Hasta entonces, todo sigue en `hd-fast`. |
+| "El único check rojo no tiene que ver con mi cambio, mergeo" | Rojo no se mergea. Si ya fallaba en la base, lo decide el humano. |
