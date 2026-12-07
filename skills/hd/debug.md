@@ -70,4 +70,4 @@ En el modo directo (sin subagentes), lo hace todo el orquestador, en el mismo or
 
 ## Cierre
 
-Documentá en el registro del pedido (`.hd/fast/<fecha>-<slug>/registro.md`) y en la memoria: causa raíz encontrada, cómo se probó, y qué monitoreo o validación conviene agregar para que no vuelva. Si la investigación concluye que es ambiental o externo, documentá todo lo investigado.
+Documentá en el registro del pedido y en la memoria: causa raíz encontrada, cómo se probó, y qué monitoreo o validación conviene agregar para que no vuelva. Si la investigación concluye que es ambiental o externo, documentá todo lo investigado.

@@ -35,11 +35,20 @@ Lo hace el orquestador de `hd`, sin subagentes y en pocos turnos, en la rama de 
 4. **Comando de tests afectados** (`test:affected` o el equivalente), con el umbral de 90% **en ese comando**, no en la configuración compartida.
 5. **CI, si falta**: ver "La CI". Exige los tests en verde e **informa** la cobertura, sin umbral: un repo que recién empieza no llega al 90% y quedaría siempre en rojo.
 6. **Probá lo que montaste**: el test humo pasa con el comando de tests afectados.
-7. **Anotá y commiteá**: `.hd/suite/estado.md` (runner, `Tests afectados:`, `Cobertura:`, `Suite completa:` solo en CI, y la CI), una línea en el índice de la memoria, y el commit `hd(suite): infraestructura — <lo que se montó>`.
+7. **Anotá y commiteá**: `.hd/suite/estado.md` (runner, `Tests afectados:`, `Cobertura:`, `Suite completa:` solo en CI, y la CI), una entrada fija en la memoria, y el commit `hd(suite): infraestructura — <lo que se montó>`.
 
 Después volvé a `hd`. No se mapea la app, no se escriben sus tests y no se corre la suite completa.
 
 Si la memoria dice `CI <repo>: ninguna`, la CI no falta: el humano decidió no tenerla. No se vuelve a montar ni a preguntar.
+
+## Dónde se guarda
+
+Si el proyecto usa **Hiper-Driven-Memory** (`hdm.py estado`, de la skill `hd`), no se escriben archivos en `.hd/suite/`:
+
+- `.hd/suite/estado.md` es el documento `suite/estado`: `hdm.py leer suite/estado` y `hdm.py guardar suite/estado`.
+- Los mapas, briefs, reportes y logs del modo completo van en `<trabajo>/suite/`. Al terminar, cada mapa se guarda como `suite/mapa/<área>`; lo demás se borra.
+
+Sin la base, todo va en `.hd/suite/`, como dicen los pasos.
 
 ## Elegir el runner
 

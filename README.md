@@ -2,7 +2,7 @@
 
 **HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, arma un brief y lo reparte entre subagentes con contexto fresco: uno implementa y otro escribe los tests desde tu pedido, sin mirar la implementación. Después el orquestador revisa, corre los tests, prueba con mutaciones que los tests muerden, commitea en una rama propia, anota todo y te lo entrega. Al terminar, abre el PR a tu rama y lo mergea cuando la CI está en verde.
 
-Se invoca con **`/hd`**. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano.
+Se invoca con **`/hd`**. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano. Y `hd-init-memory`, que crea la memoria persistente del proyecto.
 
 Tres pilares:
 
@@ -59,16 +59,21 @@ pila completa
 
 ### El registro
 
-Cada pedido deja una carpeta `.hd/fast/<YYYY-MM-DD-HHmm>-<slug>/` con el `registro.md` (qué se pidió y en qué palabras, por qué, las preguntas, el alcance, el riesgo, la rama, los agentes, la revisión, la suite antes y después, las mutaciones, las capturas y el resultado), los briefs, el prototipo y las capturas, más una fila en `.hd/fast/index.md`. El chat se pierde; el registro queda.
+Cada pedido deja su registro: qué se pidió y en qué palabras, por qué, las preguntas, el alcance, el riesgo, los agentes, la revisión, los tests, las mutaciones y el resultado. El chat se pierde; el registro queda.
 
-### La memoria del proyecto
+### La memoria: Hiper-Driven-Memory
 
-La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**:
+La memoria persistente del proyecto, en SQLite. La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**.
 
-- **`.hd/memory.md`, el índice**: corto, con lo vigente del proyecto (runner, CI, modelos, convenciones, reglas de negocio confirmadas, preferencias). Se lee entero antes de cada pedido.
-- **`.hd/memory/<fecha>-<slug>.md`, el histórico de la conversación**: de solo agregar. Cada pedido (`[pedido]`), cada respuesta tuya y cada decisión del orquestador (`[decidido]`), lo verificado en el código con `archivo:línea` (`[hecho]`), lo que se hizo y por qué con su commit (`[cambio]`) y las correcciones. Se busca con `grep`.
+- **Una base por proyecto**, en `.hd/hiper-driven-memory.db`. No hay una base común, así que el trabajo y lo personal no se mezclan. Se versiona con el repo: la tiene cualquiera que lo clone.
+- **Guarda solo lo que importa**: tus decisiones, las reglas de negocio, los hechos verificados en el código, qué se cambió y el registro de cada pedido. Ni conversaciones ni comandos.
+- **Lee poco**: en cada conversación, las entradas fijas (8 KB como mucho). El resto se busca y vuelven las pocas que tienen que ver.
+- **Lo vencido no confunde**: una decisión nueva reemplaza a la anterior, que deja de aparecer.
+- **Sin servidor ni dependencias**: un script de Python con la biblioteca estándar.
 
-Lo que ya está en la memoria no se vuelve a preguntar ni a investigar.
+**Se crea con `/hd-init-memory`**, una vez por proyecto y solo a mano. Lee los `.md` de memoria, registros, briefs y reportes, los pasa a la base, verifica que no falte nada y, **con tu OK**, los borra. Quedan enteros en un archivo histórico aparte.
+
+Si el proyecto no tiene la base, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
 
 ## La suite de tests: `hd-suite-test`
 
@@ -115,8 +120,12 @@ hiper-driven/
     ├── hd/                     # El flujo: el humano dirige, subagentes implementan y testean
     │   ├── SKILL.md
     │   ├── debug.md            # bugs: causa raíz y test de regresión antes que el fix
+    │   ├── memoria-md.md       # la memoria en .md, para proyectos sin base
     │   ├── reference.md        # atajos habituales y por qué no valen
-    │   └── templates/          # briefs por rol, capturas (inspeccion-visual.mjs), vigilante y cierre del PR (pr.sh)
+    │   └── templates/          # briefs por rol, memoria (hdm.py), capturas (inspeccion-visual.mjs), cierre del PR (pr.sh)
+    ├── hd-init-memory/         # Crea la Hiper-Driven-Memory del proyecto, a mano
+    │   ├── SKILL.md
+    │   └── templates/          # importador de los .md (importar.py)
     └── hd-suite-test/          # Los tests automáticos del repo
         ├── SKILL.md            # premisa, modo mínimo (lo usa hd), tests afectados y CI
         ├── completo.md         # modo completo, a mano

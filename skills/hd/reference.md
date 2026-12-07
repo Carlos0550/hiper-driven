@@ -17,6 +17,8 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Los modelos ya están en la memoria, pero apareció una skill de Ollama; sigo igual" | Una opción nueva se ofrece una vez. El humano decide si cambia. |
 | "Ya pregunté 2 cosas, no quiero molestar" | El tope es 10 por pedido. Si aparece una duda que cambia el resultado, se pregunta. Lo que responde el código, no. |
 | "Pregunto todo, por las dudas" | Se pregunta lo que solo el humano sabe o decide. Los detalles de implementación los decidís vos y los anotás. |
+| "El proyecto no tiene la base, la creo yo" | La crea el humano con `/hd-init-memory`. Vos la recomendás y seguís en `.md`. |
+| "Guardo la nueva y dejo la vieja, por las dudas" | Dos entradas que se contradicen son peor que ninguna. La vieja se reemplaza; no se pierde, deja de aparecer. |
 | "No anoto la decisión, está en el chat" | El chat se pierde. Cada respuesta y cada decisión entran a la memoria el mismo turno, y lo hecho, al registro. |
 | "Toca frontend, armo el prototipo igual" | Solo si el humano lo pidió. Se pregunta; si dijo "nunca en este proyecto", no se vuelve a preguntar. |
 | "Abro todas las capturas para revisarlas" | Son para el humano. Mirás solo las vistas donde el script marcó algo: cada imagen se queda en tu contexto. |

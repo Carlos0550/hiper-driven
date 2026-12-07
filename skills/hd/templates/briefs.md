@@ -1,6 +1,6 @@
 <!--
   Briefs por rol — hd (Hiper-driven)
-  El orquestador arma un archivo por agente en .hd/fast/<fecha>-<slug>/briefs/<agente>.md
+  El orquestador arma un archivo por agente en <trabajo>/briefs/<agente>.md
   copiando la sección de su rol y llenando los <parámetros>. El prompt del
   despacho es una sola línea: "Sos <agente>. Leé y cumplí <ruta del brief>."
   El brief lleva solo lo que el agente necesita: lo que aplica de la memoria
@@ -82,7 +82,7 @@ No corregís nada, no commiteás y no tocás archivos fuera del cambio.
 **Pedido**: <lo que pidió el humano y por qué>
 **Qué tiene que mostrar**: <vistas, estados (vacío, carga, error, éxito), validaciones, casos borde decididos>
 **Lenguaje visual del producto**: <archivos de estilos, componentes o capturas de referencia>
-**Dónde**: .hd/fast/<fecha>-<slug>/prototipo/
+**Dónde**: <trabajo>/prototipo/
 
 Estático: `index.html`, estilos y JS si hace falta, sin build ni dependencias, que se abra con doble clic. Datos mock realistas. No tocás el producto ni copiás código del producto.
 
