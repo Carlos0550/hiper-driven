@@ -18,7 +18,7 @@ El trabajo se reparte:
 - **`test-<slug>`** escribe el test que reproduce el bug y lo corre sobre el código actual: tiene que fallar por esa causa. Después del fix, corre sus archivos.
 - **`dev-<slug>`** aplica el fix (Fase 4) con el rojo ya confirmado. No corre tests.
 
-En el modo directo (sin subagentes), lo hace todo el orquestador, en el mismo orden. La suite completa nunca corre en local: la corre la CI en el PR.
+En el modo mínimo lo hace todo el orquestador, en el mismo orden. La suite completa nunca corre en local: la corre la CI en el PR.
 
 ## Fase 1 — Investigación de causa raíz
 

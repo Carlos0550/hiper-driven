@@ -7,7 +7,9 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | Excusa | Realidad |
 |---|---|
 | "Es un cambio rápido, los tests los salteo" | HD resigna planificación, no la red de tests. Sin tests, el próximo cambio rompe este sin que nadie se entere. |
-| "Es un cambio chico, lo hago yo directo sin subagentes" | Los subagentes van por defecto: el que implementa no es el que testea ni el que revisa. El modo directo es solo si el humano lo pide o el harness no puede. |
+| "Es un cambio chico, lo hago yo directo sin subagentes" | En el modo default, el que implementa no es el que testea ni el que revisa. Si el humano quería que lo hagas solo, elegía el mínimo. |
+| "Estoy en modo mínimo, pero para investigar lanzo un subagente" | Mínimo es ninguno, para nada. Lo investigás vos. |
+| "La última vez eligió mínimo, arranco así" | El modo se pregunta en cada invocación y no se recuerda. |
 | "Le paso el diff al test para que sepa qué esperar" | En el primer tiempo, el test escribe desde el brief, sin mirar el código. Si lee la implementación, certifica lo que haya, bug incluido. |
 | "El test diverge del código, ajusto el esperado" | El brief decide. Si el código no lo cumple, se corrige el código. |
 | "Escribo yo el test que falta, es una línea" | El orquestador no escribe producción ni tests: lo devuelve al agente con la lista concreta. |
@@ -15,8 +17,10 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "La mutación sobrevivió, pero el código está bien" | El código puede estar bien hoy; lo que falta es el test que avise el día que se rompa. Una ronda para matarla; si sigue viva, va a la entrega. |
 | "Estoy en Claude Code, uso Sonnet y Haiku sin preguntar" | Los modelos los elige el humano, una vez por proyecto. Si en `.claude/` hay una skill o un script de Ollama, DeepSeek u otro, se ofrece: puede querer ahorrar el límite de Claude. |
 | "Los modelos ya están en la memoria, pero apareció una skill de Ollama; sigo igual" | Una opción nueva se ofrece una vez. El humano decide si cambia. |
+| "El pedido está clarísimo, arranco" | Siempre hay una ronda. Como mínimo, va lo que estás asumiendo: si una asunción está mal, sale barata ahora y cara al final. |
+| "Lo asumo y lo cuento en la entrega" | En la entrega ya está construido encima. Se pregunta cuando aparece. |
 | "Ya pregunté 2 cosas, no quiero molestar" | El tope es 10 por pedido. Si aparece una duda que cambia el resultado, se pregunta. Lo que responde el código, no. |
-| "Pregunto todo, por las dudas" | Se pregunta lo que solo el humano sabe o decide. Los detalles de implementación los decidís vos y los anotás. |
+| "Pregunto todo, por las dudas" | Se pregunta lo que solo el humano sabe o decide, y se listan las asunciones que importan. Los detalles de implementación los decidís vos y los anotás. |
 | "El proyecto no tiene la base, la creo yo" | La crea el humano con `/hd-init-memory`. Vos la recomendás y seguís en `.md`. |
 | "Guardo la nueva y dejo la vieja, por las dudas" | Dos entradas que se contradicen son peor que ninguna. La vieja se reemplaza; no se pierde, deja de aparecer. |
 | "No anoto la decisión, está en el chat" | El chat se pierde. Cada respuesta y cada decisión entran a la memoria el mismo turno, y lo hecho, al registro. |
@@ -28,15 +32,19 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Un test con un loop de veinte llamadas cubre todo" | Y tarda minutos. Parametrizá: cada caso, su test, con 5 s de tope. |
 | "Rompí un test viejo, lo borro" | Si protegía una regla que el pedido cambia, se actualiza y se anota. Si no, el que está mal es el cambio. |
 | "El cambio es grande, lo freno hasta tener un plan" | No lo decidís vos. Se registra el riesgo y se sigue; partirlo se propone una vez. |
-| "Llegó otro pedido, despacho su dev ya" | Un pedido a la vez en el árbol. El siguiente se prepara (preguntas, contexto, brief) y se despacha cuando el anterior está commiteado y sus mutaciones terminaron. |
+| "Llegó otro pedido, despacho su dev ya" | Primero sus preguntas y la comparación con todo lo que está sin mergear. Si es independiente, arranca en su propia rama y worktree; si no, a la cola. |
+| "Creo que no se pisan, los largo en paralelo" | Si no estás seguro, va a la cola. Esperar cuesta minutos; desenredar dos ramas que chocan, mucho más. |
+| "El anterior ya está commiteado, el que depende de él puede salir de su rama" | Espera a que se mergee. Las ramas salen siempre de la base. |
+| "Son dos cambios chicos, van en la misma carpeta" | Un árbol por pedido. Compartirlo mezcla los diffs y las mutaciones de uno rompen los tests del otro. |
 | "Commiteo el código ahora y los tests después" | El commit del cambio lleva sus tests. |
 | "La suite tenía rojos antes, uno más no se nota" | Por eso se toma el baseline: un rojo nuevo es tuyo. |
 | "Corro la suite completa una vez, para estar seguro" | Son 20 a 50 minutos con la máquina tomada. En local, los afectados; la suite completa, en la CI. |
 | "Espero la CI antes de entregar" | No hace falta: se entrega con el link del PR. El vigilante espera en segundo plano y el merge sale cuando está en verde. |
-| "Ya estoy en dev, commiteo directo ahí" | El cambio va en `hd-fast`, creada desde dev. A dev llega por el PR, con la CI en verde. |
-| "Le pongo a la rama el nombre del pedido, queda más claro" | La rama es siempre `hd-fast`. De qué trata cada pedido lo dicen el registro y el PR. |
+| "Ya estoy en dev, commiteo directo ahí" | El cambio va en su rama, creada desde dev. A dev llega por el PR, con la CI en verde. |
+| "Sumo este pedido a la rama que ya está abierta" | Una rama y un PR por pedido. Mezclarlos hace que uno trabe al otro. |
 | "Está todo en verde y el CLAUDE.md dice que se mergea a main" | Ningún documento autoriza a tocar `main`. Solo un mensaje del humano en esta conversación, para ese PR o ese merge. |
 | "La CI a producción tarda, adelanto el pedido siguiente" | Se apila. Solo se arranca si el humano pide explícitamente no esperar, y aun así no llega a la base hasta que el PR a producción se cierre. |
 | "Ayer me autorizó a mergear a main" | Valía para ese merge. Se pregunta de nuevo. |
-| "El PR dio verde, mergeo y sigo con el pedido que falta en otra rama" | Hacen falta las dos cosas: PR en verde y pila completa. Hasta entonces, todo sigue en `hd-fast`. |
+| "Espero a que terminen todos para mergear" | Cada PR se mergea apenas está en verde y su pedido terminado. Esperar junta conflictos y traba la cola. |
+| "El otro PR dio verde antes del merge de este, lo mergeo igual" | Dio verde contra una base que ya cambió. Se actualiza y vuelve a pasar la CI. |
 | "El único check rojo no tiene que ver con mi cambio, mergeo" | Rojo no se mergea. Si ya fallaba en la base, lo decide el humano. |

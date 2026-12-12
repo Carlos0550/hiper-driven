@@ -102,7 +102,7 @@ El servicio lo elige el humano. Recomendá **GitHub Actions** si el repo está e
 
 Con GitHub Actions, copiá `templates/hd-tests.yml` a `.github/workflows/` y completá los `<parámetros>`, con la última versión mayor de cada action. En otro servicio, lo mismo con su sintaxis. Si el repo ya tiene CI que corre los tests, no crees otra: sumale lo que le falte de esta lista.
 
-- **Corre solo en dos PR**: el de `hd-fast` a la rama base y el de la rama base a la productiva. Prueba la mezcla de las dos ramas, que es lo que queda después del merge.
+- **Corre solo en dos PR**: el de cada rama de trabajo a la rama base y el de la rama base a la productiva. Prueba la mezcla de las dos ramas, que es lo que queda después del merge.
 - **No corre en los push.** Un commit nuevo en el PR cancela la corrida vieja.
 - **Corre la suite completa** con cobertura y duraciones, y sube el reporte aunque falle.
 - **Umbral de cobertura**: ninguno después del modo mínimo; el que deja el modo completo, si corrió.

@@ -5,6 +5,7 @@
   despacho es una sola línea: "Sos <agente>. Leé y cumplí <ruta del brief>."
   El brief lleva solo lo que el agente necesita: lo que aplica de la memoria
   y de las respuestas del humano va copiado, no referenciado.
+  Solo para el modo default: en el mínimo no hay subagentes ni briefs.
 -->
 
 ## dev
@@ -12,6 +13,7 @@
 ```md
 # dev-<slug>
 
+**Árbol de trabajo**: <ruta completa> (rama <rama>). Todo lo que leas, edites o corras es ahí adentro; las rutas de este brief son relativas a esa carpeta. Puede haber otros pedidos corriendo en otras carpetas: no las toques.
 **Pedido**: <lo que pidió el humano y por qué>
 **Comportamiento esperado** (tu contrato; regla por regla, con los casos borde):
 - <regla>
@@ -30,7 +32,7 @@ Reglas:
 - Un solo objetivo: sin refactors colados ni cambios fuera de tus archivos.
 - Si el brief no dice qué pasa en un caso, reportás `NECESITA_CONTEXTO` con la pregunta exacta y no inventás.
 
-**Reporte** (corto) en <ruta>: LISTO | TRABADO | NECESITA_CONTEXTO, archivos tocados, decisiones que tomaste y por qué.
+**Reporte** (corto) en <ruta>: LISTO | TRABADO | NECESITA_CONTEXTO, archivos tocados, decisiones que tomaste y por qué, y todo lo que asumiste porque el brief no lo decía.
 ```
 
 ## test
@@ -38,6 +40,7 @@ Reglas:
 ```md
 # test-<slug>
 
+**Árbol de trabajo**: <ruta completa> (rama <rama>). Todo lo que leas, edites o corras es ahí adentro; las rutas de este brief son relativas a esa carpeta. Puede haber otros pedidos corriendo en otras carpetas: no las toques.
 **Pedido**: <lo que pidió el humano y por qué>
 **Comportamiento esperado** (la fuente de tus esperados; regla por regla, con los casos borde):
 - <regla>
@@ -64,6 +67,7 @@ Reglas: un test por comportamiento, casos parametrizados, 3 s de objetivo y 5 de
 ```md
 # mutaciones-<slug>
 
+**Árbol de trabajo**: <ruta completa> (rama <rama>). Todo lo que edites o corras es ahí adentro.
 **Commit**: <sha>. **Archivos del cambio**: <rutas>. **Comando de tests afectados**: <...>.
 **Reglas del cambio** (de mayor a menor riesgo): <lista>
 

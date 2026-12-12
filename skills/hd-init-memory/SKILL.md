@@ -28,7 +28,7 @@ En lo que sigue, `importar.py` es `python <carpeta de esta skill>/templates/impo
 
 Si el humano ya dijo dónde, es ahí. Si hay más de una opción razonable, preguntale.
 
-**No arranques** si hay un pedido de `hd` en curso, una rama `hd-fast` sin integrar u otra sesión trabajando en el proyecto: primero se cierra eso.
+**No arranques** si hay un pedido de `hd` en curso, una rama de `hd` sin integrar, algo en `.git/hd-cola/` u otra sesión trabajando en el proyecto: primero se cierra eso.
 
 ## Paso 2 — Plan (no cambia nada)
 
@@ -65,7 +65,7 @@ Un proyecto sin `.md` también sirve: crea la base vacía.
 
 **Esperá un sí explícito para cada cosa.** Que haya pedido esta skill no es ese sí. Si dice que no, las bases quedan creadas y los `.md` también; `hd` usa la base.
 
-Con el sí, en cada repo afectado creá la rama `hd-fast` como dice el Paso 2 de `hd`, y después:
+Con el sí, en cada repo afectado creá la rama `chore/hd-memoria` como dice el Paso 2 de `hd`, y después:
 
 1. `importar.py borrar <raíz> --confirmado`, con `--otros` solo si aceptó lo segundo. Borra únicamente lo que es idéntico a lo importado.
 2. **Actualizá los archivos que nombraban lo borrado** (los listó el plan). Donde diga que la memoria está en un `.md`, ahora es "Hiper-Driven-Memory (`.hd/hiper-driven-memory.db`), con la skill `hd`". Los enlaces a un documento pasan a `hdm.py leer <ruta>`.

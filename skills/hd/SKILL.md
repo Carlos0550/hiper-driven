@@ -1,33 +1,48 @@
 ---
 name: hd
-description: "El flujo de Hiper-driven (HD). El humano dirige las decisiones; la sesión orquesta y, por defecto, delega en subagentes con contexto fresco: un dev implementa y otro agente escribe los tests desde el pedido, sin mirar la implementación, así ninguno certifica su propio trabajo. Siempre trabaja en la rama hd-fast, creada desde la rama donde está parado el humano; cuando no quedan pedidos abre el PR a esa rama y lo vigila; con el PR en verde y la pila de pedidos completa, lo mergea, vuelve a esa rama y borra hd-fast. Nunca abre un PR ni mergea ni pushea a main/master sin que el humano lo autorice explícitamente en la conversación. Usar para cualquier cambio que el humano dirige: renombrar, mover una pieza, ajustar un comportamiento, arreglar un bug, tocar una migración, sumar una dependencia, una feature o un rediseño. Cinco pasos por pedido: preguntas (hasta 10 por pedido, en rondas, también durante la investigación), contexto y brief (con prototipo visual solo si el pedido toca frontend y el humano lo pide), implementación (dev y tests en paralelo), tests con revisión del orquestador y mutaciones de control, y entrega (con capturas si cambió el frontend, cuando se puede). Si el repo no tiene runner de tests o CI, primero se monta con hd-suite-test en modo mínimo. En local corren solo los tests afectados; la suite completa la corre la CI en el PR. Todo queda anotado: un registro por pedido y la memoria del proyecto, con qué se hizo y por qué, en Hiper-Driven-Memory (SQLite) si el proyecto la tiene; si no, en .md, y recomienda crearla con hd-init-memory. Los pedidos se pueden apilar: mientras un pedido corre, el orquestador prepara el siguiente. Nada bloquea salvo la falta de tests: si el cambio es grande o riesgoso, se anota el riesgo y se sigue."
+description: "El flujo de Hiper-driven (HD): el humano dirige las decisiones y la sesión orquesta. Usar para cualquier cambio que el humano dirige: renombrar, mover una pieza, ajustar un comportamiento, arreglar un bug, tocar una migración, sumar una dependencia, una feature o un rediseño. En cada invocación pregunta el modo. Default: delega en subagentes con contexto fresco, un dev implementa y otro escribe los tests desde el pedido sin mirar la implementación, y los pedidos independientes corren en paralelo, cada uno en su rama y su worktree. Mínimo: el orquestador hace todo solo, sin subagentes y de a un pedido; pensado para modelos de frontera. En todo pedido hace preguntas y pone sobre la mesa lo que asumió, aunque parezca claro. Cinco pasos por pedido: preguntas, contexto y brief, implementación, tests con revisión y mutaciones de control, y entrega. Cada pedido va en su propia rama, creada desde la rama base del humano, con su PR, que se mergea cuando está en verde; lo que depende de un pedido sin mergear espera en la cola. Nunca abre un PR ni mergea ni pushea a main/master sin que el humano lo autorice explícitamente en la conversación. En local corren solo los tests afectados; la suite completa la corre la CI en el PR. Si falta el runner o la CI, primero se monta con hd-suite-test. Todo queda anotado en un registro por pedido y en la memoria del proyecto. Nada bloquea salvo la falta de tests."
 ---
 
 # HD: `/hd`
 
-Este es **el flujo de HD**. El humano dirige las decisiones; la sesión (el **orquestador**) pregunta, investiga, arma el brief, despacha, revisa, commitea, anota y entrega. Implementar y escribir tests lo hacen **subagentes con contexto fresco**, uno para cada cosa.
+Este es **el flujo de HD**. El humano dirige las decisiones; la sesión (el **orquestador**) pregunta, investiga, revisa, commitea, anota y entrega. Quién implementa y quién escribe los tests depende del **modo**.
 
-**Por qué con subagentes:** si el mismo agente implementa y escribe los tests, tiende a escribir tests que pasan con lo que hizo, bug incluido, y en una sesión larga arrastra un contexto que lo lleva a introducir regresiones. Separando quién implementa, quién testea y quién revisa, ninguno certifica su propio trabajo. Además, el orquestador queda libre: mientras un pedido corre, puede preparar el siguiente.
+## Los dos modos
+
+| | **Default** | **Mínimo** |
+|---|---|---|
+| Quién trabaja | Subagentes con contexto fresco, uno para cada cosa; el orquestador coordina y revisa | El orquestador, solo, de punta a punta: **ningún subagente, para nada** |
+| Varios pedidos | Los independientes, en paralelo | De a uno |
+| Cuándo conviene | Modelos que rinden mejor con tareas acotadas, o varios pedidos independientes | Modelos de frontera, donde repartir el trabajo a la fuerza empeora el resultado |
+
+- **Se pregunta en cada invocación de `/hd`**, en el primer mensaje, junto con las preguntas del pedido. Si el humano ya lo dijo al invocar (`/hd minimo`), esa es la respuesta. Vale para todos los pedidos de esa invocación.
+- **No se guarda en la memoria ni se deduce de una conversación anterior.** El registro dice con qué modo se hizo cada pedido, pero eso no decide el próximo.
+- Si el harness no puede lanzar subagentes, solo existe el mínimo: se avisa y no se pregunta.
+- Si cambia a mínimo con pedidos en paralelo, esos terminan como empezaron y el mínimo arranca después.
+
+Lo que sigue describe el modo default. **El mínimo usa los mismos pasos y las mismas reglas, con los cambios de la sección "Modo mínimo".** No es el modo mínimo de `hd-suite-test`, que es otra cosa: montar solo la infraestructura de tests.
+
+**Por qué el default separa:** si el mismo agente implementa y escribe los tests, tiende a escribir tests que pasan con lo que hizo, bug incluido, y en una sesión larga arrastra un contexto que lo lleva a introducir regresiones. Separando quién implementa, quién testea y quién revisa, ninguno certifica su propio trabajo. Además, el orquestador queda libre para llevar otros pedidos.
 
 Lo que **no** se resigna es la red de tests: un cambio rápido que rompe una regla de negocio no es rápido.
 
 ```
 pedido
-  1. preguntas ............ orquestador (hasta 10 por pedido, en rondas; siguen en el paso 2 si surgen dudas)
-  2. contexto y brief ..... orquestador: código, memoria, suite, registro, brief  [+ proto-<slug> si lo pidió]
+  1. preguntas ............ orquestador: siempre, con lo que asumió (hasta 10 por pedido, en rondas; siguen en el paso 2)
+  2. contexto y brief ..... orquestador: código, memoria, suite, rama, registro, brief  [+ proto-<slug> si lo pidió]
   3. implementación ....... dev-<slug> ∥ test-<slug> (primer tiempo: tests desde el brief, sin mirar el código)
                             [bug: primero el test que reproduce, en rojo; después el dev]
   4. tests y control ...... test-<slug> (segundo tiempo) → revisión del orquestador → tests afectados → commit
                             → mutaciones-<slug> → sobrevivientes: test-<slug>, una ronda
   5. entrega .............. capturas (si cambió el frontend) → memoria y registro → push → entrega
+  6. cierre ............... PR a la rama base → vigilante → en verde: merge, borrar la rama y su worktree → sale lo que esperaba en la cola
 
-pila completa
-  6. cierre ............... PR a la rama base → vigilante → PR en verde y pila completa: merge, volver a la base y borrar hd-fast
+varios pedidos: los independientes corren a la vez, cada uno en su rama y su worktree; los que dependen de otro esperan su merge
 ```
 
 | Quién | Qué hace | Qué no hace |
 |---|---|---|
-| **Orquestador** (la sesión) | Pregunta, investiga, escribe la memoria y el registro, arma los briefs, despacha, revisa el diff, corre los tests afectados, commitea, saca las capturas, pushea, entrega y cierra la rama con su PR | **No escribe código de producción ni tests** |
+| **Orquestador** (la sesión) | Pregunta, investiga, escribe la memoria y el registro, arma los briefs, despacha, revisa el diff, corre los tests afectados, commitea, saca las capturas, pushea, entrega y cierra cada rama con su PR | **No escribe código de producción ni tests** (en el modo mínimo, sí) |
 | `dev-<slug>` | Implementa el brief | No escribe tests, no corre tests, no commitea |
 | `test-<slug>` | Escribe los tests desde el brief, sin mirar la implementación; después los corre y completa la cobertura | No toca producción, no commitea |
 | `mutaciones-<slug>` | Aplica hasta 5 mutaciones de control sobre las reglas del cambio y verifica que algún test muera | No corrige, no commitea |
@@ -38,12 +53,13 @@ Los briefs salen de `templates/briefs.md` (en esta misma carpeta). El prompt del
 
 ## Reglas fijas
 
-- **Subagentes por defecto.** Se apagan solo si el humano lo pide (para un pedido o para el proyecto, y eso queda en la memoria) o si el harness no puede lanzar subagentes. Ver "Modo directo".
+- **El modo lo elige el humano, en cada invocación.** En el default, los roles van siempre a subagentes; en el mínimo, nunca.
+- **Siempre se pregunta antes de implementar**, también cuando el pedido parece claro. Ver el Paso 1.
 - **La suite completa nunca corre en local.** Puede tardar de 20 a 50 minutos y tomar toda la máquina. En local corren los tests afectados; la suite completa la corre la CI en el PR (ver "La suite completa corre en la nube" en `hd-suite-test`).
 - **Ningún comentario en el código ni en los tests.** Lo que haya que explicar va al registro. Si un archivo tocado trae comentarios, se borran en ese cambio (salvo directivas de herramienta, shebang y licencia) y se anota.
 - **Cada pedido tiene su commit de código y tests, y su registro.** No hay squash, amend ni rebase.
 - **Todo queda anotado**: qué se pidió, qué se respondió, qué se decidió, qué se hizo y por qué. En el registro del pedido y en la memoria.
-- **No tiene**: spec, technical spec, planes ni revisores aparte. Sí tiene **rama de trabajo propia**, **subagentes**, **tests**, **mutaciones**, **registro** y **memoria**.
+- **No tiene**: spec, technical spec, planes ni revisores aparte. Sí tiene **una rama por pedido**, **tests**, **mutaciones**, **registro** y **memoria**.
 
 ## `main` no se toca sin autorización
 
@@ -84,7 +100,7 @@ Lo que no se negocia:
 
 No hay tabla fija: **qué modelo y con qué esfuerzo usa cada rol lo decide el humano**, una vez por proyecto, y queda en la memoria como entrada fija. Mientras la memoria lo tenga, no se vuelve a preguntar.
 
-**Cuándo se pregunta**: en la primera ronda de preguntas del primer pedido que va a despachar subagentes, si las fijas no tienen `[decidido] Modelos`. También si aparece una opción nueva que antes no estaba (una skill o un script de otro proveedor), o si el humano pide cambiarlos. Estas preguntas son de configuración del proyecto, como el runner y la CI: **no cuentan para el tope de 10 del pedido**.
+**Cuándo se pregunta**: en la primera ronda de preguntas del primer pedido que va a despachar subagentes, si las fijas no tienen `[decidido] Modelos`. Va después de saber el modo: en el mínimo no se pregunta, porque trabaja el modelo de la sesión. También si aparece una opción nueva que antes no estaba (una skill o un script de otro proveedor), o si el humano pide cambiarlos. Estas preguntas son de configuración del proyecto, como el runner y la CI: **no cuentan para el tope de 10 del pedido**.
 
 **De dónde salen las opciones:**
 
@@ -125,24 +141,26 @@ La escribe **solo el orquestador**; los subagentes no la leen: su brief trae cop
 | En el Paso 2, por cada área o regla que toca el pedido | `buscar "<palabras>"`; `ver <id>` para leerla entera; `--archivo` busca en los documentos viejos |
 | Cada respuesta, decisión, hecho o cambio, el mismo turno | `anotar`, varias líneas juntas por la entrada estándar (o `--desde <archivo>`) |
 | Algo dejó de valer | `{reemplaza: <id>}` en la línea nueva, `reemplazar <vieja> <nueva>` o `retirar <id>` |
-| Abrir y completar el registro | `guardar pedidos/<YYYY-MM-DD-HHmm>-<slug> --estado en-cola, en-curso, listo o no-listo` |
-| Ver la cola o un registro | `pedidos`, `leer <ruta>` |
+| Abrir y completar el registro | `guardar pedidos/<YYYY-MM-DD-HHmm>-<slug> --estado en-curso, listo o no-listo` |
+| Ver los pedidos o un registro | `pedidos`, `leer <ruta>` |
 | Conflicto de git en la base | `fusionar --git` y `git add` de la base |
 | En la entrega, si la base no está en git | `respaldar` |
 
 - **`{fija}`** es para lo que vale en **cualquier** pedido del proyecto (modelos, runner, CI, una regla de negocio general, una preferencia). Hay un tope de 8 KB: si no entra, soltá alguna.
 - **Si `anotar` muestra una parecida** que la nueva deja sin efecto, reemplazala en ese momento. Si una búsqueda trae dos que se contradicen, resolvelo con el código o con el humano y reemplazá la que no vale: es lo que mantiene sana la memoria.
 - **Sin resultados** no quiere decir que no esté: probá otras palabras. Si el problema fue un sinónimo, cargalo (`sinonimos refund reembolso`).
+- **Cada pedido anota en la base de su árbol**: `hdm.py` se corre parado ahí, y la base viaja en la rama del pedido. Lo que todavía no tiene rama (la cola) va a `.git/hd-cola/`: ver "Varios pedidos a la vez". Como una rama no ve lo que anotó otra hasta el merge, si una decisión afecta a dos pedidos en curso, anotala en uno y pasala al brief de los dos.
+- **Si la base no está en git**, no aparece en los worktrees: usá siempre la del checkout principal, con `HDM_DB=<ruta completa>`. Con la memoria en `.md` ignorada por git, lo mismo: se escribe en el checkout principal.
 - **Nunca se guardan** claves, tokens, contraseñas ni datos de clientes: lo que entra queda en git.
 
-**`<trabajo>`** es la carpeta de los archivos de paso (briefs, reportes, prototipo, capturas). Con Hiper-Driven-Memory va **fuera del repo**: el scratchpad de la sesión o, si no hay, una carpeta temporal del sistema. No se commitea, y se borra cuando se cierra el PR.
+**`<trabajo>`** es la carpeta de los archivos de paso (briefs, reportes, prototipo, capturas). Con Hiper-Driven-Memory va **fuera del repo**: el scratchpad de la sesión o, si no hay, una carpeta temporal del sistema. Cada pedido tiene la suya. No se commitea, y se borra cuando se cierra su PR.
 
 El formato de las entradas es el mismo en los dos casos:
 
 ```md
 - [pedido] <slug>: <lo que pidió el humano> — por qué: <motivo>
 - [decidido] <la pregunta, en corto> → <la respuesta> — humano
-- [decidido] <decisión tomada sin preguntar> → <qué y por qué> — orquestador
+- [decidido] <algo que se asumió> → <qué y por qué> — orquestador, sin confirmar
 - [regla] <regla de negocio o de trabajo confirmada> — humano {fija}
 - [hecho] <algo verificado en el código> — fuente: <archivo:línea>
 - [cambio] <slug>: <qué se hizo y por qué, en una línea> — commit <sha>
@@ -153,19 +171,27 @@ Si una entrada contradice al código, gana el código y se anota la corrección.
 
 ## Paso 1 — Preguntas
 
-Preguntá lo que **solo el humano sabe o puede decidir**: por qué quiere el cambio, qué quiere lograr, la lógica de negocio, qué pasa en los casos borde que el pedido no cubre.
+**En cada pedido nuevo se pregunta, siempre, aunque parezca claro.** Una asunción importante que sale a la luz al final puede ser cara de arreglar; preguntarla al principio cuesta un mensaje. Sentite libre de preguntar todo lo que cambie el resultado.
 
-- **Hasta 10 preguntas por pedido**, en total; el tope es por pedido, no por conversación. Van en **rondas cortas** (hasta 4 por ronda), agrupadas en un mismo mensaje, cada una con las opciones que encajan y tu recomendación.
-- **Pueden surgir en el camino.** Si leyendo el código en el Paso 2 aparece una duda que cambia el resultado, hacé otra ronda, dentro del mismo tope. Si un subagente vuelve con `NECESITA_CONTEXTO`, también: o lo responde el código, o se pregunta.
-- No preguntes lo que responde el código o la memoria, ni detalles de implementación: esos los decidís vos y los anotás como `[decidido] ... — orquestador`.
-- Si el pedido ya dice qué y para qué, **no preguntes nada**.
+Antes de preguntar, mirá por encima la memoria y el código que toca el pedido: lo justo para que las preguntas y las asunciones sean concretas. Después mandá **un solo mensaje** con:
+
+1. **Lo que entendiste**, en una o dos líneas.
+2. **Lo que estás asumiendo**: cada cosa que el pedido no dice y que ibas a dar por hecha —alcance, regla de negocio, casos borde, datos que ya existen, permisos, compatibilidad, qué queda afuera—, con la alternativa si la hay. Primero las caras de revertir. Solo las que importan: una lista de obviedades esconde la que vale.
+3. **Las preguntas**: lo que solo el humano sabe o puede decidir (por qué quiere el cambio, qué quiere lograr, la lógica de negocio), cada una con las opciones que encajan y tu recomendación. Si no queda ninguna duda real, la pregunta es si las asunciones están bien; no inventes otras para cumplir.
+
+**No se implementa hasta que el humano conteste.** Mientras tanto podés seguir investigando o atender otro pedido. Si contesta solo una parte, lo que no objetó de las asunciones queda como dicho; las preguntas sin responder se deciden por lo conservador y se avisa.
+
+- **Hasta 10 preguntas por pedido**, en **rondas cortas** (hasta 4 por ronda). Las asunciones de la lista no cuentan. El tope tampoco frena una pregunta sobre algo **caro de revertir** (esquema o datos, contratos entre sistemas, permisos, dinero): esa se hace siempre.
+- **Pueden surgir en el camino.** Si en el Paso 2, o más adelante, aparece una duda o una asunción nueva que cambia el resultado, se pregunta en ese momento, no en la entrega. Si un subagente vuelve con `NECESITA_CONTEXTO`, también: o lo responde el código, o se pregunta.
+- No preguntes lo que responde el código o la memoria, ni detalles de implementación sin consecuencias para el humano: esos los decidís vos y los anotás.
 - Si el humano dice "no sé", elegí la opción conservadora y anotala.
+- **El modo** se pregunta en la primera ronda de cada invocación (ver "Los dos modos").
 - **Si el pedido toca frontend** (una vista, un componente, estilos, textos de interfaz, navegación) y la memoria no tiene la preferencia, preguntá si quiere un **prototipo visual** antes de implementar. Opciones: sí / no / nunca en este proyecto.
 - **Si el repo no tiene runner de tests** y la memoria no tiene el runner decidido, sumá la pregunta del runner de `hd-suite-test`: las opciones que encajan, cuál recomendás y por qué.
 - **Si el repo no tiene CI** que corra la suite y la memoria no tiene la decisión, sumá la pregunta de la CI de `hd-suite-test`: GitHub Actions recomendado, por ser el más barato.
-- **Si la memoria no tiene los modelos**, sumá la ronda de modelos (ver "Modelos").
-- Las preguntas de runner, CI y modelos son de configuración del proyecto: no cuentan para el tope de 10.
-- **Cada respuesta va a la memoria el mismo turno.**
+- **Si la memoria no tiene los modelos** y el modo es default, sumá la ronda de modelos (ver "Modelos").
+- Las preguntas de modo, runner, CI y modelos son de configuración: no cuentan para el tope de 10.
+- **Cada respuesta va a la memoria el mismo turno**, menos la del modo. Las asunciones que el humano confirmó van como decisión suya; las que nadie confirmó, marcadas `sin confirmar`, y se repiten en la entrega.
 
 Si al tope de 10 todavía hay dudas, decidí lo conservador, anotalo y avisalo en la entrega.
 
@@ -173,11 +199,12 @@ Si al tope de 10 todavía hay dudas, decidí lo conservador, anotalo y avisalo e
 
 Es el paso que evita romper algo. Antes de despachar:
 
-1. **Código y repos**: `git status --short`, `HEAD` y la rama donde está parado el humano (la **rama base**). El archivo que se va a tocar, sus llamadores, el patrón que ya usa el repo y las convenciones. Si el área es grande o desconocida, despachá un `research-<slug>` que devuelva `archivo:línea`, en vez de cargarla entera en tu contexto. Si hay archivos modificados que no son del cambio, no se tocan ni se commitean.
-2. **Rama de trabajo (siempre, antes de cualquier commit)**: se llama **`hd-fast`**, siempre, sea cual sea el pedido. El cambio nunca va sobre la rama del humano. Todos los pedidos de la conversación van en ella.
-   - **Crearla**: `git fetch --prune`, y `git switch -c hd-fast` desde la **rama base**, que es donde está parado el humano (`dev`, `testing` o la que sea). Si está parado en `main` y existe `dev` o `testing`, preguntale de cuál sale.
-   - **Si `hd-fast` ya existe**, en local o en el remoto: si todo lo suyo ya está en la base, borrala (`git branch -d`, y la remota) y creala de nuevo. Si tiene trabajo sin integrar, es de otra conversación: contale qué hay y preguntale si seguís sobre eso o lo cerrás primero. La base de esa rama está en su último registro. Nunca la pises.
-   - **Si hay ramas viejas `hd-fast/<algo>`**, git no deja crear `hd-fast`. Borrá las que ya están integradas en la base (`git branch -d`, y la remota); por las demás, preguntá.
+1. **Código y repos**: `git status --short`, `HEAD` y la **rama base**: donde estaba parado el humano al invocar (`dev`, `testing` o la que sea). Es la misma para todos los pedidos de la invocación, aunque después el checkout esté en otra. El archivo que se va a tocar, sus llamadores, el patrón que ya usa el repo y las convenciones. Si el área es grande o desconocida, despachá un `research-<slug>` que devuelva `archivo:línea`, en vez de cargarla entera en tu contexto. Si hay archivos modificados que no son del cambio, no se tocan ni se commitean.
+2. **Rama de trabajo (siempre, antes de cualquier commit)**: **una por pedido**, con un nombre que diga de qué trata: la convención del repo o `<tipo>/<slug>` (`feat/exportar-facturas`, `fix/login-expirado`). El cambio nunca va sobre la rama del humano.
+   - **Antes de crearla, decidí si el pedido puede arrancar** o espera en la cola: ver "Varios pedidos a la vez".
+   - **Crearla desde la rama base actualizada**, nunca desde la de otro pedido: `git fetch --prune`, la base local al día (solo fast-forward) y `git switch -c <rama> <rama base>`. Si ya hay otro pedido ocupando el checkout principal, en un worktree.
+   - **Si está parado en `main`** y existe `dev` o `testing`, preguntale de cuál sale. Si está parado en la rama de un pedido anterior sin integrar, la base es la que dice su registro: confirmala.
+   - **Si quedaron ramas de otra conversación** (los pedidos sin cerrar que muestra `contexto`, o `git worktree list`): las que ya están en la base se borran (`git branch -d`, la remota y su worktree); por las que tienen trabajo sin integrar, contale qué hay y preguntale si se siguen o se cierran. Nunca las pises.
 3. **Memoria**: las fijas ya las leíste al empezar. Buscá lo del área y lo de cada regla que toca el pedido. Lo que ya está no se vuelve a investigar ni a preguntar.
 4. **Suite**:
    - **Si existe**: runner, comando de tests afectados, CI y dónde viven los tests del área. Para el **baseline**, corré **solo los tests afectados** por los archivos que se van a tocar y leé el último resultado de la CI sobre la rama base, si hay: `gh run list --branch <rama base> -L 1` o, si la CI corre solo en los PR, los checks del último mergeado (`gh pr list --base <rama base> --state merged -L 1` y `gh pr checks <n>`). **No corras la suite completa.**
@@ -185,7 +212,7 @@ Es el paso que evita romper algo. Antes de despachar:
 5. **Migraciones**: cómo se generan y dónde se aplican. Se escriben en el cambio; se aplican solo donde el humano diga.
 6. **Si es un bug** (o un build o lint roto, un comportamiento inesperado o un problema de performance): leé `debug.md` (en esta misma carpeta) e investigá la causa raíz como dice ahí antes de escribir el brief. La causa, con `archivo:línea`, va en el brief.
 7. **Abrí el registro** del pedido, con la plantilla de abajo, y dejalo `en-curso`.
-8. **Escribí los briefs** en `<trabajo>/briefs/`, desde `templates/briefs.md`: el pedido y su porqué, el **comportamiento esperado** (lo que el humano pidió y respondió, regla por regla, con los casos borde), la **lista exacta de archivos** de producción para el dev y de test para el test, el patrón a seguir, las interfaces que el test puede usar, las líneas de memoria que aplican y los límites (un solo objetivo, sin refactors colados).
+8. **Escribí los briefs** en `<trabajo>/briefs/`, desde `templates/briefs.md`: el pedido y su porqué, el **comportamiento esperado** (lo que el humano pidió y respondió, regla por regla, con los casos borde), la **lista exacta de archivos** de producción para el dev y de test para el test, el patrón a seguir, las interfaces que el test puede usar, las líneas de memoria que aplican, el **árbol de trabajo** (la ruta completa del checkout o worktree del pedido) y los límites (un solo objetivo, sin refactors colados).
 
 ```md
 # <slug>
@@ -194,19 +221,23 @@ Es el paso que evita romper algo. Antes de despachar:
 **Pedido**: <lo que dijo el humano, en sus palabras>
 **Por qué**: <el objetivo o el motivo; si no lo dijo, lo que se infiere>
 **Preguntas**: <n>/10 — ver memoria
+**Asumido**: <qué> — confirmado por el humano | sin confirmar, una por línea
+**Comportamiento esperado**: <regla por regla, con los casos borde> (solo en el modo mínimo; en el default va en el brief)
 **Alcance**: <archivos, módulos o repos>
 **Riesgo**: bajo | medio | alto — <motivos de la tabla>
-**Rama**: hd-fast (desde <rama base> @ <sha>)
+**Modo**: default | mínimo
+**Rama**: <rama> (desde <rama base> @ <sha>) — <checkout principal | worktree <ruta>>
+**Corre junto a**: <pedidos en paralelo y por qué no se pisan> | ninguno
 **Excepción asumida**: <si el cambio es grande o riesgoso, decilo acá>
 **Suite**: existía (<runner>, baseline de afectados <verdes>/<total>, CI de la base <run> <verde | n rojos | sin corridas | sin CI>) | infraestructura montada con hd-suite-test, modo mínimo (<sha>)
 **Prototipo**: no aplica | no lo pidió | <ruta> — aprobado
-**Agentes**: <agente> (<modelo>) — <LISTO | TRABADO | ...>, uno por línea | modo directo (<motivo>)
+**Agentes**: <agente> (<modelo>) — <LISTO | TRABADO | ...>, uno por línea | ninguno (modo mínimo)
 **Revisión del orquestador**: <ok | n correcciones devueltas a <agente>: qué>
 **Tests**: <archivos de test nuevos o modificados> — <qué reglas cubren>
 **Tests afectados después**: <verdes>/<total>, cobertura de lo tocado <n>%, test más lento <s>
 **Mutaciones**: <muertas>/<total> — sobrevivientes: <regla, archivo:línea> | ninguna
 **Capturas**: no aplica | <ruta> — <n> vistas × <anchos> — hallazgos del script: <n> | no se pudo (<motivo>)
-**Suite completa (CI)**: en el PR de hd-fast | sin CI
+**Suite completa (CI)**: en el PR de la rama | sin CI
 **Resultado**: <qué quedó hecho y qué no>
 ```
 
@@ -220,12 +251,12 @@ Lo abrís, lo revisás contra las respuestas del humano (**una ronda de correcci
 
 **Despachá `dev-<slug>` y `test-<slug>` en un mismo mensaje**, en segundo plano:
 
-- **`dev-<slug>`** implementa el brief en el árbol actual. Puede correr el typecheck o el lint de sus archivos; no corre tests, no commitea, no escribe tests. Si el brief no dice qué pasa en un caso, reporta `NECESITA_CONTEXTO` en vez de inventar.
+- **`dev-<slug>`** implementa el brief en el árbol de su pedido. Puede correr el typecheck o el lint de sus archivos; no corre tests, no commitea, no escribe tests. Si el brief no dice qué pasa en un caso, reporta `NECESITA_CONTEXTO` en vez de inventar.
 - **`test-<slug>`, primer tiempo**: escribe los tests desde el **comportamiento esperado** del brief, contra las interfaces que el brief nombra, **sin mirar la implementación**. Todavía no tienen que pasar y no corre nada.
 
 **Si es un bug, el orden cambia**: primero `test-<slug>` escribe el test que reproduce el bug y lo corre sobre el código actual, que **tiene que fallar** por la causa del brief; recién con ese rojo confirmado se despacha el dev.
 
-Mientras corren, el orquestador no espera con turnos vacíos: los agentes avisan al terminar. Si el humano manda otro pedido, se prepara (ver "Varios pedidos").
+Mientras corren, el orquestador no espera con turnos vacíos: los agentes avisan al terminar. Si el humano manda otro pedido, se atiende (ver "Varios pedidos a la vez").
 
 ## Paso 4 — Tests, revisión y mutaciones
 
@@ -243,10 +274,10 @@ El cambio **no se commitea sin sus tests**.
    - **verde**, salvo los rojos del baseline con la misma firma;
    - **cobertura de 90% o más de líneas y ramas** sobre los archivos tocados;
    - **ningún test por encima de 5 s**.
-4. **Commit**: stageá **solo** las rutas del cambio y sus tests (nunca `git add -A`), con la convención del repo o `hd-fast: <resumen>`, y anotá el SHA. Nunca `amend`, `squash`, `rebase`, `reset --hard`, `checkout .` ni `clean`.
+4. **Commit**: stageá **solo** las rutas del cambio y sus tests (nunca `git add -A`), con la convención del repo o `<tipo>: <resumen>`, y anotá el SHA. Nunca `amend`, `squash`, `rebase`, `reset --hard`, `checkout .` ni `clean`.
 5. **Mutaciones de control**: despachá `mutaciones-<slug>` sobre el commit. Elige **hasta 5 reglas del cambio**, las de mayor riesgo primero (dinero, permisos, datos); por cada una aplica una mutación mínima (invertir una condición, cambiar un límite, saltear una validación), corre los tests afectados, anota si algún test se puso rojo y revierte con `git restore -- <archivo>`. Al terminar, `git diff --quiet` sobre los archivos del cambio. Cada mutación **muere** (algún test la detectó), **sobrevive** o es **inválida** (no compila o no cambia nada).
-   - **Sobrevivientes**: vuelven a `test-<slug>` en **una ronda**, con la mutación exacta: escribe el test que la mata, commit aparte (`hd-fast: <slug> — tests de mutaciones`) y se re-aplican esas mutaciones una vez. Lo que siga vivo va al riesgo del registro y a la entrega.
-   - Hasta que terminan las mutaciones, nadie más toca el árbol.
+   - **Sobrevivientes**: vuelven a `test-<slug>` en **una ronda**, con la mutación exacta: escribe el test que la mata, commit aparte (`test: <slug> — tests de mutaciones`) y se re-aplican esas mutaciones una vez. Lo que siga vivo va al riesgo del registro y a la entrega.
+   - Hasta que terminan las mutaciones, nadie más toca ese árbol. Los de otros pedidos siguen.
 
 Si no se logra dejar los tests afectados en verde, **no se declara listo**: se entrega "no está listo" con el test rojo y lo que se intentó. El humano decide cómo seguir.
 
@@ -258,7 +289,7 @@ Si el diff cambia algo visible, **sacá capturas siempre que se pueda**, para qu
 
 1. Armá la lista de vistas que tocó el cambio: ruta, nombre y, si hace falta, los pasos para llegar (clicks y campos).
 2. Levantá el frontend en segundo plano, y lo que necesite para mostrar esas vistas, sobre datos locales de prueba (con un usuario de prueba si piden sesión). Nunca contra producción.
-3. Instalá la herramienta **fuera del repo**, en `.git/hd-visual/`: `npm init -y`, `npm i playwright`, `npx playwright install chromium` (si el navegador ya está, se reusa), y copiá ahí `templates/inspeccion-visual.mjs`.
+3. Instalá la herramienta **fuera del repo**, en `.git/hd-visual/` del checkout principal (en un worktree `.git` es un archivo: usá la ruta completa): `npm init -y`, `npm i playwright`, `npx playwright install chromium` (si el navegador ya está, se reusa), y copiá ahí `templates/inspeccion-visual.mjs`.
 4. Escribí el `visual.json` en `.git/hd-visual/`: `baseUrl`, `salida` (`<trabajo>`, con la ruta completa: las imágenes quedan en su `capturas/`), `vistas` (`nombre`, `ruta`, `pasos` opcionales: `click`, `fill` + `valor`, `select` + `valor`, `press`, `esperar`) y, si hace falta sesión, `login` (`url` y `pasos`) o `storageState`. Anchos por defecto: escritorio (1920×1080), notebook (1366×768) y móvil (390×844).
 5. Desde la raíz del repo, corré `node .git/hd-visual/inspeccion-visual.mjs .git/hd-visual/visual.json` una vez: saca una captura por vista y por ancho, y anota los hallazgos mecánicos (vista que no abre, links sin destino, scroll horizontal, elementos pegados al borde, imágenes rotas, errores de consola) en `visual-script.jsonl`. Devuelve una línea.
 6. **Las capturas son para el humano.** No las abras todas: mirá solo las de las vistas donde el script marcó algo. Una vista que no abre o un error de consola vuelve a `dev-<slug>` en una ronda; el resto va a la entrega.
@@ -268,11 +299,11 @@ Si el diff cambia algo visible, **sacá capturas siempre que se pueda**, para qu
 
 ### Entrega
 
-Antes de decir nada: completá el registro (`listo` o `no-listo`) y anotá el `[cambio]` en la memoria. Commitealos **una vez por pedido**: `hd-fast: <slug> — registro`. Con Hiper-Driven-Memory es solo `.hd/hiper-driven-memory.db`; si no está en git, corré `respaldar`.
+Antes de decir nada: completá el registro (`listo` o `no-listo`) y anotá el `[cambio]` en la memoria. Commitealos **una vez por pedido**: `docs: <slug> — registro`. Con Hiper-Driven-Memory es solo `.hd/hiper-driven-memory.db`; si no está en git, corré `respaldar`.
 
-Después, **push de la rama de trabajo**: `git push --set-upstream <remote> hd-fast`. Es automático y es el único push de código del flujo: nunca a la rama base, y nunca `--force`. Si no hay remote o el push falla, se avisa y se entrega igual.
+Después, **push de la rama de trabajo**: `git push --set-upstream <remote> <rama>`. Es automático y es el único push de código del flujo: nunca a la rama base, y nunca `--force`. Si no hay remote o el push falla, se avisa y se entrega igual.
 
-**No esperes la CI para entregar.** La suite completa corre en el PR del Paso 6. Si hay más pedidos en la cola, entregá este y seguí; si era el último, abrí el PR antes de entregar, para que el link vaya en el mensaje.
+**No esperes la CI para entregar.** La suite completa corre en el PR del Paso 6: abrilo antes de entregar, para que el link vaya en el mensaje. Cada pedido se entrega cuando termina, sin esperar a los demás.
 
 Tres formas, según el cambio:
 
@@ -284,17 +315,19 @@ Tres formas, según el cambio:
 
 ```
 **Cambio**: <2-3 líneas de qué se hizo y por qué>
-**Rama**: hd-fast (desde <rama base>) — push <ok | sin remote | falló>
+**Modo**: default | mínimo
+**Rama**: <rama> (desde <rama base>) — push <ok | sin remote | falló>
 **Commits**: <sha> — <mensaje> (uno por línea)
 **Archivos**: <código y tests, por repo>
 **Riesgo**: <bajo/medio/alto + el motivo que importa>
-**Agentes**: <dev, test, mutaciones…, con su modelo> | modo directo
+**Agentes**: <dev, test, mutaciones…, con su modelo> | ninguno (modo mínimo)
 **Tests**: <n> nuevos/modificados — afectados <verdes>/<total> — cobertura de lo tocado <n>% — test más lento <s>
 **Mutaciones**: <muertas>/<total> — vivas: <regla> | ninguna
 **Capturas**: <ruta> (<n> vistas) — hallazgos: <...> | no aplica | no se pudo (<motivo>)
-**PR y suite completa (CI)**: <link> — vigilando | se abre al terminar la cola | espera tu autorización (main) | sin CI
+**PR y suite completa (CI)**: <link> — vigilando | espera tu autorización (main) | sin CI
 **Para probar**: <pasos exactos> | nada que probar
-**Decidido sin preguntar**: <las decisiones del orquestador que el humano debería ver> | nada
+**Asumido sin confirmar**: <lo que se dio por hecho o se decidió sin el humano, y qué cambiaría si no era así> | nada
+**En la cola**: <pedido> — espera a <pedido> | vacía
 **Registro**: <ruta del registro>
 **Memoria**: Hiper-Driven-Memory | en `.md`: conviene correr /hd-init-memory
 **No verifiqué**: <lo que no se corrió o no se probó>
@@ -302,66 +335,99 @@ Tres formas, según el cambio:
 
 ## Paso 6 — Cierre de la rama
 
-El trabajo se integra solo, para que el próximo arranque limpio: no le preguntes al humano si quiere que lo hagas. Para mergear, volver a la rama base y borrar `hd-fast` tienen que cumplirse **las dos condiciones a la vez**:
+**Cada rama se cierra por su cuenta**, apenas su PR está en verde, sin esperar a los otros pedidos. El trabajo se integra solo: no le preguntes al humano si quiere que lo hagas. Tienen que cumplirse las dos condiciones:
 
-1. **El PR de `hd-fast` a la rama base está en verde**, en su último commit.
-2. **La pila de pedidos está completa**: todos commiteados, con sus mutaciones terminadas, entregados y pusheados.
+1. **Su PR a la rama base está en verde**, en su último commit.
+2. **Su pedido está terminado**: commiteado, con sus mutaciones terminadas, entregado y pusheado.
 
-Si falta una, seguís parado en `hd-fast`. Mientras la CI corre se puede seguir trabajando: entran pedidos nuevos, en la misma rama y el mismo PR.
+Cuando el pedido termina:
 
-Cuando la pila queda vacía:
-
-1. **Abrí el PR de `hd-fast` a la rama base**: `gh pr create --base <rama base> --head hd-fast`, con un título que resuma el trabajo y, en el cuerpo, qué cambió, los riesgos y la ruta de cada registro. Si la base es `main`, **frená acá** y pedí autorización (ver "`main` no se toca sin autorización"); con el sí, se cierra con `pr.sh produccion`.
-2. **Dejá el vigilante en segundo plano**: `bash <carpeta de esta skill>/templates/pr.sh vigilar <pr>`. Espera los checks y termina con una sola línea; no hagas polls ni turnos vacíos mientras tanto. Si el harness no tiene segundo plano, corrélo en primer plano.
+1. **Abrí su PR a la rama base**: `gh pr create --base <rama base> --head <rama>`, con un título que resuma el pedido y, en el cuerpo, qué cambió, los riesgos y la ruta del registro. Si la base es `main`, **frená acá** y pedí autorización (ver "`main` no se toca sin autorización"); con el sí, se cierra con `pr.sh produccion` y `borrar-rama` como último argumento.
+2. **Dejá el vigilante en segundo plano**: `bash <carpeta de esta skill>/templates/pr.sh vigilar <pr>`. Uno por PR abierto. Espera los checks y termina con una sola línea; no hagas polls ni turnos vacíos mientras tanto. Si el harness no tiene segundo plano, corrélo en primer plano.
 3. **Actuá según lo que devuelva**:
 
 | Resultado | Qué se hace |
 |---|---|
-| `VERDE` | **Si la pila sigue vacía**, corré el comando `cerrar` que imprime: mergea, te deja en la base actualizada y borra `hd-fast` en local y en el remoto. Si entró otro pedido, no cierres nada: ese verde ya no alcanza. |
-| `ROJO` | Es del cambio hasta que se demuestre lo contrario. Corré ese test puntual en local, en `hd-fast` y en la base. Si lo rompió el cambio, lo corrige el agente que corresponda, con commit y push, y volvés a vigilar: **dos rondas** como mucho. Si parece inestable, `gh run rerun <id> --failed`, una vez. Si ya fallaba en la base, no se mergea: decide el humano. |
-| `CONFLICTO` | Mergeá la base en `hd-fast` (nunca rebase), resolvé, corré los tests afectados, push y volvés a vigilar. Si está en la base de la memoria, `hdm.py fusionar --git`. Si el conflicto es entre dos decisiones, preguntá. |
-| `BASE_AVANZO` | Lo que se probó ya no es lo que se mergearía: `gh pr update-branch <pr>`, `git pull` y volvés a vigilar. |
+| `VERDE` | Corré el comando `cerrar` que imprime, parado en el checkout principal: mergea, actualiza la rama base, quita el worktree si lo tenía y borra la rama en local y en el remoto. **De a un cierre por vez.** Después, revisá la cola: puede salir lo que esperaba este merge. |
+| `ROJO` | Es del cambio hasta que se demuestre lo contrario. Corré ese test puntual en local, en la rama y en la base (en un worktree temporal). Si lo rompió el cambio, lo corrige el agente que corresponda, con commit y push, y volvés a vigilar: **dos rondas** como mucho. Si parece inestable, `gh run rerun <id> --failed`, una vez. Si ya fallaba en la base, no se mergea: decide el humano. |
+| `CONFLICTO` | Mergeá `<remote>/<rama base>` en la rama (nunca rebase), resolvé, corré los tests afectados, push y volvés a vigilar. Si está solo en la base de la memoria, `hdm.py fusionar --git`: es lo normal entre pedidos en paralelo. Si chocó código, esos pedidos no eran independientes: anotalo. Si el conflicto es entre dos decisiones, preguntá. |
+| `BASE_AVANZO` | Es lo normal cuando se mergea otro pedido: lo que se probó ya no es lo que quedaría. En el árbol de la rama, `git fetch` y `git merge <remote>/<rama base>` (si choca, como `CONFLICTO`), push y volvés a vigilar. |
 | `SIN_CHECKS` | Sin CI no hay verde: el PR queda abierto y el humano decide si se mergea. |
 | Cualquier otro | No fuerces nada (`--admin`, `-D`, `stash`): contale al humano qué quedó hecho y qué falta. |
 
 4. **Borrá `<trabajo>`** si está fuera del repo, salvo lo que el humano todavía tenga que mirar.
-5. **Avisá en una línea**: PR mergeado con su link, en qué rama quedó parado y `hd-fast` borrada. Si no se cerró, por qué y qué necesitás.
+5. **Avisá en una línea**: PR mergeado con su link, en qué rama quedó el checkout principal y qué pedido sale ahora de la cola. Si no se cerró, por qué y qué necesitás.
 
-- **Si llega otro pedido con el PR abierto**, arrancalo sin esperar la CI. Su push dispara otra corrida, y cuando la pila vuelva a quedar vacía lanzás el vigilante de nuevo sobre el último commit. Si mientras tanto el vigilante anterior avisa un rojo, se corrige igual, en la cola.
-- **Si un pedido quedó "no está listo"**, o el humano pidió probar antes de integrar, no se mergea hasta que se resuelva.
-- **Con varios repos**, cada uno tiene su `hd-fast`, su base y su PR, y se mergean cuando todos están en verde.
-- **Sin remote o sin `gh`**, no hay PR: queda `hd-fast` y el humano decide. En GitLab o Bitbucket, lo mismo con su herramienta.
+- **El árbol de un pedido se conserva hasta su merge**: si la CI da rojo, se corrige ahí. No subas nada más a una rama con el PR abierto, salvo esas correcciones: cada push repite la CI.
+- **Si un pedido quedó "no está listo"**, o el humano pidió probar antes de integrar, no se mergea hasta que se resuelva. Los demás siguen; los que dependen de él, esperan.
+- **Con varios repos**, un pedido que toca dos repos tiene en cada uno su rama, su base y su PR, y se mergean cuando todos los suyos están en verde.
+- **Sin remote o sin `gh`**, no hay PR: queda la rama y el humano decide. Lo que dependa de ella espera esa decisión. En GitLab o Bitbucket, lo mismo con su herramienta.
 
 ## Paso a producción (solo si el humano lo pidió)
 
 Lleva la rama base a la productiva (`dev` → `main`). Solo arranca con un pedido explícito del humano en esta conversación.
 
-1. **Terminá lo que haya en curso**: `hd-fast` integrada en la base, como en el Paso 6.
+1. **Terminá lo que haya en curso**: todas las ramas de pedidos integradas en la base, como en el Paso 6. La cola no arranca.
 2. **Abrí el PR de la rama base a la productiva**: `gh pr create --base main --head <rama base>`, o usá el que ya esté abierto. En el cuerpo, qué entra a producción y los riesgos (migraciones, variables nuevas). Si entra algo que el humano no parece tener presente, decíselo.
 3. **Dejá el vigilante en segundo plano**, igual que en el Paso 6.
 4. **Mientras la CI corre, no se cambia nada.** Ni rama nueva, ni archivos, ni commits, ni agentes. Los pedidos nuevos **solo se apilan**: confirmá que quedaron en la cola y, si hace falta, hacé las preguntas o leé código.
-5. **En verde**, corré el comando `produccion` que imprime el vigilante, con el pedido textual del humano. Mergea y no borra la rama base. Avisá en una línea y recién ahí arrancá la cola, con una `hd-fast` nueva.
+5. **En verde**, corré el comando `produccion` que imprime el vigilante, con el pedido textual del humano. Mergea y no borra la rama base. Avisá en una línea y recién ahí arrancá la cola. **No le agregues `borrar-rama`**: borraría la rama base.
 
-- **Si el humano pide explícitamente no esperar**, pasá a `hd-fast` (creada desde la base) y ejecutá los pedidos; el vigilante sigue. Pero **`hd-fast` no se mergea a la base hasta que el PR a producción se cierre**: si no, esos cambios entrarían a producción sin autorización.
-- **Si da rojo**, contale al humano. El arreglo va solo, sin otros pedidos, por `hd-fast` y su PR a la base; eso actualiza el PR a producción y se vigila de nuevo. Dos rondas como mucho.
+- **Si el humano pide explícitamente no esperar**, ejecutá los pedidos en sus ramas; el vigilante sigue. Pero **ninguna se mergea a la base hasta que el PR a producción se cierre**: si no, esos cambios entrarían a producción sin autorización.
+- **Si da rojo**, contale al humano. El arreglo va solo, sin otros pedidos, por su rama y su PR a la base; eso actualiza el PR a producción y se vigila de nuevo. Dos rondas como mucho.
 - **Si hay conflicto o la productiva avanzó**, decide el humano.
 
 ## Varios pedidos a la vez
 
-Los pedidos se **apilan**. Como el trabajo pesado lo hacen los subagentes, el orquestador queda libre:
+En el modo default, los pedidos **independientes corren en paralelo**, cada uno en su rama; los que dependen de otro **esperan en la cola**. Aplica igual a varios pedidos en un mismo mensaje y a los que llegan con otro en curso.
 
-- **Con un paso a producción en curso, solo se apilan** (ver "Paso a producción").
-- **Un pedido a la vez en el árbol.** Si el humano manda otro mientras uno está en curso, el orquestador hace los pasos 1 y 2 del nuevo (preguntas, contexto, registro y brief) mientras los agentes del primero trabajan. El dev y el test del nuevo se despachan cuando el anterior quedó commiteado y sus mutaciones terminaron.
-- **Cola visible**: los pedidos preparados quedan con su registro `en-cola`. Si el humano pregunta, decís en qué está cada uno.
-- **Un commit de código y tests, un registro y su entrada de memoria, por pedido.**
-- **Todos van en `hd-fast`**, cada uno con sus commits, y se integran juntos en un solo PR cuando la cola queda vacía.
-- Si dos pedidos de la cola chocan (el segundo depende del primero o toca lo mismo), el brief del segundo se revisa contra el código ya commiteado antes de despacharlo.
+### ¿Puede arrancar ya?
 
-## Modo directo (sin subagentes)
+Todo pedido nuevo pasa primero por sus preguntas (Paso 1). Con eso claro, comparalo con **cada pedido sin mergear**: los que están en curso, los que tienen el PR abierto y los que están antes en la cola. Arranca solo si, contra todos:
 
-Solo si el humano lo pide o si el harness no puede lanzar subagentes. Queda anotado en el registro (`Agentes: modo directo — <motivo>`).
+- **no depende** de algo que el otro crea o cambia;
+- **no toca los mismos módulos**: ni los mismos archivos, ni uno lo que consume el otro;
+- **no hay migraciones en los dos**: entre los pedidos sin mergear, como mucho uno crea migraciones;
+- **no coinciden en archivos compartidos** que chocan siempre: dependencias y lockfile, configuración global, CI, generados, esquema.
 
-El orquestador hace todo, pero conserva la separación lo más posible: **escribe los tests primero**, desde el brief y antes de tocar producción; después implementa; después revisa su diff con la lista del Paso 4 como si fuera de otro. Las mutaciones se hacen igual, con la misma regla de revertir y verificar el árbol.
+**Si falla una, o no estás seguro, va a la cola** y sale cuando **se mergeó** aquello a lo que espera, no antes: ni cuando se terminó ni cuando se abrió el PR. El orden de llegada no frena: el quinto pedido arranca aunque el cuarto esté esperando, si no choca con ninguno.
+
+**Tope: 3 pedidos en implementación a la vez**; los que solo esperan la CI no cuentan. Bajalo si la máquina no da. Decile al humano en una línea qué corre en paralelo, qué espera y a quién.
+
+### Cómo corre en paralelo
+
+1. **Un árbol por pedido.** El checkout principal, si está libre (ningún pedido sin mergear lo usa); si no, un worktree al lado del repo: `git worktree add -b <rama> ../<repo>-hd/<slug> <rama base>`. Dos pedidos nunca comparten carpeta. No uses el aislamiento automático del harness: el dev y el test de un pedido tienen que ver el mismo árbol.
+2. **Prepará el worktree**: instalá las dependencias desde el lockfile y copiá los archivos de entorno **locales** ignorados por git que necesiten los tests. Nunca credenciales de producción, y nunca los commitees.
+3. **El orquestador conduce todos**: cada pedido tiene sus `dev-<slug>`, `test-<slug>` y `mutaciones-<slug>`, con la ruta de su árbol en el brief. Los Pasos 2 a 6 corren completos para cada uno. Atendé al que avise; no mezcles diffs ni reportes de dos pedidos en una misma revisión.
+4. **Recursos compartidos**: si los tests usan una base de datos, un puerto o un servicio local, cada árbol usa el suyo. Si no se puede separar, los tests afectados y las mutaciones corren **de a un pedido por vez**. Las capturas, también.
+5. **Si en el camino se pisan** (un dev necesita un archivo del otro pedido, o aparece una migración en los dos): frená el más nuevo y dejá su árbol como está. Cuando el otro se mergee, traé la base con `git merge --autostash` y seguilo. Avisale al humano.
+6. **Los merges van de a uno.** Después de cada uno, los PR que siguen abiertos dan `BASE_AVANZO`: se actualizan y vuelven a pasar la CI.
+
+### La cola
+
+- **Vive en `.git/hd-cola/<slug>.md`** (en la carpeta que da `git rev-parse --path-format=absolute --git-common-dir`), fuera de las ramas: el registro a medio completar, `Espera a: <slug> — <motivo>`, las respuestas del humano y las entradas de memoria pendientes. Cualquier otra cosa para anotar sin un pedido abierto también va ahí, en `pendiente.md`.
+- **Cuando el pedido arranca**, todo eso pasa a la memoria en su rama y se borra el archivo.
+- **Al empezar una conversación, miralo**: si quedó algo, contale al humano qué es y preguntale si sigue.
+- **Mientras espera** se adelantan las preguntas y la investigación. El brief se escribe al arrancar, contra la base ya mergeada: si el código cambió lo que se había asumido, se vuelve a preguntar.
+- Si el humano pregunta, decís en qué está cada uno y a quién espera.
+
+Con un paso a producción en curso, solo se apila (ver "Paso a producción").
+
+## Modo mínimo
+
+El orquestador hace **todo solo, de punta a punta**: investiga, implementa, escribe los tests, hace las mutaciones, arma el prototipo si lo pidieron, saca las capturas y las mira. **No lanza ningún subagente**, tampoco para investigar ni para una tarea mecánica. Donde este archivo, `debug.md` o `reference.md` nombran a `dev-<slug>`, `test-<slug>` u otro agente, sos vos.
+
+No cambia nada de esto: las preguntas, la rama por pedido, la memoria, el registro, los tests, las mutaciones, la entrega, el PR y la regla de `main`.
+
+Lo que cambia:
+
+- **Sin briefs ni reportes.** El comportamiento esperado, regla por regla y con los casos borde, va en el registro **antes de escribir código**: es contra lo que se testea y se revisa.
+- **Los tests primero.** Como nadie más va a revisar tu trabajo, se escriben desde el comportamiento esperado y antes de tocar producción. Si es un bug, el test que lo reproduce tiene que fallar antes del fix. Después implementás, corrés los afectados y completás la cobertura.
+- **La revisión la hacés vos**, como si el diff fuera de otro: releé el comportamiento esperado y después `git diff` entero, con la lista del Paso 4. Lo que falle lo corregís ahí.
+- **Las mutaciones las aplicás vos** sobre el commit, con las mismas reglas: hasta 5, revertir cada una y verificar que el árbol quedó limpio.
+- **Las capturas las mirás vos**: una por vista tocada, más las que marcó el script. Corregís lo que se vea mal antes de entregar.
+- **De a un pedido, en el checkout principal.** Sin paralelismo ni worktrees de trabajo. Los demás esperan en la cola.
+- **El siguiente arranca** cuando el actual está entregado y con su PR abierto, si es independiente de todo lo que sigue sin mergear; si no, cuando se mergee lo que espera. Si en el medio un PR anterior da rojo, conflicto o `BASE_AVANZO`, llegá al commit del actual, cambiá a esa rama, resolvelo y volvé. Para no subir trabajo a medias, ese PR espera.
 
 ## Relación con `hd-suite-test`
 
