@@ -46,7 +46,7 @@ Si un documento sigue siendo documentación viva del producto (un spec enlazado 
 
 `importar.py crear <raíz>`, con las mismas opciones. **No borra nada.** Crea las dos bases y las verifica contra los `.md`. Si la verificación falla, pará y contalo.
 
-Un proyecto sin `.md` también sirve: crea la base vacía. Si además es un proyecto nuevo, conviene `/hd-init`, que arma también la base del código y la suite.
+Un proyecto sin `.md` también sirve: crea la base vacía.
 
 ## Paso 4 — Ponerla a punto
 
