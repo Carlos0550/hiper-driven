@@ -2,7 +2,7 @@
 
 **HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, y lo lleva hasta el final: implementación, tests, mutaciones que prueban que los tests muerden, commit en una rama propia, registro y entrega. Puede repartir el trabajo entre subagentes o hacerlo todo solo: **elegís el modo en cada invocación**. Al terminar cada pedido, abre su PR a tu rama y lo mergea cuando la CI está en verde.
 
-Se invoca con **`/hd`**. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano. Y `hd-init-memory`, que crea la memoria persistente del proyecto.
+Se invoca con **`/hd`**. Para un proyecto nuevo, primero **`/hd-init`**, que lo deja listo para trabajar. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano. Y `hd-init-memory`, que crea la memoria persistente del proyecto.
 
 Tres pilares:
 
@@ -87,13 +87,25 @@ La memoria persistente del proyecto, en SQLite. La escribe solo el orquestador, 
 
 Si el proyecto no tiene la base, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
 
+## Proyectos nuevos: `/hd-init`
+
+Se corre una vez, a mano, en una carpeta vacía o recién empezada:
+
+1. **Te entrevista**, en rondas cortas: de qué trata el proyecto y qué reglas no se pueden romper; qué tecnologías, runner y CI; la tabla de modelos por rol, git y tus preferencias. Cierra con un resumen de lo que va a crear y lo que está asumiendo, y espera tu OK.
+2. **Crea la base** con el generador oficial del framework, sin features, y prueba que arranque.
+3. **Crea la memoria** con todo lo que decidiste.
+4. **Monta la suite**: runner, cobertura, un test humo, tests afectados y CI.
+5. **Deja las ramas `main` y `dev`**. Crear el repo en GitHub y pushear, solo si lo confirmás en la entrevista.
+
+Después seguís con `/hd` y tu primera feature. **Si el proyecto ya tiene código, no lo toca**: completa solo lo que falte de memoria, runner y CI, en una rama con su PR.
+
 ## La suite de tests: `hd-suite-test`
 
 **La premisa**: una suite sirve si avisa cuando se rompe algo que le importa al negocio, no por la cantidad de tests ni por el porcentaje. El código dice qué hace la app, no qué debería hacer: el resultado esperado de cada test sale de una fuente (vos, la documentación, un contrato, un commit que arregló algo). Una rama rara es una pista: suele ser la cicatriz de un bug, pero se investiga o se pregunta antes de darla por regla.
 
 Tiene dos modos:
 
-- **Mínimo**, el de `/hd`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
+- **Mínimo**, el de `/hd` y `/hd-init`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
 - **Completo**, solo a mano: crea o completa la suite de un repo, o de varios repos conectados.
 
 Cómo trabaja el completo:
@@ -117,7 +129,7 @@ Cada pedido va en **su propia rama**, con un nombre que dice de qué trata (`fea
 | **Quién crea la rama** | `/hd`, o `hd-suite-test` invocada a mano. Si quedó una de antes con trabajo sin integrar, te pregunta qué hacer. |
 | **Qué se pushea** | Solo las ramas de los pedidos. **Nunca** directo a la rama base, y **nunca `--force`.** |
 | **Cómo se integra** | Con un PR por pedido a la rama base, que se mergea solo cuando sus checks están en verde. Los merges van de a uno: los PR que siguen abiertos se actualizan y vuelven a pasar la CI. |
-| **`main` o `master`** | **Ni PR, ni merge, ni push sin que lo autorices en esa conversación.** Ningún documento ni autorización anterior alcanza. |
+| **`main` o `master`** | **Ni PR, ni merge, ni push sin que lo autorices en esa conversación.** El primer commit de un proyecto nuevo, con `/hd-init`, también pide tu OK. Ningún documento ni autorización anterior alcanza. |
 | **Paso a producción** | Solo si lo pedís: PR de tu rama a `main`, vigilante y merge en verde. Mientras esa CI corre no se cambia nada y los pedidos nuevos se apilan, salvo que pidas no esperar. |
 | **Sin CI** | El PR queda abierto y decidís vos. |
 | **Sin remote** | No hay PR: el cambio queda en su rama local. |
@@ -135,6 +147,8 @@ hiper-driven/
     │   ├── memoria-md.md       # la memoria en .md, para proyectos sin base
     │   ├── reference.md        # atajos habituales y por qué no valen
     │   └── templates/          # briefs por rol, memoria (hdm.py), capturas (inspeccion-visual.mjs), cierre del PR (pr.sh)
+    ├── hd-init/               # Arranca un proyecto nuevo: entrevista, base, memoria, suite y ramas
+    │   └── SKILL.md
     ├── hd-init-memory/         # Crea la Hiper-Driven-Memory del proyecto, a mano
     │   ├── SKILL.md
     │   └── templates/          # importador de los .md (importar.py)

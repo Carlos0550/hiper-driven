@@ -21,6 +21,7 @@ Monta los tests automáticos de un repo, para que arreglar o agregar algo no rom
 | Quién la invoca | Cuándo | Modo |
 |---|---|---|
 | **`hd`**, antes del cambio | falta el runner, la medición de cobertura o la CI | **mínimo**: este archivo |
+| **`hd-init`**, al arrancar un proyecto | se está creando la base | **mínimo**: este archivo |
 | **El humano**, a mano | quiere crear o completar la suite del repo | **completo**: leé `completo.md` (en esta misma carpeta) y seguilo |
 
 **`hd` nunca corre el modo completo.** Que el repo tenga poca cobertura no dispara nada: en `hd`, el 90% se exige sobre lo que toca cada cambio.
@@ -37,7 +38,9 @@ Lo hace el orquestador de `hd`, sin subagentes y en pocos turnos, en la rama de 
 6. **Probá lo que montaste**: el test humo pasa con el comando de tests afectados.
 7. **Anotá y commiteá**: `.hd/suite/estado.md` (runner, `Tests afectados:`, `Cobertura:`, `Suite completa:` solo en CI, y la CI), una entrada fija en la memoria, y el commit `hd(suite): infraestructura — <lo que se montó>`.
 
-Después volvé a `hd`. No se mapea la app, no se escriben sus tests y no se corre la suite completa.
+Con `hd-init`, el commit y la rama son los que dice esa skill, y la suite completa se corre una vez: todavía es solo el test humo.
+
+Después volvé a la skill que te llamó. No se mapea la app, no se escriben sus tests y no se corre la suite completa.
 
 Si la memoria dice `CI <repo>: ninguna`, la CI no falta: el humano decidió no tenerla. No se vuelve a montar ni a preguntar.
 

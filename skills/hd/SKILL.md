@@ -132,7 +132,7 @@ La escribe **solo el orquestador**; los subagentes no la leen: su brief trae cop
 **Lo primero de cada conversación**, desde el proyecto: `python <carpeta de esta skill>/templates/hdm.py estado`.
 
 - **Muestra una base**: el proyecto usa **Hiper-Driven-Memory** y vale la tabla de abajo. No leas ni escribas memoria, registros ni briefs en `.md` dentro de `.hd/`, aunque haya.
-- **Dice `SIN_BASE`**: la memoria sigue en `.md`, como explica `memoria-md.md` (en esta misma carpeta). **No crees la base.** Recomendale con énfasis al humano que corra **`/hd-init-memory`**: al empezar y otra vez en la entrega, en una o dos líneas con el motivo (búsquedas de 2 KB en vez de leer todo, lo vencido deja de aparecer, y `.hd/` pasa de cientos de archivos a dos). Si dice que no la quiere, anotalo y no insistas.
+- **Dice `SIN_BASE`**: la memoria sigue en `.md`, como explica `memoria-md.md` (en esta misma carpeta). **No crees la base.** Recomendale con énfasis al humano que corra **`/hd-init-memory`**: al empezar y otra vez en la entrega, en una o dos líneas con el motivo (búsquedas de 2 KB en vez de leer todo, lo vencido deja de aparecer, y `.hd/` pasa de cientos de archivos a dos). Si el proyecto está vacío o recién empieza, recomendale **`/hd-init`**, que además arma la base y la suite. Si dice que no la quiere, anotalo y no insistas.
 - **Falla** (no hay Python, base dañada): decíselo al humano. No sigas en `.md` por tu cuenta si la base existe.
 
 | Cuándo | Comando de `hdm.py` |

@@ -106,7 +106,7 @@ def buscar_base(desde=None):
 def exigir_base():
     base = buscar_base()
     if not base:
-        raise Falla("SIN_BASE: este proyecto no tiene Hiper-Driven-Memory. La crea el humano con hd-init-memory.", 4)
+        raise Falla("SIN_BASE: este proyecto no tiene Hiper-Driven-Memory. La crea el humano con hd-init-memory, o con hd-init si el proyecto es nuevo.", 4)
     return base
 
 
