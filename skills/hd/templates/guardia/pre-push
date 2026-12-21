@@ -1,0 +1,27 @@
+#!/bin/sh
+# hd-guardia: pre-push. Lee "<ref local> <sha local> <ref remota> <sha remota>" por la entrada estándar.
+# Rechaza el push a ramas protegidas, el borrado de una protegida y los push que no son fast-forward.
+cero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+protegida() {
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    main|master|prod|production|produccion) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+estado=0
+while read -r ref_local sha_local ref_remota sha_remota; do
+  [ -n "$ref_remota" ] || continue
+  rama=${ref_remota#refs/heads/}
+  if protegida "$rama"; then
+    echo "hd-guardia: push a '$rama' bloqueado. A una rama protegida solo se llega por PR, con la autorización del humano (pr.sh produccion)." >&2
+    estado=1
+    continue
+  fi
+  cero "$sha_local" && continue
+  cero "$sha_remota" && continue
+  if ! git merge-base --is-ancestor "$sha_remota" "$sha_local" 2>/dev/null; then
+    echo "hd-guardia: push a '$rama' bloqueado: no es fast-forward (force push). Traé la rama remota con git merge y volvé a pushear." >&2
+    estado=1
+  fi
+done
+exit $estado

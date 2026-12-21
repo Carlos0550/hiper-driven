@@ -18,5 +18,5 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Despacho 5 mapeadores y 5 escritores, por las dudas" | Cada agente cuesta. Un repo chico se resuelve con uno de cada uno. |
 | "El modo completo corre la suite en local, `hd` también puede" | El modo completo la está creando y tiene que medirla. `hd` corre los tests afectados y lee la CI. |
 | "Sin CI no hay suite completa, la corro en local" | Tampoco. Se registra el riesgo y se le avisa al humano. |
-| "La suite está al 60%, `hd` tiene que completarla antes de arrancar" | `hd` solo usa el modo mínimo. El 90% se exige sobre lo que toca cada cambio. |
-| "Ya que monto el runner en modo mínimo, mapeo un poco la app" | El modo mínimo no mapea ni escribe tests de la app. Cada cambio escribe los suyos. |
+| "La suite está al 60%, `hd` tiene que completarla antes de arrancar" | `hd` solo usa el modo infraestructura. El 90% se exige sobre las líneas del diff de cada cambio. |
+| "Ya que monto el runner en modo infraestructura, mapeo un poco la app" | El modo infraestructura no mapea ni escribe tests de la app. Cada cambio escribe los suyos. |

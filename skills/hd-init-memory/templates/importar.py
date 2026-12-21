@@ -2,9 +2,9 @@
 """Crea la Hiper-Driven-Memory de un proyecto a partir de sus .md. Lo usa hd-init-memory.
 
   importar.py plan <raíz> [--incluir <ruta.md>]... [--excluir <patrón>]...    no cambia nada
-  importar.py crear <raíz> [mismas opciones]                                  crea las bases; no borra nada
+  importar.py crear <raíz> [mismas opciones]                                  crea la memoria y el archivo histórico; no borra nada
   importar.py indice <raíz>                                                   entradas candidatas a fijas
-  importar.py verificar <raíz>                                                compara las bases con los .md
+  importar.py verificar <raíz>                                                compara la memoria con los .md
   importar.py borrar <raíz> --confirmado [--otros]                            borra lo importado y verificado
 """
 import argparse
@@ -66,7 +66,7 @@ def recorrer(raiz, incluir, excluir):
         subs[:] = [s for s in subs if s != ".git" and (en_hd or s not in SALTEAR) and not os.path.islink(os.path.join(carpeta, s))]
         for nombre in archivos:
             rel = nombre if rel_c == "." else f"{rel_c}/{nombre}"
-            if nombre.startswith(("hiper-driven-memory.db", "hiper-driven-memory-archivo.db")):
+            if nombre.startswith(("hiper-driven-memory.db", "hiper-driven-memory-archivo.db")) or (en_hd and nombre in (hdm.MEMORIA, hdm.DOCUMENTOS, ".gitattributes")):
                 continue
             if any(fnmatch.fnmatch(rel, e) for e in excluir):
                 continue
@@ -170,7 +170,7 @@ def enlazar(entradas):
 
 
 def bases(raiz):
-    return raiz / ".hd" / hdm.NOMBRE, raiz / ".hd" / hdm.NOMBRE_ARCHIVO
+    return raiz / ".hd", raiz / ".hd" / hdm.NOMBRE_ARCHIVO
 
 
 def kb(n):
@@ -187,16 +187,15 @@ def validar_raiz(texto):
 
 
 def cmd_plan(a, raiz):
-    base, _ = bases(raiz)
     docs, otros, candidatos = recorrer(raiz, a.incluir, a.excluir)
     print(f"Raíz: {raiz}")
     lista = repos(raiz)
     if lista == [raiz]:
-        print("La raíz es un repo: las bases quedan versionadas")
-        if hdm.git(raiz, "check-ignore", "-q", f".hd/{hdm.NOMBRE}") is not None:
-            print(f"OJO: .gitignore ignora .hd/{hdm.NOMBRE}; hay que habilitarla para que viaje con el repo")
+        print("La raíz es un repo: la memoria queda versionada")
+        if hdm.git(raiz, "check-ignore", "-q", f".hd/{hdm.MEMORIA}") is not None:
+            print(f"OJO: .gitignore ignora .hd/{hdm.MEMORIA}; hay que habilitarla para que viaje con el repo")
     else:
-        print(f"La raíz no es un repo: las bases quedan solo en esta PC. Repos adentro: {', '.join(r.name for r in lista) or 'ninguno'}")
+        print(f"La raíz no es un repo: la memoria queda solo en esta PC. Repos adentro: {', '.join(r.name for r in lista) or 'ninguno'}")
     encima = hdm.buscar_base(raiz)
     if encima:
         print(f"YA EXISTE una base: {encima}")
@@ -250,18 +249,16 @@ def buscar_referencias(raiz, docs):
 
 
 def cmd_crear(a, raiz):
-    base, archivo = bases(raiz)
-    if base.exists() or archivo.exists():
-        raise hdm.Falla(f"Ya existe una base en {base.parent}. No se tocó nada.")
+    carpeta, archivo = bases(raiz)
+    if (carpeta / hdm.MEMORIA).exists() or archivo.exists() or (carpeta / hdm.NOMBRE_VIEJO).exists():
+        raise hdm.Falla(f"Ya existe una memoria en {carpeta}. No se tocó nada.")
     docs, _, _ = recorrer(raiz, a.incluir, a.excluir)
-    base.parent.mkdir(exist_ok=True)
-    tmp, tmp_archivo = base.with_suffix(".tmp"), archivo.with_suffix(".tmp")
-    for t in (tmp, tmp_archivo):
-        t.unlink(missing_ok=True)
-    db, hist = sqlite3.connect(tmp), sqlite3.connect(tmp_archivo)
-    entradas, tapados = [], 0
+    carpeta.mkdir(exist_ok=True)
+    tmp_archivo = archivo.with_suffix(".tmp")
+    tmp_archivo.unlink(missing_ok=True)
+    hist = sqlite3.connect(tmp_archivo)
+    entradas, documentos, tapados = [], [], 0
     try:
-        db.executescript(hdm.ESQUEMA)
         hist.execute(ESQUEMA_ARCHIVO)
         for rel in docs:
             crudo = leer(raiz, rel)
@@ -276,30 +273,28 @@ def cmd_crear(a, raiz):
             elif clase == "pedido":
                 camino = ruta[:-3].removesuffix("/registro")
                 nombre = camino.replace("fast/", "", 1) if camino.startswith("fast/") else camino.replace("/fast/", "-", 1)
-                db.execute("insert into documentos values(?,?,?,?)", (f"pedidos/{nombre}", limpio, "listo", hdm.ahora()))
+                documentos.append({"ts": hdm.ahora(), "ruta": f"pedidos/{nombre}", "texto": limpio, "estado": "listo"})
             elif ruta.endswith("suite/estado.md"):
-                db.execute("insert into documentos values(?,?,?,?)", (ruta[:-3], limpio, "", hdm.ahora()))
+                documentos.append({"ts": hdm.ahora(), "ruta": ruta[:-3], "texto": limpio, "estado": ""})
         enlazar(entradas)
-        db.executemany("insert into entradas(id,tipo,texto,tema,autor,fecha,origen,actualizada) values(?,?,?,?,?,?,?,?)",
-                       [(e["id"], e["tipo"], e["texto"], e["tema"], e["autor"], e["fecha"], e["origen"], hdm.ahora()) for e in entradas])
-        db.executemany("insert into meta values(?,?)", [("version", "1"), ("proyecto", raiz.name), ("creada", hdm.hoy())])
-        for c in (db, hist):
-            c.commit()
-            c.execute("vacuum")
+        hist.commit()
+        hist.execute("vacuum")
     except BaseException:
-        db.close()
         hist.close()
-        tmp.unlink(missing_ok=True)
         tmp_archivo.unlink(missing_ok=True)
         raise
-    db.close()
     hist.close()
-    tmp.replace(base)
+    eventos = [{"ts": hdm.ahora(), "op": "alta", "id": e["id"], "tipo": e["tipo"], "texto": e["texto"], "tema": e["tema"],
+                "autor": e["autor"], "fecha": e["fecha"], "fija": 0, "origen": e["origen"]} for e in entradas]
+    hdm.reescribir(carpeta / hdm.DOCUMENTOS, documentos)
+    hdm.reescribir(carpeta / hdm.MEMORIA, eventos)
+    hdm.asegurar_atributos(carpeta)
     if docs:
         tmp_archivo.replace(archivo)
     else:
         tmp_archivo.unlink()
-    print(f"Creada: {base} ({kb(base.stat().st_size)}), {len(entradas)} entradas")
+    peso = sum((carpeta / x).stat().st_size for x in (hdm.MEMORIA, hdm.DOCUMENTOS))
+    print(f"Creada: {carpeta / hdm.MEMORIA} y {hdm.DOCUMENTOS} ({kb(peso)}), {len(entradas)} entradas, {len(documentos)} documentos")
     if docs:
         print(f"Archivo histórico: {archivo} ({kb(archivo.stat().st_size)}), {len(docs)} documentos enteros")
     if tapados:
@@ -308,20 +303,20 @@ def cmd_crear(a, raiz):
 
 
 def cmd_indice(_, raiz):
-    with hdm.abrir(bases(raiz)[0]) as db:
-        for e in db.execute("select * from entradas where estado = 'vigente' and (origen like 'memory.md:%' or origen like '%/memory.md:%') "
-                            "order by origen"):
+    memoria = hdm.Memoria(bases(raiz)[0])
+    for e in sorted(memoria.vigentes(), key=lambda e: e["origen"]):
+        if re.match(r"(.*/)?memory\.md:", e["origen"]):
             print(hdm.linea(e, 260))
 
 
 def comparar(raiz):
-    base, archivo = bases(raiz)
-    if not base.is_file():
-        raise hdm.Falla("No hay base para verificar")
+    memoria, archivo = bases(raiz)
+    if not (memoria / hdm.MEMORIA).is_file():
+        raise hdm.Falla("No hay memoria para verificar")
     iguales, distintos, ausentes, esperadas = [], [], 0, 0
     if not archivo.is_file():
         return iguales, distintos, ausentes, 0, 0
-    with hdm.abrir(archivo) as db:
+    with hdm.abrir_archivo(archivo) as db:
         filas = {f["ruta"]: f for f in db.execute("select * from archivos")}
     presentes = {}
     for carpeta, subs, archivos in os.walk(raiz):
@@ -343,8 +338,7 @@ def comparar(raiz):
         mismo = hashlib.sha256(crudo).hexdigest() == f["sha"]
         entero = guardado == crudo or guardado == tapar(crudo.decode("utf-8", "replace"))[0].encode()
         (iguales if mismo and entero else distintos).append(rel)
-    with hdm.abrir(base) as db:
-        guardadas = db.execute("select count(*) from entradas where origen <> ''").fetchone()[0]
+    guardadas = sum(1 for e in hdm.Memoria(memoria).entradas.values() if e["origen"])
     return iguales, distintos, ausentes, esperadas, guardadas
 
 

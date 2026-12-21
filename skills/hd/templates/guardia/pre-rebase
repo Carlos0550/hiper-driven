@@ -1,0 +1,4 @@
+#!/bin/sh
+# hd-guardia: pre-rebase. HD no reescribe la historia.
+echo "hd-guardia: rebase bloqueado. HD no reescribe la historia: usá git merge." >&2
+exit 1

@@ -62,7 +62,7 @@ Cada respuesta va a la memoria y pasa a ser la fuente de esa regla en el mapa.
 
 ## Paso 3 — Infraestructura
 
-1. Lo que falte de los puntos 2 a 5 del modo mínimo (`SKILL.md`).
+1. Lo que falte de los puntos 2 a 5 del modo infraestructura (`SKILL.md`).
 2. Corrida en paralelo, en orden aleatorio si el runner lo soporta, y reporte de duraciones.
 3. Fixtures base: datos de prueba, reloj y HTTP falsos, base de prueba aislada.
 4. Exclusiones de cobertura, cada una con su motivo (`reglas.md`, regla 14).

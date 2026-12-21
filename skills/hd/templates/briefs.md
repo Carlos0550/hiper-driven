@@ -28,7 +28,7 @@
 Reglas:
 - Podés correr el typecheck o el lint de tus archivos. No corrés tests ni servidores. No commiteás.
 - No escribís tests: los escribe otro agente desde este mismo brief.
-- Sin comentarios en el código; si el archivo que tocás los trae, los borrás (salvo directivas, shebang, licencia).
+- Comentarios: ninguno que diga *qué* hace el código; sí los de *por qué* (workaround, restricción externa, "no cambiar por X"). Los que ya están en el archivo no se tocan.
 - Un solo objetivo: sin refactors colados ni cambios fuera de tus archivos.
 - Si el brief no dice qué pasa en un caso, reportás `NECESITA_CONTEXTO` con la pregunta exacta y no inventás.
 
@@ -53,13 +53,13 @@ Reglas:
 Primer tiempo (ahora, a la vez que el dev): escribí los tests desde el comportamiento esperado, contra las interfaces, **sin mirar la implementación**. Todavía no tienen que pasar. No corras nada.
 <Si es un bug: escribí primero el test que reproduce el bug, corrélo sobre el código actual y confirmá que falla por la causa del brief. Reportá ese rojo y pará.>
 
-Segundo tiempo (cuando el orquestador te avise que el código está): corré solo tus archivos; corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura de cada rama nueva o modificada del diff (`git diff -- <archivos del dev>`) hasta 90% de líneas y ramas.
+Segundo tiempo (cuando el orquestador te avise que el código está): corré solo tus archivos; corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura: 90% de las líneas del diff (`git diff -- <archivos del dev>`, medido con `<comando de diff-cover>`) y cada rama nueva o modificada (`if`, `?:`, `case`, `catch`, early return) con un test por lado.
 
 Ronda de mutaciones (si te la piden): por cada mutación sobreviviente, escribí el test que la mata, sin tocar producción.
 
-Reglas: un test por comportamiento, casos parametrizados, 3 s de objetivo y 5 de tope, sin red real ni `sleep` ni reloj real, se mockea el borde y no la unidad, asserts que muerden, sin comentarios. El esperado nunca se copia de lo que devuelve el código. No tocás producción. No commiteás.
+Reglas: un test por comportamiento, casos parametrizados, 3 s de objetivo y 5 de tope, sin red real ni `sleep` ni reloj real, se mockea el borde y no la unidad, asserts que muerden, sin comentarios de *qué* (el nombre del test dice la regla). El esperado nunca se copia de lo que devuelve el código. No tocás producción. No commiteás.
 
-**Reporte** (corto) en <ruta>: tests escritos, verdes/rojos, divergencias, cobertura, test más lento.
+**Reporte** (corto) en <ruta>: tests escritos, verdes/rojos, divergencias, cobertura del diff, ramas nuevas y el test de cada lado, test más lento.
 ```
 
 ## mutaciones

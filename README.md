@@ -1,14 +1,14 @@
 # Hiper-driven (HD)
 
-**HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, y lo lleva hasta el final: implementación, tests, mutaciones que prueban que los tests muerden, commit en una rama propia, registro y entrega. Puede repartir el trabajo entre subagentes o hacerlo todo solo: **elegís el modo en cada invocación**. Al terminar cada pedido, abre su PR a tu rama y lo mergea cuando la CI está en verde.
+**HD** es un framework de trabajo con agentes en el que **el humano dirige y los agentes ejecutan**. Vos decidís qué se hace y por qué. La sesión (el **orquestador**) pregunta lo que haga falta, lee el código, y lo lleva hasta el final: implementación, tests, mutaciones que prueban que los tests muerden, commit en una rama propia, registro y entrega. Puede repartir el trabajo entre subagentes o hacerlo todo solo: **elegís el modo en cada invocación**. Al terminar cada pedido, abre su PR a tu rama y lo mergea cuando la CI está en verde; si el pedido es de riesgo alto, espera tu OK.
 
 Se invoca con **`/hd`**. Además está `hd-suite-test`, que monta la suite de tests: `/hd` la usa cuando al repo le falta el runner, la medición de cobertura o la CI, y también se puede invocar a mano. Y `hd-init-memory`, que crea la memoria persistente del proyecto.
 
 Tres pilares:
 
-- **Las decisiones son del humano.** El orquestador no planifica por vos ni frena un cambio porque sea grande: en cada pedido pregunta lo que solo vos sabés y te muestra lo que está asumiendo, aunque el pedido parezca claro; registra el riesgo y sigue.
+- **Las decisiones son del humano.** El orquestador no planifica por vos ni frena un cambio porque sea grande: en cada pedido pregunta lo que solo vos sabés y te muestra lo que está asumiendo, aunque el pedido parezca claro (en los triviales, sin frenar a esperar); registra el riesgo y sigue.
 - **Nadie certifica su propio trabajo** (modo default). El que implementa no escribe los tests, el que escribe los tests no mira la implementación, y el que revisa no escribió ninguno de los dos. Las mutaciones de control prueban que los tests detectan cuando el código se rompe.
-- **Los tests no se negocian.** Cada pedido sale con sus tests: 90% o más de cobertura de líneas y ramas sobre lo que toca, y ningún test por encima de 5 segundos. En local corren solo los tests afectados; **la suite completa corre en la CI**, en la nube.
+- **Los tests no se negocian.** Cada pedido sale con sus tests: 90% o más de cobertura de las líneas del diff (medido con diff-cover), cada rama nueva con un test por lado, y ningún test por encima de 5 segundos. En local corren solo los tests afectados; **la suite completa corre en la CI**, en la nube.
 
 > **Por qué así.** HD empezó como una cadena de 5 fases (discovery, spec, implementación con olas de subagentes, revisión y cierre). En la práctica, con el humano dirigiendo las decisiones, una vía directa daba resultados igual de buenos, tardaba unas 6 veces menos y gastaba muchos menos tokens. HD hoy es esa vía directa, con lo que valía la pena de la cadena: subagentes con contexto fresco, mutaciones de control, memoria escrita y, para el frontend, prototipo a pedido y capturas. La cadena sigue en el historial de git.
 
@@ -44,12 +44,12 @@ pedido
 
 | Paso | Qué hace |
 |---|---|
-| **1. Preguntas** | **Siempre, también si el pedido parece claro**: lo que entendió, lo que está asumiendo y lo que solo vos sabés o decidís: el porqué, el resultado buscado, la lógica de negocio, los casos borde. **Hasta 10 por pedido**, en rondas cortas, y también en el camino si al investigar aparece una duda. Si el pedido toca frontend, pregunta si querés un prototipo antes. Si faltan el runner o la CI, pregunta cuál usar. |
-| **2. Contexto y brief** | Crea la rama del pedido (`feat/…`, `fix/…`) desde tu rama. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo mínimo.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
+| **1. Preguntas** | Propone el **tamaño** (trivial, normal o riesgo alto). **Siempre pregunta, también si el pedido parece claro** (en los triviales muestra lo asumido y sigue sin esperar): lo que entendió, lo que está asumiendo y lo que solo vos sabés o decidís: el porqué, el resultado buscado, la lógica de negocio, los casos borde. **Hasta 10 por pedido**, en rondas cortas, y también en el camino si al investigar aparece una duda. Si el pedido toca frontend, pregunta si querés un prototipo antes. Si faltan el runner o la CI, pregunta cuál usar. |
+| **2. Contexto y brief** | Crea la rama del pedido (`feat/…`, `fix/…`) desde tu rama. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo infraestructura.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
 | **3. Implementación** | Un `dev` implementa y un `test` escribe los tests a la vez, desde el comportamiento esperado del brief. Si es un bug, el orquestador encuentra la causa raíz (`debug.md`, dentro de `hd`) y el test que lo reproduce tiene que fallar antes de despachar el fix. |
-| **4. Tests y control** | El test corre y completa la cobertura. El orquestador revisa el diff contra el brief (alcance, tests que pasan siempre, esperados copiados del código) y corre los tests afectados: verde, 90% de lo tocado y nada por encima de 5 s. Commit con código y tests juntos. Después, hasta 5 **mutaciones de control**: si alguna sobrevive, el test escribe el que la mata. |
+| **4. Tests y control** | El test corre y completa la cobertura. El orquestador revisa el diff contra el brief (alcance, tests que pasan siempre, esperados copiados del código) y corre los tests afectados: verde, 90% de las líneas del diff y nada por encima de 5 s. Commit con código y tests juntos. Después, hasta 5 **mutaciones de control**: si alguna sobrevive, el test escribe el que la mata. |
 | **5. Entrega** | Si cambió el frontend, **capturas** de las vistas tocadas en tres anchos, cuando se puede. Commitea registro y memoria, pushea la rama y te dice "probalo", "está listo" o "no está listo". |
-| **6. Cierre** | Abre el PR del pedido a la rama donde estabas y lo vigila en segundo plano. La CI corre la suite completa y mientras tanto podés seguir pidiendo. Con **ese PR en verde**, mergea, actualiza tu rama y borra la del pedido, sin esperar a los demás. Si hay un rojo, lo corrige o te avisa. **A `main`, nunca sin que lo autorices.** |
+| **6. Cierre** | Abre el PR del pedido a la rama donde estabas y lo vigila en segundo plano. La CI corre la suite completa y mientras tanto podés seguir pidiendo. Con **ese PR en verde**, mergea, actualiza tu rama y borra la del pedido, sin esperar a los demás. Si es de **riesgo alto**, te muestra los puntos calientes del diff y espera tu OK. Si hay un rojo, lo corrige o te avisa. **A `main`, nunca sin que lo autorices.** |
 
 | Quién | Qué hace |
 |---|---|
@@ -64,28 +64,36 @@ pedido
 
 - **Los pedidos independientes corren en paralelo** (modo default), hasta 3 a la vez, cada uno en su rama y su worktree: si no dependen entre sí, no tocan los mismos módulos y no crean migraciones los dos.
 - **Los que dependen de otro esperan en la cola** hasta que ese otro se mergee. Ante la duda, también esperan. El orden de llegada no frena: el quinto puede salir antes que el cuarto.
+- **El tamaño ajusta el proceso.** Trivial (rename, texto, config, sin lógica nueva): sin brief, subagentes ni mutaciones, y no frena a esperar respuesta. Normal: el flujo completo. Riesgo alto (auth, pagos, permisos, migraciones destructivas, datos masivos): el flujo completo y el merge espera tu OK.
+- **La guardia hace cumplir las reglas de git.** Hooks de git (y, en Claude Code, un hook de herramientas) frenan al agente si intenta pushear a `main`, forzar un push, reescribir historia o saltear los hooks. Sin la guardia en OK, `/hd` no arranca.
 - **Nada bloquea, salvo la falta de tests.** Entra cualquier cambio: un rename, un bug, una migración, una dependencia, una feature o un rediseño. Si es grande, riesgoso o mezcla objetivos, se registra el riesgo y se sigue. Si conviene partirlo, se te propone una vez.
 - **Seguridad de ejecución.** No se aplican migraciones ni comandos contra producción sin tu autorización, y no se reescribe la historia de git.
-- **Sin comentarios en el código ni en los tests.** Lo que haya que explicar va al registro.
+- **Comentarios, solo de *por qué*.** Lo nuevo no lleva comentarios que digan *qué* hace; sí los de *por qué* (un workaround, una restricción externa). Los que ya existen no se tocan.
 - **Honestidad en la entrega.** No dice que compila, que pasa el lint ni que "pasa la suite" si no lo corrió: en local corrieron los tests afectados, y la suite completa es lo que diga la CI. Las capturas muestran cómo se ve, no prueban el comportamiento.
 
 ### El registro
 
 Cada pedido deja su registro: qué se pidió y en qué palabras, por qué, las preguntas, el alcance, el riesgo, los agentes, la revisión, los tests, las mutaciones y el resultado. El chat se pierde; el registro queda.
 
+### Métricas
+
+Cada registro lleva una línea de **Métricas** (duración, tamaño, modo, preguntas, correcciones, mutaciones, CI en rojo y commits). `hdm.py stats` resume los últimos pedidos: mediana de duración por tamaño, preguntas por pedido, mutaciones sobrevivientes y **posibles escapes** (commits `fix` o `revert` en los 14 días siguientes sobre los mismos archivos). Sirve para saber si un cambio al framework mejora algo, en vez de adivinarlo.
+
 ### La memoria: Hiper-Driven-Memory
 
-La memoria persistente del proyecto, en SQLite. La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**.
+La memoria persistente del proyecto, en archivos JSONL de texto. La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**.
 
-- **Una base por proyecto**, en `.hd/hiper-driven-memory.db`. No hay una base común, así que el trabajo y lo personal no se mezclan. Se versiona con el repo: la tiene cualquiera que lo clone.
+- **Una por proyecto**, en `.hd/memoria.jsonl` y `.hd/documentos.jsonl`. No hay una memoria común, así que el trabajo y lo personal no se mezclan. Se versiona con el repo: la tiene cualquiera que lo clone, y se revisa en los PR como cualquier diff.
+- **Sin conflictos entre ramas**: cada cambio agrega líneas (`merge=union`), así que dos pedidos en paralelo que anotan a la vez se mergean solos.
+- **Lo vencido sale cuando querés**: dar de baja una entrada agrega una línea y deja de aparecer; `hdm.py compactar` la saca del archivo (queda en el historial de git).
 - **Guarda solo lo que importa**: tus decisiones, las reglas de negocio, los hechos verificados en el código, qué se cambió y el registro de cada pedido. Ni conversaciones ni comandos.
 - **Lee poco**: en cada conversación, las entradas fijas (8 KB como mucho). El resto se busca y vuelven las pocas que tienen que ver.
 - **Lo vencido no confunde**: una decisión nueva reemplaza a la anterior, que deja de aparecer.
 - **Sin servidor ni dependencias**: un script de Python con la biblioteca estándar.
 
-**Se crea con `/hd-init-memory`**, una vez por proyecto y solo a mano. Lee los `.md` de memoria, registros, briefs y reportes, los pasa a la base, verifica que no falte nada y, **con tu OK**, los borra. Quedan enteros en un archivo histórico aparte.
+**Se crea con `/hd-init-memory`**, una vez por proyecto y solo a mano. Lee los `.md` de memoria, registros, briefs y reportes, los pasa a la memoria, verifica que no falte nada y, **con tu OK**, los borra. Quedan enteros en un archivo histórico aparte.
 
-Si el proyecto no tiene la base, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
+Si el proyecto tenía la memoria vieja en SQLite, `/hd` lo detecta y te propone pasarla a JSONL con `hdm.py migrar`. No migra si hay pedidos sin cerrar o ramas sin mergear que anotaron en la base vieja: te dice cuáles, porque esas notas se perderían. Si no tiene memoria, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
 
 ## La suite de tests: `hd-suite-test`
 
@@ -93,7 +101,7 @@ Si el proyecto no tiene la base, `/hd` no la crea: sigue con los `.md` de `.hd/`
 
 Tiene dos modos:
 
-- **Mínimo**, el de `/hd`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
+- **Infraestructura**, el de `/hd`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
 - **Completo**, solo a mano: crea o completa la suite de un repo, o de varios repos conectados.
 
 Cómo trabaja el completo:
@@ -116,7 +124,7 @@ Cada pedido va en **su propia rama**, con un nombre que dice de qué trata (`fea
 |---|---|
 | **Quién crea la rama** | `/hd`, o `hd-suite-test` invocada a mano. Si quedó una de antes con trabajo sin integrar, te pregunta qué hacer. |
 | **Qué se pushea** | Solo las ramas de los pedidos. **Nunca** directo a la rama base, y **nunca `--force`.** |
-| **Cómo se integra** | Con un PR por pedido a la rama base, que se mergea solo cuando sus checks están en verde. Los merges van de a uno: los PR que siguen abiertos se actualizan y vuelven a pasar la CI. |
+| **Cómo se integra** | Con un PR por pedido a la rama base, que se mergea solo cuando sus checks están en verde (y con tu OK, si es de riesgo alto). Los merges van de a uno: los PR que siguen abiertos se actualizan y vuelven a pasar la CI. |
 | **`main` o `master`** | **Ni PR, ni merge, ni push sin que lo autorices en esa conversación.** Ningún documento ni autorización anterior alcanza. |
 | **Paso a producción** | Solo si lo pedís: PR de tu rama a `main`, vigilante y merge en verde. Mientras esa CI corre no se cambia nada y los pedidos nuevos se apilan, salvo que pidas no esperar. |
 | **Sin CI** | El PR queda abierto y decidís vos. |
@@ -128,18 +136,24 @@ Cada pedido va en **su propia rama**, con un nombre que dice de qué trata (`fea
 hiper-driven/
 ├── README.md
 ├── LICENSE
+├── tests/                      # tests del propio framework (unittest)
 └── skills/                     # cada skill es autocontenida: copiás la carpeta y listo
     ├── hd/                     # El flujo, con sus dos modos: default (subagentes) y mínimo
-    │   ├── SKILL.md
+    │   ├── SKILL.md            # el núcleo: se carga en cada /hd
+    │   ├── minimo.md           # el modo mínimo
+    │   ├── paralelo.md         # varios pedidos a la vez y la cola
     │   ├── debug.md            # bugs: causa raíz y test de regresión antes que el fix
+    │   ├── frontend.md         # prototipo y capturas
+    │   ├── modelos.md          # qué modelo usa cada rol
+    │   ├── produccion.md       # paso de la rama base a producción
     │   ├── memoria-md.md       # la memoria en .md, para proyectos sin base
     │   ├── reference.md        # atajos habituales y por qué no valen
-    │   └── templates/          # briefs por rol, memoria (hdm.py), capturas (inspeccion-visual.mjs), cierre del PR (pr.sh)
+    │   └── templates/          # briefs, registro, entrega, memoria (hdm.py), capturas (inspeccion-visual.mjs), PR (pr.sh), guardia/
     ├── hd-init-memory/         # Crea la Hiper-Driven-Memory del proyecto, a mano
     │   ├── SKILL.md
     │   └── templates/          # importador de los .md (importar.py)
     └── hd-suite-test/          # Los tests automáticos del repo
-        ├── SKILL.md            # premisa, modo mínimo (lo usa hd), tests afectados y CI
+        ├── SKILL.md            # premisa, modo infraestructura (lo usa hd), tests afectados y CI
         ├── completo.md         # modo completo, a mano
         ├── reglas.md           # reglas de los tests, para los agentes del modo completo
         ├── reference.md        # atajos habituales y por qué no valen
@@ -154,7 +168,17 @@ Las skills usan el formato portable `SKILL.md` (frontmatter YAML + markdown), co
 - **DeepSeek Harness**: copiá las carpetas a tu directorio de skills y cargalas con la herramienta `skill`.
 - **Cualquier otro agente**: el contenido es markdown puro; referenciarlo o pegarlo al inicio del trabajo funciona igual.
 
+**La guardia (obligatoria)**: la primera vez que corre `/hd` en un repo, instala los hooks de git con `python <skills>/hd/templates/guardia/guardia.py instalar` (quedan en `.git/`, no se versionan, y un hook que ya existía se sigue corriendo como `<hook>.local`). Los hooks solo actúan con `HD_AGENTE=1` en el entorno del agente: vos, usando git a mano, no te enterás.
+
+- **Claude Code**: `guardia.py claude` deja `HD_AGENTE=1` y el hook PreToolUse en `.claude/settings.local.json`; reiniciá la sesión.
+- **Otro harness**: arrancá el agente con `HD_AGENTE=1` en el entorno.
+- **Con husky u otro gestor que usa `core.hooksPath` versionado**, el instalador no pisa nada. En cada hook (`pre-push`, `pre-rebase`, `reference-transaction`) sumá al principio, para `pre-push` y `reference-transaction`: `entrada=$(cat); if [ "$HD_AGENTE" = 1 ]; then printf '%s\n' "$entrada" | sh "$(git rev-parse --git-common-dir)/hd-guardia/<hook>" "$@" || exit 1; fi` (y usá `$entrada` en lugar de la entrada estándar en el resto del hook); para `pre-rebase`: `[ "$HD_AGENTE" = 1 ] && { sh "$(git rev-parse --git-common-dir)/hd-guardia/pre-rebase" || exit 1; }`. La lógica la copia `guardia.py instalar`.
+
 **Si tenías instalada una versión anterior**, borrá de tu directorio de skills `hd-discovery`, `hd-spec`, `hd-implement`, `hd-review`, `hd-close`, `hd-logic-comprehension`, `hd-fast-implement` (que ahora es `hd`) y `hd-debug` (que ahora está dentro de `hd`).
+
+## Tests del framework
+
+`python -m unittest discover tests` (solo la biblioteca estándar, más git y bash). Cubren la memoria (`hdm.py`, incluido el merge entre ramas y la migración desde SQLite), el importador, la guardia, el hook de Claude Code y las puertas de `pr.sh`. La CI los corre en cada PR.
 
 ## Contribuir
 
