@@ -7,13 +7,14 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | Excusa | Realidad |
 |---|---|
 | "Es un cambio rápido, los tests los salteo" | HD resigna planificación, no la red de tests. Sin tests, el próximo cambio rompe este sin que nadie se entere. |
-| "Es un cambio chico, lo hago yo directo sin subagentes" | Si es trivial, sí. Si tiene lógica, en el modo default el que implementa no es el que testea ni el que revisa. |
-| "Estoy en modo mínimo, pero para investigar lanzo un subagente" | Mínimo es ninguno, para nada. Lo investigás vos. |
-| "La última vez eligió mínimo, arranco así" | El modo se pregunta en cada invocación y no se recuerda. |
+| "Es un cambio chico, escribo yo el código y los tests" | El código, sí. Los tests, no, salvo que sea trivial: si entendiste mal una regla, el error queda en los dos y todo da verde. |
+| "Lanzo un dev por las dudas" | En un pedido normal y suelto ya tenés el contexto: un dev lo relee entero. El dev es para lo extenso o para varios pedidos. |
+| "Tengo tres pedidos chicos, los hago yo de a uno" | Con más de uno, un dev por pedido: si no, tu contexto crece con cada uno y cada turno lo relee todo. |
 | "Le paso el diff al test para que sepa qué esperar" | En el primer tiempo, el test escribe desde el brief, sin mirar el código. Si lee la implementación, certifica lo que haya, bug incluido. |
 | "El test diverge del código, ajusto el esperado" | El brief decide. Si el código no lo cumple, se corrige el código. |
-| "Escribo yo el test que falta, es una línea" | El orquestador no escribe producción ni tests: lo devuelve al agente con la lista concreta. |
-| "Las mutaciones son caras, las salteo" | Son hasta 5, con tests de 5 s como tope: cuestan segundos. Una mutación viva es una regla que nadie protege. |
+| "Escribo yo el test que falta, es una línea" | Los tests los escribe `test-<slug>`: se lo devolvés con la lista concreta. |
+| "Le pido las mutaciones al que escribió los tests" | Va a elegir las que ya sabe que mueren. Las elegís vos, donde creas que ningún test se entera. |
+| "Las mutaciones son caras, las salteo" | Son hasta 5 y las corre un script: cuestan segundos. Una mutación viva es una regla que nadie protege. |
 | "La mutación sobrevivió, pero el código está bien" | El código puede estar bien hoy; lo que falta es el test que avise el día que se rompa. Una ronda para matarla; si sigue viva, va a la entrega. |
 | "Estoy en Claude Code, uso Sonnet y Haiku sin preguntar" | Los modelos los elige el humano, una vez por proyecto. Si en `.claude/` hay una skill o un script de Ollama, DeepSeek u otro, se ofrece: puede querer ahorrar el límite de Claude. |
 | "Los modelos ya están en la memoria, pero apareció una skill de Ollama; sigo igual" | Una opción nueva se ofrece una vez. El humano decide si cambia. |

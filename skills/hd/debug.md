@@ -16,9 +16,9 @@ El trabajo se reparte:
 
 - **El orquestador** investiga la causa raíz (Fases 1 a 3: puede correr lo que haga falta para reproducir) y la deja en el brief con `archivo:línea`. Después del fix corre los tests afectados.
 - **`test-<slug>`** escribe el test que reproduce el bug y lo corre sobre el código actual: tiene que fallar por esa causa. Después del fix, corre sus archivos.
-- **`dev-<slug>`** aplica el fix (Fase 4) con el rojo ya confirmado. No corre tests.
+- **El fix** (Fase 4) lo escribe quien diga la tabla de `SKILL.md`, el orquestador o `dev-<slug>`, con el rojo ya confirmado.
 
-En el modo mínimo lo hace todo el orquestador, en el mismo orden. La suite completa nunca corre en local: la corre la CI en el PR.
+La suite completa nunca corre en local: la corre la CI en el PR.
 
 ## Fase 1 — Investigación de causa raíz
 
@@ -37,7 +37,7 @@ En el modo mínimo lo hace todo el orquestador, en el mismo orden. La suite comp
 
 - **Una sola hipótesis**, escrita y específica: "creo que la causa es X porque Y".
 - Cambio **mínimo** para probarla. Una variable por vez. Si no funcionó: hipótesis NUEVA — no apiles fixes.
-- Ese cambio y los logs de la Fase 1 son **temporales**: deshacé solo lo que agregaste vos, sin tocar cambios del humano, antes de despachar a los agentes. El fix lo escribe `dev-<slug>`.
+- Ese cambio y los logs de la Fase 1 son **temporales**: deshacé solo lo que agregaste vos, sin tocar cambios del humano, antes de despachar al test. El fix de verdad se escribe después del test en rojo.
 - Si no sabés, decilo: "no entiendo X". Investigar o preguntar es más rápido que pretender.
 
 ## Fase 4 — Implementación del fix

@@ -135,11 +135,13 @@ class Memoria(Base):
     def test_stats_resume_metricas_y_marca_posibles_escapes(self):
         sha = self.commit(self.proyecto, "src/a.py", "x = 1\n", "feat: a")
         self.commit(self.proyecto, "src/a.py", "x = 2\n", "fix: a se rompía")
-        registro = (f"**Pedido**: a\n**Métricas**: inicio=2026-12-01T10:00; fin=2026-12-01T10:30; tamaño=normal; modo=default; "
+        registro = (f"**Pedido**: a\n**Métricas**: inicio=2026-12-01T10:00; fin=2026-12-01T10:30; tamaño=normal; codigo=dev; "
                     f"rondas=1; preguntas=3; correcciones=1; mutaciones=4/5; ci_rojos=0; commits={sha}\n")
         self.hdm("guardar", "pedidos/2026-12-01-1000-a", "--estado", "listo", entrada=registro)
         salida = self.hdm("stats").stdout
         self.assertIn("duración normal: mediana 30 min", salida)
+        self.assertIn("código del dev: 1 pedidos, mediana 30 min, 1.0 correcciones en promedio", salida)
+        self.assertNotIn("código del orquestador", salida)
         self.assertIn("mutaciones sobrevivientes: 20%", salida)
         self.assertIn("Posibles escapes (fix/revert en 14 días sobre los mismos archivos): 1 pedidos", salida)
 

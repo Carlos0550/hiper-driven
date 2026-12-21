@@ -12,6 +12,7 @@ HDM = RAIZ / "skills" / "hd" / "templates" / "hdm.py"
 IMPORTAR = RAIZ / "skills" / "hd-init-memory" / "templates" / "importar.py"
 GUARDIA = RAIZ / "skills" / "hd" / "templates" / "guardia"
 PR = RAIZ / "skills" / "hd" / "templates" / "pr.sh"
+MUTAR = RAIZ / "skills" / "hd" / "templates" / "mutar.py"
 
 
 def modulo(ruta, nombre):

@@ -5,54 +5,59 @@ description: "Flujo de trabajo Hiper-driven (HD): el humano decide y la sesión 
 
 # HD: `/hd`
 
-El humano dirige las decisiones; la sesión (el **orquestador**) pregunta, investiga, revisa, commitea, anota y entrega. Quién implementa y quién testea depende del **modo**.
+El humano dirige las decisiones; la sesión (el **orquestador**) pregunta, investiga, commitea, anota y entrega.
 
-## Modos
+## Quién hace qué
 
-| | **Default** | **Mínimo** |
+**Nadie verifica su propio trabajo.** Quien escribe el código no escribe sus tests: si entendió mal una regla, el mismo error queda en los dos y todo da verde. Cuántos agentes hacen falta sale de esta tabla; decilo en una línea.
+
+| Pedido | Código | Tests |
 |---|---|---|
-| Quién trabaja | Subagentes con contexto fresco, uno por rol; el orquestador coordina y revisa | El orquestador solo, de punta a punta: **ningún subagente, para nada** |
-| Varios pedidos | Los independientes, en paralelo | De a uno |
-| Cuándo conviene | Modelos que rinden mejor con tareas acotadas, o varios pedidos independientes | Modelos de frontera |
+| **Trivial** | Orquestador | Los afectados que ya existen |
+| **Normal**, uno solo | Orquestador: ya tiene el contexto | `test-<slug>` |
+| **Normal, extenso** (más de un módulo o unos 8 archivos) **o con otros pedidos** en curso o en la cola | `dev-<slug>`, uno por pedido | `test-<slug>`, uno por pedido |
+| **Riesgo alto** | Igual que en normal | `test-<slug>` y, antes del commit, `revisor-<slug>` |
 
-El modo **se pregunta en cada invocación**, con las preguntas del pedido, salvo que venga al invocar (`/hd minimo`); no se guarda ni se deduce. Si el harness no lanza subagentes, solo hay mínimo. **En el mínimo, leé `minimo.md`.** El default separa roles porque quien implementa y testea a la vez escribe tests que pasan con lo que hizo, bug incluido.
+Si el humano pide otra cosa, vale para ese pedido. El que ya empezó termina como empezó, aunque crezca.
 
 ```
 pedido
   1. preguntas ......... siempre, con lo asumido (hasta 10 por pedido, en rondas)
-  2. contexto y brief .. código, memoria, suite, rama, registro, brief  [+ prototipo si lo pidió]
-  3. implementación .... dev-<slug> ∥ test-<slug> (tests desde el brief, sin mirar el código)
-                         [bug: primero el test que reproduce, en rojo; después el dev]
-  4. tests y control ... test completa → revisión del orquestador → tests afectados → commit
-                         → mutaciones-<slug> → sobrevivientes: un test más, una ronda
+  2. contexto y brief .. código, memoria, suite, rama, registro, brief
+  3. implementación .... código (vos o dev-<slug>) ∥ test-<slug> (sin mirar el código)
+                         [bug: primero el test que reproduce, en rojo; después el fix]
+  4. tests y control ... test corre, completa y revisa el diff → tu revisión → tests afectados → commit
+                         → mutaciones → sobrevivientes: un test más, una ronda
   5. entrega ........... capturas (si cambió el frontend) → memoria y registro → push → PR → entrega
   6. cierre ............ vigilante → en verde: merge, borrar rama y worktree → sale la cola
 ```
 
 | Quién | Qué hace |
 |---|---|
-| **Orquestador** | Pregunta, investiga, anota, arma briefs, despacha, revisa, corre los tests afectados, commitea, pushea, entrega y cierra. **No escribe producción ni tests** (en el mínimo, sí) |
+| **Orquestador** | Todo lo demás. Código, según la tabla de arriba; **tests, nunca** |
 | `dev-<slug>` | Implementa el brief. No escribe ni corre tests |
-| `test-<slug>` | Escribe los tests desde el brief sin mirar la implementación; después los corre y completa la cobertura. No toca producción |
-| `mutaciones-<slug>` | Hasta 5 mutaciones de control. No corrige |
+| `test-<slug>` | Escribe los tests desde el brief sin mirar la implementación; después los corre, completa la cobertura y revisa el diff. No toca producción |
+| `revisor-<slug>` | Revisa el diff y los tests con contexto fresco. No corrige |
 | `proto-<slug>` / `research-<slug>` | Prototipo estático, si lo pidió / evidencia con `archivo:línea`, si el área es grande |
 
 Ningún subagente commitea. Los briefs salen de `templates/briefs.md`. El despacho es una línea: *"Sos `<agente>`. Leé y cumplí `<ruta del brief>`."* Los modelos de cada rol los elige el humano una vez por proyecto: si las fijas no tienen `[decidido] Modelos`, leé `modelos.md`.
 
+**Si el harness no lanza subagentes**, hacés todo vos, de a un pedido: los tests van **antes** que el código y la entrega dice `sin verificación independiente`.
+
 ## Tamaño del pedido
 
-En el primer mensaje del Paso 1, proponé el tamaño en una línea; el humano lo puede cambiar.
+Proponelo en una línea en el Paso 1; el humano lo puede cambiar.
 
 | Tamaño | Cuándo | Qué cambia |
 |---|---|---|
-| **Trivial** | Rename, texto, config o estilos, **sin lógica nueva** | Lo entendido y asumido en un mensaje, **y seguís sin esperar**. Lo hace el orquestador solo, en cualquier modo: sin brief, subagentes ni mutaciones; rama, tests afectados, registro y PR, igual. Si aparece lógica, pasa a normal y se avisa. |
+| **Trivial** | Rename, texto, config o estilos, **sin lógica nueva** | Lo entendido y asumido en un mensaje, **y seguís sin esperar**. Sin brief, subagentes ni mutaciones; rama, tests afectados, registro y PR, igual. Si aparece lógica, pasa a normal y se avisa. |
 | **Normal** | Todo lo demás | El flujo completo. |
 | **Riesgo alto** | Alguna señal de riesgo alto (ver "Riesgos que se registran") | El flujo completo, y el PR **espera el OK del humano** para mergearse (Paso 6). |
 
 ## Reglas fijas
 
 - **Siempre se pregunta antes de implementar** (Paso 1), salvo en los triviales.
-- **La suite completa nunca corre en local**: puede tardar de 20 a 50 minutos. En local, los tests afectados; la suite completa, la CI en el PR.
+- **La suite completa nunca corre en local** (20 a 50 minutos): la corre la CI en el PR. En local, los tests afectados.
 - **Comentarios, solo de *por qué*** (un workaround, una restricción externa, un "no cambiar por X"): nada que diga *qué* hace el código nuevo. **Los que ya existen no se tocan.**
 - **Cada pedido: su rama, su commit de código y tests, su registro y su PR.** Sin squash, amend, rebase, `reset --hard`, `checkout .`, `clean` ni `git add -A`.
 - **Todo queda anotado** en el registro y la memoria.
@@ -120,8 +125,8 @@ Al empezar, `contexto` (fijas y pedidos sin cerrar). En el Paso 2, `buscar "<pal
 
 - **Hasta 10 por pedido**, en rondas de hasta 4; lo caro de revertir (esquema, datos, contratos, permisos, dinero) se pregunta siempre. **También en el camino**, cuando aparece una duda que cambia el resultado o un `NECESITA_CONTEXTO`.
 - No preguntes lo que responde el código o la memoria, ni detalles sin consecuencias: decidilos y anotalos. "No sé" → lo conservador, anotado.
-- **Configuración** (no cuenta para el tope): el modo; si toca frontend y la memoria no lo dice, si quiere **prototipo** (sí / no / nunca en este proyecto); si falta el runner o la CI, cuál usar (ver `hd-suite-test`); los modelos (`modelos.md`).
-- **Cada respuesta va a la memoria el mismo turno**, salvo el modo. Las asunciones confirmadas, como decisión del humano; las demás, `sin confirmar`, y se repiten en la entrega.
+- **Configuración** (no cuenta para el tope): si toca frontend y la memoria no lo dice, si quiere **prototipo** (sí / no / nunca en este proyecto); si falta el runner o la CI, cuál usar (ver `hd-suite-test`); los modelos (`modelos.md`).
+- **Cada respuesta va a la memoria el mismo turno**. Las asunciones confirmadas, como decisión del humano; las demás, `sin confirmar`, y se repiten en la entrega.
 
 ## Paso 2 — Contexto, registro y brief
 
@@ -134,30 +139,28 @@ Al empezar, `contexto` (fijas y pedidos sin cerrar). En el Paso 2, `buscar "<pal
 5. **Migraciones**: se escriben en el cambio; se aplican solo donde diga el humano.
 6. **Si es un bug** (o build o lint roto, comportamiento inesperado, performance): leé `debug.md` y encontrá la causa raíz antes del brief. Va con `archivo:línea`.
 7. **Registro**: abrilo con `templates/registro.md`, `en-curso`.
-8. **Briefs** en `<trabajo>/briefs/`, desde `templates/briefs.md`, con el **comportamiento esperado** regla por regla y sus casos borde.
+8. **Briefs** en `<trabajo>/briefs/`, desde `templates/briefs.md`, con el **comportamiento esperado** regla por regla y sus casos borde. Escribilo **antes que el código**, también si lo implementás vos.
 9. **Prototipo**, si lo pidió: leé `frontend.md`. No se implementa hasta que lo apruebe.
 
 ## Paso 3 — Implementación
 
-**`dev-<slug>` y `test-<slug>` en un mismo mensaje**, en segundo plano. El dev implementa y reporta `NECESITA_CONTEXTO` en vez de inventar. El test escribe desde el comportamiento esperado, **sin mirar la implementación** y sin correr nada.
+**`test-<slug>` arranca en segundo plano, a la vez que el código.** Escribe desde el brief, **sin mirar la implementación** y sin correr nada. Mientras, el código lo escribís vos, o `dev-<slug>`, despachado en el mismo mensaje. Si implementando cambia una interfaz o una regla del brief, avisale al test.
 
-**Si es un bug**: primero el test que lo reproduce, corrido sobre el código actual: **tiene que fallar** por la causa del brief. Con ese rojo, se despacha el dev.
+**Si es un bug**: primero el test que lo reproduce, corrido sobre el código actual: **tiene que fallar** por la causa del brief. Con ese rojo, se escribe el fix.
 
 ## Paso 4 — Tests, revisión y mutaciones
 
-Nada se commitea sin sus tests.
-
-1. **`test-<slug>`, segundo tiempo** (el mismo agente, con el dev terminado): corre sus archivos, corrige **el test** si está mal y, si el código hace otra cosa que el brief, lo deja rojo como `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`. Completa la cobertura con las reglas de `hd-suite-test` (ver el punto 3).
-2. **Revisión del orquestador** (sos el revisor independiente): `git diff` con el brief al lado.
+1. **`test-<slug>`, segundo tiempo** (el mismo agente, con el código terminado): corre sus archivos, corrige **el test** si está mal y, si el código hace otra cosa que el brief, lo deja rojo y lo reporta como `diverge`. Completa la cobertura con las reglas de `hd-suite-test` y revisa el diff contra el brief.
+2. **Tu revisión**: `git diff` con el brief al lado, tests y código, también si lo escribiste vos. En riesgo alto, además, `revisor-<slug>`.
    - El diff es exactamente el pedido: sin cambios fuera de alcance, refactors colados, restos de debug, comentarios de *qué* ni comentarios viejos borrados.
    - Cada regla tiene su test y **el esperado sale del brief**, no del código.
    - Ningún test pasa siempre (assert vacío o trivial, unidad mockeada, `try` que traga, test que no llama al cambio).
    - Las divergencias se resuelven a favor del brief: se corrige el código, nunca el esperado.
 
-   Lo que falle vuelve al agente que corresponde, en **una ronda**, con la lista concreta. Un test viejo roto: si protegía una regla que el pedido cambia a propósito, se actualiza y se anota **comportamiento cambiado a pedido**; si no, el que está mal es el cambio.
+   Lo que falle vuelve a quien lo escribió, en **una ronda**, con la lista concreta: los tests, siempre a `test-<slug>`. Un test viejo roto: si protegía una regla que el pedido cambia a propósito, se actualiza y se anota **comportamiento cambiado a pedido**; si no, el que está mal es el cambio.
 3. **Tests afectados** con cobertura y duraciones (los del cambio, los de los archivos tocados y los de sus consumidores): **verde** (salvo rojos del baseline con la misma firma), **90% de las líneas del diff** (diff-cover), **cada rama nueva o modificada** (`if`, `?:`, `case`, `catch`, early return) **con un test por lado**, **nada por encima de 5 s**.
 4. **Commit**: solo las rutas del cambio y sus tests, con la convención del repo o `<tipo>: <resumen>`. Anotá el SHA.
-5. **`mutaciones-<slug>`** sobre el commit: hasta 5 reglas, las de dinero, permisos y datos primero; una mutación mínima por regla, tests afectados, `git restore -- <archivo>`, y al final `git diff --quiet` sobre el cambio. Cada una **muere**, **sobrevive** o es **inválida**. Las sobrevivientes vuelven a `test-<slug>` en una ronda (commit `test: <slug> — tests de mutaciones`) y se re-aplican una vez; lo que siga vivo va al riesgo y a la entrega. Hasta que terminan, nadie más toca ese árbol.
+5. **Mutaciones** sobre el commit. Controlan los tests, así que **las elegís vos, no quien los escribió**: hasta 5 reglas, las de dinero, permisos y datos primero, y una mutación mínima por regla, donde creas que ningún test se entera. `python <carpeta de esta skill>/templates/mutar.py --desde <trabajo>/mutaciones.jsonl -- <tests afectados>` las aplica, corre y revierte (formato: `mutar.py -h`). Cada una **muere**, **sobrevive** o es **inválida** (también si murió por no compilar: cambiala). Las sobrevivientes van a `test-<slug>` en una ronda (otro commit) y se re-aplican una vez; lo que siga vivo va al riesgo y a la entrega. Mientras, nadie más toca ese árbol.
 
 Si los tests afectados no quedan en verde, **no está listo**: se entrega con el test rojo y lo intentado.
 

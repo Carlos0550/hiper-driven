@@ -702,6 +702,14 @@ def cmd_stats(a):
             por_tamano.setdefault(datos.get("tamaño", "?"), []).append(dur)
     for tamano, durs in sorted(por_tamano.items()):
         print(f"  duración {tamano}: mediana {statistics.median(durs):.0f} min ({len(durs)} pedidos)")
+    for quien in ("orquestador", "dev"):
+        suyos = [d for _, d in filas if d.get("codigo") == quien]
+        durs = [v for v in map(minutos, suyos) if v is not None]
+        correcciones = [v for v in (numero(d.get("correcciones")) for d in suyos) if v is not None]
+        if suyos:
+            print(f"  código del {quien}: {len(suyos)} pedidos"
+                  + (f", mediana {statistics.median(durs):.0f} min" if durs else "")
+                  + (f", {statistics.mean(correcciones):.1f} correcciones en promedio" if correcciones else ""))
     for clave, nombre in (("preguntas", "preguntas por pedido"), ("rondas", "rondas de preguntas"),
                           ("correcciones", "correcciones en la revisión"), ("ci_rojos", "CI en rojo antes del verde")):
         valores = [v for v in (numero(d.get(clave)) for _, d in filas) if v is not None]
