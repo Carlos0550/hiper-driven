@@ -44,9 +44,19 @@ pedido
 
 Los briefs salen de `templates/briefs.md`. El despacho es una línea: *"Sos `<agente>`. Leé y cumplí `<ruta del brief>`."* Los modelos de cada rol los elige el humano una vez por proyecto: si las fijas no tienen `[decidido] Modelos`, leé `modelos.md`.
 
+## Tamaño del pedido
+
+En el primer mensaje del Paso 1, proponé el tamaño en una línea; el humano lo puede cambiar.
+
+| Tamaño | Cuándo | Qué cambia |
+|---|---|---|
+| **Trivial** | Rename, texto, config o estilos, **sin lógica nueva** | Lo que entendiste y asumís, en un mensaje, **y seguís sin esperar**; si objeta, corregís. Lo hace el orquestador solo, en cualquier modo: sin brief, subagentes ni mutaciones. Rama, tests afectados en verde, registro y PR, igual. Si aparece lógica, pasa a normal y se avisa. |
+| **Normal** | Todo lo demás | El flujo completo. |
+| **Riesgo alto** | Alguna señal de la tabla de riesgos: migración destructiva o datos masivos, auth, permisos o pagos, deploy o secretos | El flujo completo, y el PR **espera el OK del humano** para mergearse (Paso 6). |
+
 ## Reglas fijas
 
-- **Siempre se pregunta antes de implementar** (Paso 1).
+- **Siempre se pregunta antes de implementar** (Paso 1), salvo en los triviales.
 - **La suite completa nunca corre en local**: puede tardar de 20 a 50 minutos. En local, los tests afectados; la suite completa, la CI en el PR.
 - **Ningún comentario en el código ni en los tests.** Lo que haya que explicar va al registro. Si un archivo tocado trae comentarios, se borran en ese cambio (salvo directivas de herramienta, shebang y licencia) y se anota.
 - **Cada pedido: su rama, su commit de código y tests, su registro y su PR.** Sin squash, amend, rebase, `reset --hard`, `checkout .`, `clean` ni `git add -A`.
@@ -116,9 +126,9 @@ La escribe **solo el orquestador**, el mismo turno en que pasa cada cosa. Los su
 
 ## Paso 1 — Preguntas
 
-**Siempre, aunque el pedido parezca claro.** Antes, mirá por encima la memoria y el código que toca: lo justo para preguntar en concreto. Después, **un solo mensaje** con:
+**Siempre, aunque el pedido parezca claro** (en los triviales, sin esperar respuesta). Antes, mirá por encima la memoria y el código que toca: lo justo para preguntar en concreto. Después, **un solo mensaje** con:
 
-1. **Lo que entendiste**, en una o dos líneas.
+1. **Lo que entendiste**, en una o dos líneas, y el **tamaño** que proponés.
 2. **Lo que asumís**: lo que el pedido no dice y ibas a dar por hecho (alcance, regla de negocio, casos borde, datos, permisos, compatibilidad, qué queda afuera), con la alternativa. Primero lo caro de revertir; solo lo que importa.
 3. **Las preguntas**: lo que solo el humano sabe o decide, con opciones y tu recomendación. Si no queda duda real, preguntá si las asunciones están bien.
 

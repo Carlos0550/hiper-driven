@@ -10,6 +10,7 @@
 **Asumido**: <qué> — confirmado por el humano | sin confirmar, una por línea
 **Comportamiento esperado**: <regla por regla, con los casos borde> (solo en el modo mínimo; en el default va en el brief)
 **Alcance**: <archivos, módulos o repos>
+**Tamaño**: trivial | normal | riesgo alto
 **Riesgo**: bajo | medio | alto — <motivos de la tabla>
 **Modo**: default | mínimo
 **Rama**: <rama> (desde <rama base> @ <sha>) — <checkout principal | worktree <ruta>>

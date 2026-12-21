@@ -7,7 +7,7 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | Excusa | Realidad |
 |---|---|
 | "Es un cambio rápido, los tests los salteo" | HD resigna planificación, no la red de tests. Sin tests, el próximo cambio rompe este sin que nadie se entere. |
-| "Es un cambio chico, lo hago yo directo sin subagentes" | En el modo default, el que implementa no es el que testea ni el que revisa. Si el humano quería que lo hagas solo, elegía el mínimo. |
+| "Es un cambio chico, lo hago yo directo sin subagentes" | Si es trivial, sí. Si tiene lógica, en el modo default el que implementa no es el que testea ni el que revisa. |
 | "Estoy en modo mínimo, pero para investigar lanzo un subagente" | Mínimo es ninguno, para nada. Lo investigás vos. |
 | "La última vez eligió mínimo, arranco así" | El modo se pregunta en cada invocación y no se recuerda. |
 | "Le paso el diff al test para que sepa qué esperar" | En el primer tiempo, el test escribe desde el brief, sin mirar el código. Si lee la implementación, certifica lo que haya, bug incluido. |
@@ -17,7 +17,9 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "La mutación sobrevivió, pero el código está bien" | El código puede estar bien hoy; lo que falta es el test que avise el día que se rompa. Una ronda para matarla; si sigue viva, va a la entrega. |
 | "Estoy en Claude Code, uso Sonnet y Haiku sin preguntar" | Los modelos los elige el humano, una vez por proyecto. Si en `.claude/` hay una skill o un script de Ollama, DeepSeek u otro, se ofrece: puede querer ahorrar el límite de Claude. |
 | "Los modelos ya están en la memoria, pero apareció una skill de Ollama; sigo igual" | Una opción nueva se ofrece una vez. El humano decide si cambia. |
-| "El pedido está clarísimo, arranco" | Siempre hay una ronda. Como mínimo, va lo que estás asumiendo: si una asunción está mal, sale barata ahora y cara al final. |
+| "El pedido está clarísimo, arranco" | Si tiene lógica, no es trivial: hay una ronda y se espera. Como mínimo va lo que estás asumiendo: si una asunción está mal, sale barata ahora y cara al final. |
+| "Es trivial, aunque cambia una condición" | Una condición es lógica: es normal. Trivial es rename, texto, config o estilos. |
+| "Es trivial, no hace falta rama ni PR" | El tamaño aligera las preguntas, el brief y las mutaciones. La rama, los tests afectados, el registro y el PR van siempre. |
 | "Lo asumo y lo cuento en la entrega" | En la entrega ya está construido encima. Se pregunta cuando aparece. |
 | "Ya pregunté 2 cosas, no quiero molestar" | El tope es 10 por pedido. Si aparece una duda que cambia el resultado, se pregunta. Lo que responde el código, no. |
 | "Pregunto todo, por las dudas" | Se pregunta lo que solo el humano sabe o decide, y se listan las asunciones que importan. Los detalles de implementación los decidís vos y los anotás. |

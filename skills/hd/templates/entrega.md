@@ -2,6 +2,7 @@
 
 ```
 **Cambio**: <2-3 líneas de qué se hizo y por qué>
+**Tamaño**: trivial | normal | riesgo alto
 **Modo**: default | mínimo
 **Rama**: <rama> (desde <rama base>) — push <ok | sin remote | falló>
 **Commits**: <sha> — <mensaje> (uno por línea)
