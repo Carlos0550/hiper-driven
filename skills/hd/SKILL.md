@@ -194,7 +194,7 @@ Si los tests afectados no quedan en verde, **no está listo**: se entrega con el
 ## Paso 5 — Entrega
 
 1. **Capturas**, si el diff cambia algo visible: leé `frontend.md`.
-2. **Registro y memoria**: el registro queda `listo` o `no-listo` y el `[cambio]` en la memoria. Un commit por pedido: `docs: <slug> — registro`.
+2. **Registro y memoria**: el registro queda `listo` o `no-listo`, con su línea de **Métricas** completa, y el `[cambio]` en la memoria. Un commit por pedido: `docs: <slug> — registro`.
 3. **Push** de la rama de trabajo (`git push --set-upstream <remote> <rama>`): el único push del flujo, nunca a la base, nunca `--force`. Sin remote, se avisa y se entrega igual.
 4. **PR** a la rama base, antes de entregar, para que el link vaya en el mensaje (Paso 6). No se espera la CI.
 5. **Entrega** con `templates/entrega.md`, en una de tres formas: **"probalo"** (pasos exactos), **"está listo"** (trivial o autoexplicativo, cubierto y con las mutaciones muertas) o **"no está listo"** (el test rojo, su salida y lo intentado). La salida de los tests va tal cual.
@@ -217,7 +217,7 @@ Cada rama se cierra sola, apenas **su PR está en verde** en su último commit y
 | `SIN_CHECKS` | Sin CI no hay verde: el PR queda abierto y decide el humano. |
 | Otro | No fuerces nada (`--admin`, `-D`, `stash`): contá qué quedó y qué falta. |
 
-4. **Borrá `<trabajo>`**, salvo lo que el humano todavía tenga que mirar.
+4. **Borrá `<trabajo>`**, salvo lo que el humano todavía tenga que mirar. Si hubo `ROJO`, actualizá `ci_rojos` en las métricas del registro (`hdm.py guardar`).
 5. **Avisá en una línea**: PR mergeado, dónde quedó el checkout principal y qué sale de la cola; si no se cerró, por qué.
 
 - El árbol se conserva hasta el merge; a una rama con PR abierto solo suben correcciones de la CI.

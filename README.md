@@ -73,6 +73,10 @@ pedido
 
 Cada pedido deja su registro: qué se pidió y en qué palabras, por qué, las preguntas, el alcance, el riesgo, los agentes, la revisión, los tests, las mutaciones y el resultado. El chat se pierde; el registro queda.
 
+### Métricas
+
+Cada registro lleva una línea de **Métricas** (duración, tamaño, modo, preguntas, correcciones, mutaciones, CI en rojo y commits). `hdm.py stats` resume los últimos pedidos: mediana de duración por tamaño, preguntas por pedido, mutaciones sobrevivientes y **posibles escapes** (commits `fix` o `revert` en los 14 días siguientes sobre los mismos archivos). Sirve para saber si un cambio al framework mejora algo, en vez de adivinarlo.
+
 ### La memoria: Hiper-Driven-Memory
 
 La memoria persistente del proyecto, en archivos JSONL de texto. La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**.

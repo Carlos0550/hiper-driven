@@ -1,4 +1,8 @@
-<!-- Registro de un pedido: lo abre el orquestador en el Paso 2 y lo completa en la entrega. -->
+<!-- Registro de un pedido: lo abre el orquestador en el Paso 2 y lo completa en la entrega.
+     La línea de Métricas va siempre con este formato (clave=valor; ...): la lee `hdm.py stats`.
+     inicio: al abrir el registro. fin: en la entrega. rondas y preguntas: las del Paso 1 y las del camino.
+     correcciones: las que la revisión devolvió a un agente (o te corregiste vos, en el mínimo).
+     ci_rojos: los ROJO del vigilante antes del verde; se actualiza en el cierre. commits: los del cambio y sus tests. -->
 
 ```md
 # <slug>
@@ -26,5 +30,6 @@
 **Capturas**: no aplica | <ruta> — <n> vistas × <anchos> — hallazgos del script: <n> | no se pudo (<motivo>)
 **Suite completa (CI)**: en el PR de la rama | sin CI
 **Resultado**: <qué quedó hecho y qué no>
+**Métricas**: inicio=<YYYY-MM-DDTHH:MM>; fin=<YYYY-MM-DDTHH:MM>; tamaño=<trivial|normal|riesgo-alto>; modo=<default|mínimo>; rondas=<n>; preguntas=<n>; correcciones=<n>; mutaciones=<muertas>/<total>; ci_rojos=<n>; commits=<sha>,<sha>
 ```
 ```
