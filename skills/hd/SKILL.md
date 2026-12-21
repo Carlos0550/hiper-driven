@@ -167,7 +167,7 @@ Mientras corren no hay turnos vacíos: los agentes avisan al terminar.
 
 Nada se commitea sin sus tests.
 
-1. **`test-<slug>`, segundo tiempo** (el mismo agente, con el dev terminado): corre sus archivos, corrige **el test** si está mal, y si el código hace otra cosa que el brief, queda rojo como `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`. Completa la cobertura de cada rama nueva o modificada del diff hasta 90% de líneas y ramas, con las reglas de `hd-suite-test` (un test por comportamiento, parametrizado, 3 s de objetivo y 5 de tope, sin red, `sleep` ni reloj real, mock del borde y no de la unidad, asserts que muerden).
+1. **`test-<slug>`, segundo tiempo** (el mismo agente, con el dev terminado): corre sus archivos, corrige **el test** si está mal, y si el código hace otra cosa que el brief, queda rojo como `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`. Completa la cobertura: **90% de las líneas del diff** y **cada rama nueva o modificada** (`if`, `?:`, `case`, `catch`, early return) con un test por lado, con las reglas de `hd-suite-test` (un test por comportamiento, parametrizado, 3 s de objetivo y 5 de tope, sin red, `sleep` ni reloj real, mock del borde y no de la unidad, asserts que muerden).
 2. **Revisión del orquestador** (sos el revisor independiente): `git diff` con el brief al lado.
    - El diff es exactamente el pedido: sin cambios fuera de alcance, refactors colados, restos de debug ni comentarios.
    - Cada regla tiene su test y **el esperado sale del brief**, no del código.
@@ -175,7 +175,7 @@ Nada se commitea sin sus tests.
    - Las divergencias se resuelven a favor del brief: se corrige el código, nunca el esperado.
 
    Lo que falle vuelve al agente que corresponde, en **una ronda**, con la lista concreta. Un test viejo roto: si protegía una regla que el pedido cambia a propósito, se actualiza y se anota **comportamiento cambiado a pedido**; si no, el que está mal es el cambio.
-3. **Tests afectados** con cobertura y duraciones (los del cambio, los de los archivos tocados y los de sus consumidores directos): **verde** (salvo rojos del baseline con la misma firma), **90% de líneas y ramas** sobre los archivos tocados, **nada por encima de 5 s**.
+3. **Tests afectados** con cobertura y duraciones (los del cambio, los de los archivos tocados y los de sus consumidores directos): **verde** (salvo rojos del baseline con la misma firma), **diff-cover con `--fail-under=90`** sobre las líneas del diff, **cada rama nueva con sus dos lados testeados** (lo revisás con las reglas del brief), **nada por encima de 5 s**.
 4. **Commit**: solo las rutas del cambio y sus tests, con la convención del repo o `<tipo>: <resumen>`. Anotá el SHA.
 5. **`mutaciones-<slug>`** sobre el commit: hasta 5 reglas, las de dinero, permisos y datos primero; una mutación mínima por regla, tests afectados, `git restore -- <archivo>`, y al final `git diff --quiet` sobre el cambio. Cada una **muere**, **sobrevive** o es **inválida**. Las sobrevivientes vuelven a `test-<slug>` en una ronda (commit `test: <slug> — tests de mutaciones`) y se re-aplican una vez; lo que siga vivo va al riesgo y a la entrega. Hasta que terminan, nadie más toca ese árbol.
 

@@ -21,7 +21,7 @@
 **Agentes**: <agente> (<modelo>) — <LISTO | TRABADO | ...>, uno por línea | ninguno (modo mínimo)
 **Revisión del orquestador**: <ok | n correcciones devueltas a <agente>: qué>
 **Tests**: <archivos de test nuevos o modificados> — <qué reglas cubren>
-**Tests afectados después**: <verdes>/<total>, cobertura de lo tocado <n>%, test más lento <s>
+**Tests afectados después**: <verdes>/<total>, cobertura del diff <n>% — ramas nuevas <cubiertas>/<total>, test más lento <s>
 **Mutaciones**: <muertas>/<total> — sobrevivientes: <regla, archivo:línea> | ninguna
 **Capturas**: no aplica | <ruta> — <n> vistas × <anchos> — hallazgos del script: <n> | no se pudo (<motivo>)
 **Suite completa (CI)**: en el PR de la rama | sin CI

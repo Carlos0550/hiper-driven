@@ -9,7 +9,7 @@
 **Archivos**: <código y tests, por repo>
 **Riesgo**: <bajo/medio/alto + el motivo que importa>
 **Agentes**: <dev, test, mutaciones…, con su modelo> | ninguno (modo mínimo)
-**Tests**: <n> nuevos/modificados — afectados <verdes>/<total> — cobertura de lo tocado <n>% — test más lento <s>
+**Tests**: <n> nuevos/modificados — afectados <verdes>/<total> — cobertura del diff <n>% — test más lento <s>
 **Mutaciones**: <muertas>/<total> — vivas: <regla> | ninguna
 **Capturas**: <ruta> (<n> vistas) — hallazgos: <...> | no aplica | no se pudo (<motivo>)
 **PR y suite completa (CI)**: <link> — vigilando | espera tu autorización (main) | sin CI

@@ -23,7 +23,7 @@ Monta los tests automáticos de un repo, para que arreglar o agregar algo no rom
 | **`hd`**, antes del cambio | falta el runner, la medición de cobertura o la CI | **infraestructura**: este archivo |
 | **El humano**, a mano | quiere crear o completar la suite del repo | **completo**: leé `completo.md` (en esta misma carpeta) y seguilo |
 
-**`hd` nunca corre el modo completo.** Que el repo tenga poca cobertura no dispara nada: en `hd`, el 90% se exige sobre lo que toca cada cambio.
+**`hd` nunca corre el modo completo.** Que el repo tenga poca cobertura no dispara nada: en `hd`, el 90% se exige sobre las líneas del diff de cada cambio.
 
 ## Modo infraestructura
 
@@ -32,10 +32,10 @@ Lo hace el orquestador de `hd`, sin subagentes y en pocos turnos, en la rama de 
 1. **Detectá** lenguaje, gestor de paquetes, runner, cobertura, comandos y CI. No corras la suite existente. El runner y la CI ya los eligió el humano en el Paso 1 de `hd`, o están en la memoria.
 2. **Runner, si falta**: como dependencia de desarrollo, con timeout de 5 s por test y un test humo. Si el repo ya tiene runner, no le impongas el timeout: puede poner en rojo tests que hoy pasan.
 3. **Cobertura, si falta**: la herramienta que corresponde al runner.
-4. **Comando de tests afectados** (`test:affected` o el equivalente), con el umbral de 90% **en ese comando**, no en la configuración compartida.
+4. **Comando de tests afectados** (`test:affected` o el equivalente) que deja el reporte para diff-cover, y el comando de diff-cover con `--fail-under=90` (ver "Tests afectados"). Sin umbrales en la configuración compartida.
 5. **CI, si falta**: ver "La CI". Exige los tests en verde e **informa** la cobertura, sin umbral: un repo que recién empieza no llega al 90% y quedaría siempre en rojo.
-6. **Probá lo que montaste**: el test humo pasa con el comando de tests afectados.
-7. **Anotá y commiteá**: `.hd/suite/estado.md` (runner, `Tests afectados:`, `Cobertura:`, `Suite completa:` solo en CI, y la CI), una entrada fija en la memoria, y el commit `hd(suite): infraestructura — <lo que se montó>`.
+6. **Probá lo que montaste**: el test humo pasa con el comando de tests afectados y diff-cover lee el reporte.
+7. **Anotá y commiteá**: `.hd/suite/estado.md` (runner, `Tests afectados:`, `Cobertura del diff:` con el comando de diff-cover, `Suite completa:` solo en CI, y la CI), una entrada fija en la memoria, y el commit `hd(suite): infraestructura — <lo que se montó>`.
 
 Después volvé a `hd`. No se mapea la app, no se escriben sus tests y no se corre la suite completa.
 
@@ -74,17 +74,28 @@ La respuesta va a la memoria: `[decidido] Suite <repo>: <runner> + <cobertura> �
 
 ## Tests afectados
 
-Es lo único que corre en local: los tests nuevos o modificados, los que cubren los archivos tocados y los de sus consumidores directos. La cobertura de lo tocado y las duraciones salen de esa misma corrida.
+Es lo único que corre en local: los tests nuevos o modificados, los que cubren los archivos tocados y los de sus consumidores directos. El reporte de cobertura y las duraciones salen de esa misma corrida.
 
-| Runner | Tests afectados | Cobertura de lo tocado |
+**El 90% se mide sobre las líneas del diff, no sobre los archivos enteros.** Tocar una línea de un archivo viejo al 20% no obliga a testear el archivo: obliga a cubrir lo que cambió. Se mide con [diff-cover](https://github.com/Bachmann1234/diff_cover), que lee el reporte de cualquier runner:
+
+```
+uvx diff-cover <reporte> --compare-branch=<remote>/<rama base> --fail-under=90
+```
+
+(o `pipx run diff-cover`; con varios reportes, se listan todos). Si las rutas del reporte no son relativas a la raíz del repo, se agrega `--src-roots <carpeta>`.
+
+| Runner | Tests afectados | Reporte para diff-cover |
 |---|---|---|
-| Vitest | `vitest related <archivos> --run` | `--coverage --coverage.include=<archivo>` (uno por archivo) `--coverage.thresholds.lines=90 --coverage.thresholds.branches=90` |
-| Jest | `jest --findRelatedTests <archivos>` | `--coverage --collectCoverageFrom=<archivo>` (uno por archivo) `--coverageThreshold='{"global":{"lines":90,"branches":90}}'` |
-| pytest | los archivos de test del área | `--cov=<módulo> --cov-branch --cov-fail-under=90` (un solo número, líneas y ramas juntas) |
-| `go test` | los paquetes tocados y los que los importan | `-coverpkg=<paquetes tocados>` |
-| JUnit (Gradle / Maven) | `--tests <clases>` / `-Dtest=<clases>` | JaCoCo filtrado a las clases tocadas |
-| xUnit | `dotnet test --filter <clases>` | coverlet con `Include` |
-| RSpec / Pest / PHPUnit | los archivos de test del área | SimpleCov / Xdebug, filtrados |
+| Vitest | `vitest related <archivos> --run` | `--coverage --coverage.reporter=lcov` → `coverage/lcov.info` |
+| Jest | `jest --findRelatedTests <archivos>` | `--coverage --coverageReporters=lcov` → `coverage/lcov.info` |
+| pytest | los archivos de test del área | `--cov=<módulo> --cov-branch --cov-report=xml` → `coverage.xml` |
+| `go test` | los paquetes tocados y los que los importan | `-coverprofile=cover.out` y `go run github.com/boumenot/gocover-cobertura@latest < cover.out > coverage.xml` |
+| JUnit (Gradle / Maven) | `--tests <clases>` / `-Dtest=<clases>` | JaCoCo en XML → `jacocoTestReport.xml` / `jacoco.xml` |
+| xUnit | `dotnet test --filter <clases>` | `--collect:"XPlat Code Coverage"` → `coverage.cobertura.xml` |
+| RSpec | los archivos de test del área | SimpleCov con `simplecov-cobertura` o `simplecov-lcov` |
+| Pest / PHPUnit | los archivos de test del área | `--coverage-clover clover.xml` |
+
+**diff-cover mide líneas, no ramas.** Las ramas nuevas o modificadas del diff (`if`, `?:`, `case`, `catch`, early return) se controlan en la revisión: cada una tiene un test por lado. Ejemplo: `descuento = total > 100 ? 10 : 0` necesita un caso con `total` mayor a 100 y otro menor o igual, aunque uno solo ya cubra la línea. Las mutaciones atrapan lo que se escape.
 
 Si el runner no calcula los afectados, la lista la arma quien corre: los tests de los archivos tocados más los de los archivos que los importan. No uses herramientas que necesiten una primera corrida completa para armar su índice (`pytest --testmon`).
 
