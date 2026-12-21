@@ -24,7 +24,7 @@ Solo usa la biblioteca estándar. No crea la memoria: eso lo hace hd-init-memory
   hdm.py revisar                     tope de fijas, parecidas, fuentes que no existen y si conviene compactar
   hdm.py compactar [--forzar]        reescribe los JSONL sin lo dado de baja (solo en la rama base, sin pedidos abiertos)
   hdm.py stats [-n 30]               métricas de los últimos pedidos y posibles escapes
-  hdm.py migrar                      pasa una base SQLite vieja (.hd/hiper-driven-memory.db) a JSONL
+  hdm.py migrar [--forzar]           pasa una base SQLite vieja (.hd/hiper-driven-memory.db) a JSONL (sin pedidos abiertos)
   hdm.py respaldar                   copia fuera del proyecto, solo si la memoria no está en git
   hdm.py exportar <carpeta>          todo a .md
 """
@@ -106,6 +106,14 @@ def buscar_base(desde=None):
 
 
 def buscar_vieja(desde=None):
+    """La base SQLite vieja, o None. Con HDM_DB se busca solo ahí: puede apuntar a la base, a su carpeta o a su memoria.jsonl."""
+    fijada = os.environ.get("HDM_DB")
+    if fijada:
+        ruta = Path(fijada).resolve()
+        if ruta.suffix == ".db" and ruta.name != NOMBRE_ARCHIVO:
+            return ruta if ruta.is_file() else None
+        vieja = (ruta.parent if ruta.suffix else ruta) / NOMBRE_VIEJO
+        return vieja if vieja.is_file() else None
     carpeta = Path(desde or os.getcwd()).resolve()
     casa = Path.home().resolve()
     for candidata in (carpeta, *carpeta.parents):
@@ -717,12 +725,32 @@ def cmd_stats(a):
     print("\n".join(sospechosos))
 
 
-def cmd_migrar(_):
+def pendientes_de_migrar(vieja, documentos):
+    """Lo que quedaría afuera de la migración: pedidos sin cerrar y anotaciones que todavía no llegaron a esta rama."""
+    carpeta = vieja.parent
+    motivos = [f"pedido {d['estado']}: {d['ruta']}" for d in documentos if d["ruta"].startswith("pedidos/") and d["estado"] in ABIERTOS]
+    cola = git(carpeta, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if cola:
+        motivos += [f"pedido en la cola: {p.stem}" for p in sorted(Path(cola, "hd-cola").glob("*.md"))]
+    ramas = git(carpeta, "for-each-ref", "--no-merged", "HEAD", "--format=%(refname)", "refs/heads", "refs/remotes") or ""
+    for rama in ramas.splitlines():
+        if git(carpeta, "log", "-1", "--format=%h", f"HEAD..{rama}", "--", vieja.name):
+            motivos.append(f"rama sin mergear que anotó en la base vieja: {rama.split('/', 2)[2]}")
+    aqui = git(carpeta, "rev-parse", "--show-toplevel")
+    prefijo = git(carpeta, "rev-parse", "--show-prefix") or ""
+    for renglon in (git(carpeta, "worktree", "list", "--porcelain") or "").splitlines():
+        arbol = renglon[len("worktree "):] if renglon.startswith("worktree ") else ""
+        if arbol and arbol != aqui and git(arbol, "status", "--porcelain", "--untracked-files=no", "--", prefijo + vieja.name):
+            motivos.append(f"worktree con anotaciones sin commitear: {arbol}")
+    return motivos
+
+
+def cmd_migrar(a):
     if buscar_base():
         raise Falla("Este proyecto ya tiene la memoria en JSONL")
     vieja = buscar_vieja()
     if not vieja:
-        raise Falla("No hay base SQLite vieja para migrar (.hd/hiper-driven-memory.db)")
+        raise Falla("No hay base SQLite vieja para migrar (.hd/hiper-driven-memory.db, o donde apunte HDM_DB)")
     carpeta = vieja.parent
     db = abrir_archivo(vieja)
     entradas = [dict(e) for e in db.execute("select * from entradas order by actualizada, id")]
@@ -731,6 +759,11 @@ def cmd_migrar(_):
     for f in db.execute("select grupo, palabra from sinonimos"):
         sinonimos.setdefault(f["grupo"], []).append(f["palabra"])
     db.close()
+    motivos = [] if a.forzar else pendientes_de_migrar(vieja, documentos)
+    if motivos:
+        raise Falla("No se migró: lo que anoten estos pedidos en la base vieja no pasaría a la nueva.\n"
+                    + "\n".join(f"- {m}" for m in motivos)
+                    + "\nCerralos y volvé a correr `migrar`. Si alguno está abandonado, `migrar --forzar` con el OK del humano.")
     eventos = [{"ts": e["actualizada"], "op": "alta", "id": e["id"], "tipo": e["tipo"], "texto": e["texto"], "tema": e["tema"],
                 "autor": e["autor"], "fecha": e["fecha"], "fija": e["fija"], "estado": e["estado"], "por": e["reemplazada_por"],
                 "origen": e["origen"]} for e in entradas]
@@ -753,7 +786,9 @@ def cmd_migrar(_):
         (carpeta / DOCUMENTOS).unlink()
         raise Falla(f"VERIFICACIÓN FALLIDA ({len(problemas)}: {', '.join(problemas[:5])}). Se deshizo la migración; la base vieja quedó intacta.")
     print(f"Migrada: {len(entradas)} entradas, {len(documentos)} documentos y {len(sinonimos)} grupos de sinónimos, verificados.")
-    print(f"La base vieja quedó en {vieja}. Con el OK del humano: git rm {vieja.relative_to(carpeta.parent).as_posix()} y commit de .hd/.")
+    en_git = git(carpeta, "ls-files", "--", vieja.name)
+    print(f"La base vieja quedó en {vieja}. Con el OK del humano: "
+          + (f"git rm {vieja.relative_to(carpeta.parent).as_posix()} y commit de {carpeta.name}/." if en_git else "borrala; no está en git."))
 
 
 def cmd_respaldar(_):
@@ -801,8 +836,7 @@ def cmd_exportar(a):
 def argumentos(args=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="comando", required=True)
-    for nombre, f in (("estado", cmd_estado), ("contexto", cmd_contexto), ("revisar", cmd_revisar), ("respaldar", cmd_respaldar),
-                      ("migrar", cmd_migrar)):
+    for nombre, f in (("estado", cmd_estado), ("contexto", cmd_contexto), ("revisar", cmd_revisar), ("respaldar", cmd_respaldar)):
         s.add_parser(nombre).set_defaults(f=f)
     for nombre, f in (("ver", cmd_ver), ("retirar", cmd_retirar), ("fijar", cmd_fijar), ("soltar", cmd_fijar)):
         q = s.add_parser(nombre)
@@ -838,6 +872,9 @@ def argumentos(args=None):
     q = s.add_parser("compactar")
     q.add_argument("--forzar", action="store_true")
     q.set_defaults(f=cmd_compactar)
+    q = s.add_parser("migrar")
+    q.add_argument("--forzar", action="store_true")
+    q.set_defaults(f=cmd_migrar)
     q = s.add_parser("stats")
     q.add_argument("-n", type=int, default=30)
     q.set_defaults(f=cmd_stats)

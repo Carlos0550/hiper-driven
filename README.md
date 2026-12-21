@@ -93,7 +93,7 @@ La memoria persistente del proyecto, en archivos JSONL de texto. La escribe solo
 
 **Se crea con `/hd-init-memory`**, una vez por proyecto y solo a mano. Lee los `.md` de memoria, registros, briefs y reportes, los pasa a la memoria, verifica que no falte nada y, **con tu OK**, los borra. Quedan enteros en un archivo histórico aparte.
 
-Si el proyecto tenía la memoria vieja en SQLite, `hdm.py migrar` la pasa a JSONL. Si no tiene memoria, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
+Si el proyecto tenía la memoria vieja en SQLite, `/hd` lo detecta y te propone pasarla a JSONL con `hdm.py migrar`. No migra si hay pedidos sin cerrar o ramas sin mergear que anotaron en la base vieja: te dice cuáles, porque esas notas se perderían. Si no tiene memoria, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
 
 ## La suite de tests: `hd-suite-test`
 

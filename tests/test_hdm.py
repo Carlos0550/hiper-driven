@@ -145,10 +145,14 @@ class Memoria(Base):
 
 
 class Migracion(Temporal):
-    def test_pasa_una_base_sqlite_vieja_a_jsonl_sin_perder_nada(self):
-        proyecto = self.repo("viejo")
-        (proyecto / ".hd").mkdir()
-        db = sqlite3.connect(proyecto / ".hd" / "hiper-driven-memory.db")
+    def setUp(self):
+        super().setUp()
+        self.proyecto = self.repo("viejo")
+
+    def base_vieja(self, ruta=None, estado="listo"):
+        ruta = ruta or self.proyecto / ".hd" / "hiper-driven-memory.db"
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(ruta)
         db.executescript(ESQUEMA_VIEJO)
         ts = "2026-12-01T10:00:00.000000+00:00"
         db.executemany("insert into entradas values(?,?,?,?,?,?,?,?,?,?,?)", [
@@ -156,25 +160,99 @@ class Migracion(Temporal):
             ("aaaa0002", "decidido", "Runner jest — humano", "", "humano", "2026-12-01", 0, "reemplazada", "aaaa0003", "", ts),
             ("aaaa0003", "decidido", "Runner vitest — humano", "", "humano", "2026-12-02", 0, "vigente", "", "", ts),
         ])
-        db.execute("insert into documentos values(?,?,?,?)", ("pedidos/2026-12-01-1000-x", "**Pedido**: x", "listo", ts))
+        db.execute("insert into documentos values(?,?,?,?)", ("pedidos/2026-12-01-1000-x", "**Pedido**: x", estado, ts))
         db.executemany("insert into sinonimos values(?,?)", [("g1", "pago"), ("g1", "payment")])
         db.commit()
         db.close()
-        r = correr([sys.executable, str(HDM), "estado"], proyecto)
+        return ruta
+
+    def anotar_en_la_vieja(self, ruta):
+        db = sqlite3.connect(ruta)
+        db.execute("update entradas set texto = 'Runner bun — humano' where id = 'aaaa0003'")
+        db.commit()
+        db.close()
+
+    def commitear_base(self, mensaje, repo=None):
+        git(repo or self.proyecto, "add", ".hd/hiper-driven-memory.db")
+        git(repo or self.proyecto, "commit", "-q", "-m", mensaje)
+
+    def hdm(self, *args, **extra):
+        return correr([sys.executable, str(HDM), *args], self.proyecto, **extra)
+
+    def no_migra(self, motivo):
+        r = self.hdm("migrar")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(motivo, r.stderr)
+        self.assertFalse((self.proyecto / ".hd" / "memoria.jsonl").exists())
+
+    def test_pasa_una_base_sqlite_vieja_a_jsonl_sin_perder_nada(self):
+        self.base_vieja()
+        r = self.hdm("estado")
         self.assertEqual(r.returncode, 5)
         self.assertIn("MIGRAR", r.stderr)
-        r = correr([sys.executable, str(HDM), "migrar"], proyecto)
+        r = self.hdm("migrar")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("verificados", r.stdout)
-        self.assertIn("merge=union", (proyecto / ".hd" / ".gitattributes").read_text(encoding="utf-8"))
-        contexto = correr([sys.executable, str(HDM), "contexto"], proyecto).stdout
-        self.assertIn("Stripe", contexto)
-        buscado = correr([sys.executable, str(HDM), "buscar", "runner", "payment"], proyecto).stdout
+        self.assertIn("merge=union", (self.proyecto / ".hd" / ".gitattributes").read_text(encoding="utf-8"))
+        self.assertIn("Stripe", self.hdm("contexto").stdout)
+        buscado = self.hdm("buscar", "runner", "payment").stdout
         self.assertIn("vitest", buscado)
         self.assertNotIn("jest", buscado)
         self.assertIn("Stripe", buscado)
-        for renglon in (proyecto / ".hd" / "memoria.jsonl").read_text(encoding="utf-8").splitlines():
+        for renglon in (self.proyecto / ".hd" / "memoria.jsonl").read_text(encoding="utf-8").splitlines():
             json.loads(renglon)
+
+    def test_no_migra_con_un_pedido_sin_cerrar_salvo_que_se_fuerce(self):
+        self.base_vieja(estado="en-curso")
+        self.no_migra("pedido en-curso: pedidos/2026-12-01-1000-x")
+        r = self.hdm("migrar", "--forzar")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_no_migra_con_un_pedido_en_la_cola(self):
+        self.base_vieja()
+        cola = self.proyecto / ".git" / "hd-cola"
+        cola.mkdir()
+        (cola / "cupones.md").write_text("x", encoding="utf-8")
+        self.no_migra("pedido en la cola: cupones")
+
+    def test_no_migra_si_una_rama_sin_mergear_anoto_en_la_base_vieja(self):
+        base = self.base_vieja()
+        self.commitear_base("base")
+        git(self.proyecto, "branch", "sin-notas")
+        git(self.proyecto, "switch", "-q", "-c", "feat/cupones")
+        self.anotar_en_la_vieja(base)
+        self.commitear_base("nota")
+        git(self.proyecto, "switch", "-q", "sin-notas")
+        self.commit(self.proyecto, "a.txt", "a", "sin tocar la memoria")
+        git(self.proyecto, "switch", "-q", "dev")
+        self.no_migra("rama sin mergear que anotó en la base vieja: feat/cupones")
+        self.assertNotIn("sin-notas", self.hdm("migrar").stderr)
+        git(self.proyecto, "merge", "-q", "--no-ff", "-m", "merge", "feat/cupones")
+        r = self.hdm("migrar")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("bun", self.hdm("buscar", "runner").stdout)
+
+    def test_no_migra_si_otro_worktree_tiene_notas_sin_commitear(self):
+        self.base_vieja()
+        self.commitear_base("base")
+        otro = self.dir / "otro"
+        git(self.proyecto, "worktree", "add", "-q", "-b", "feat/x", str(otro))
+        self.anotar_en_la_vieja(otro / ".hd" / "hiper-driven-memory.db")
+        self.no_migra("worktree con anotaciones sin commitear")
+        git(otro, "restore", ".hd/hiper-driven-memory.db")
+        self.assertEqual(self.hdm("migrar").returncode, 0)
+
+    def test_encuentra_la_base_vieja_donde_apunta_hdm_db(self):
+        for nombre, apunta_a_la_carpeta in (("a", False), ("b", True)):
+            with self.subTest(apunta_a_la_carpeta=apunta_a_la_carpeta):
+                base = self.base_vieja(self.dir / nombre / ".hd" / "hiper-driven-memory.db")
+                fijada = str(base.parent if apunta_a_la_carpeta else base)
+                self.assertEqual(self.hdm("estado", HDM_DB=fijada).returncode, 5)
+                r = self.hdm("migrar", HDM_DB=fijada)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertTrue((base.parent / "memoria.jsonl").is_file())
+                self.assertIn("Stripe", self.hdm("contexto", HDM_DB=fijada).stdout)
+        self.assertFalse((self.proyecto / ".hd").exists())
 
 
 if __name__ == "__main__":

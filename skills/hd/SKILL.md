@@ -84,7 +84,7 @@ La escribe **solo el orquestador**, el mismo turno en que pasa cada cosa. Los su
 **Lo primero de cada conversación**: `python <carpeta de esta skill>/templates/hdm.py estado`.
 
 - **Muestra la memoria** (`.hd/memoria.jsonl` y `.hd/documentos.jsonl`): vale la tabla de abajo; no uses los `.md` de `.hd/` aunque haya.
-- **`MIGRAR`**: el proyecto tiene la memoria vieja en SQLite. Proponé pasarla con `hdm.py migrar`, en su propia rama (`chore/hd-memoria-jsonl`), y corrélo con el OK del humano. Hasta entonces, no anotes.
+- **`MIGRAR`**: memoria vieja en SQLite. Proponé pasarla con `hdm.py migrar`, en su rama (`chore/hd-memoria-jsonl`), y corrélo con el OK del humano. Con pedidos sin mergear se niega. Hasta entonces, no anotes.
 - **`SIN_BASE`**: seguí con `.md` como dice `memoria-md.md`. **No crees la memoria**: recomendale al humano `/hd-init-memory` al empezar y en la entrega, en una línea con el motivo. Si no la quiere, anotalo y no insistas.
 - **Falla** (sin Python, JSONL dañado): decíselo. No sigas en `.md` si la memoria existe.
 
