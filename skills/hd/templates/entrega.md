@@ -3,12 +3,12 @@
 ```
 **Cambio**: <2-3 líneas de qué se hizo y por qué>
 **Tamaño**: trivial | normal | riesgo alto
-**Modo**: default | mínimo
 **Rama**: <rama> (desde <rama base>) — push <ok | sin remote | falló>
 **Commits**: <sha> — <mensaje> (uno por línea)
 **Archivos**: <código y tests, por repo>
 **Riesgo**: <bajo/medio/alto + el motivo que importa>
-**Agentes**: <dev, test, mutaciones…, con su modelo> | ninguno (modo mínimo)
+**Código**: orquestador | dev (<modelo>)
+**Verificación**: test (<modelo>) [+ revisor (<modelo>)] | tests existentes (trivial) | sin verificación independiente (el harness no lanza subagentes)
 **Tests**: <n> nuevos/modificados — afectados <verdes>/<total> — cobertura del diff <n>% — test más lento <s>
 **Mutaciones**: <muertas>/<total> — vivas: <regla> | ninguna
 **Capturas**: <ruta> (<n> vistas) — hallazgos: <...> | no aplica | no se pudo (<motivo>)

@@ -4,7 +4,7 @@ Parte interna de `hd`. Leelo cuando hay que preguntar o cambiar los modelos de l
 
 No hay tabla fija: **qué modelo y con qué esfuerzo usa cada rol lo decide el humano**, una vez por proyecto, y queda en la memoria como entrada fija. Mientras la memoria lo tenga, no se vuelve a preguntar.
 
-**Cuándo se pregunta**: en la primera ronda de preguntas del primer pedido que va a despachar subagentes, si las fijas no tienen `[decidido] Modelos`. Va después de saber el modo: en el mínimo no se pregunta, porque trabaja el modelo de la sesión. También si aparece una opción nueva que antes no estaba (una skill o un script de otro proveedor), o si el humano pide cambiarlos. Estas preguntas son de configuración del proyecto, como el runner y la CI: **no cuentan para el tope de 10 del pedido**.
+**Cuándo se pregunta**: en la primera ronda de preguntas del primer pedido que va a despachar subagentes, si las fijas no tienen `[decidido] Modelos`. También si aparece una opción nueva que antes no estaba (una skill o un script de otro proveedor), o si el humano pide cambiarlos. Estas preguntas son de configuración del proyecto, como el runner y la CI: **no cuentan para el tope de 10 del pedido**.
 
 **De dónde salen las opciones:**
 
@@ -15,11 +15,11 @@ No hay tabla fija: **qué modelo y con qué esfuerzo usa cada rol lo decide el h
 
 **Qué se pregunta**, en una ronda, una pregunta por grupo de roles, cada una con los modelos disponibles como opciones, el esfuerzo (si el modelo lo admite) y tu recomendación con su porqué:
 
-- **Implementación** (`dev-*`, `proto-*`);
-- **Tests** (`test-*`);
-- **Mecánico** (`mutaciones-*`, `research-*`).
+- **Implementación** (`dev-*`, `proto-*`; el código que escribe el orquestador usa el modelo de la sesión);
+- **Tests y revisión** (`test-*`, `revisor-*`);
+- **Mecánico** (`research-*`).
 
-Para recomendar: lo mecánico, con el más barato que cumpla; implementación y tests, el de mejor calidad/precio; si hay modelos de otro proveedor, decí para qué rol rinden y qué se arriesga.
+Para recomendar: lo mecánico, con el más barato que cumpla; implementación, el de mejor calidad/precio; tests y revisión, **uno distinto del que escribe el código**, si hay uno que rinda: dos modelos distintos no comparten los mismos puntos ciegos; si hay modelos de otro proveedor, decí para qué rol rinden y qué se arriesga.
 
 La respuesta va a la memoria:
 

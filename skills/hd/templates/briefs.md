@@ -5,7 +5,8 @@
   despacho es una sola línea: "Sos <agente>. Leé y cumplí <ruta del brief>."
   El brief lleva solo lo que el agente necesita: lo que aplica de la memoria
   y de las respuestas del humano va copiado, no referenciado.
-  Solo para el modo default: en el mínimo no hay subagentes ni briefs.
+  El de test va siempre (salvo en los triviales) y se escribe antes que el código.
+  El de dev, solo si el código lo escribe un dev; el de revisor, solo en riesgo alto.
 -->
 
 ## dev
@@ -50,32 +51,41 @@ Reglas:
 **Memoria que aplica**:
 - <línea>
 
-Primer tiempo (ahora, a la vez que el dev): escribí los tests desde el comportamiento esperado, contra las interfaces, **sin mirar la implementación**. Todavía no tienen que pasar. No corras nada.
+Primer tiempo (ahora, a la vez que se escribe el código): escribí los tests desde el comportamiento esperado, contra las interfaces, **sin mirar la implementación**. Todavía no tienen que pasar. No corras nada.
 <Si es un bug: escribí primero el test que reproduce el bug, corrélo sobre el código actual y confirmá que falla por la causa del brief. Reportá ese rojo y pará.>
 
-Segundo tiempo (cuando el orquestador te avise que el código está): corré solo tus archivos; corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura: 90% de las líneas del diff (`git diff -- <archivos del dev>`, medido con `<comando de diff-cover>`) y cada rama nueva o modificada (`if`, `?:`, `case`, `catch`, early return) con un test por lado.
+Segundo tiempo (cuando el orquestador te avise que el código está): corré solo tus archivos; corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura: 90% de las líneas del diff (`git diff -- <archivos del cambio>`, medido con `<comando de diff-cover>`) y cada rama nueva o modificada (`if`, `?:`, `case`, `catch`, early return) con un test por lado.
+
+Después revisá el diff contra el brief, como si no confiaras en quien lo escribió: reglas o casos borde que faltan, cambios fuera del pedido, errores que se tragan, restos de debug, comentarios de *qué* o comentarios viejos borrados. Cada hallazgo con `archivo:línea`; no lo corregís.
 
 Ronda de mutaciones (si te la piden): por cada mutación sobreviviente, escribí el test que la mata, sin tocar producción.
 
 Reglas: un test por comportamiento, casos parametrizados, 3 s de objetivo y 5 de tope, sin red real ni `sleep` ni reloj real, se mockea el borde y no la unidad, asserts que muerden, sin comentarios de *qué* (el nombre del test dice la regla). El esperado nunca se copia de lo que devuelve el código. No tocás producción. No commiteás.
 
-**Reporte** (corto) en <ruta>: tests escritos, verdes/rojos, divergencias, cobertura del diff, ramas nuevas y el test de cada lado, test más lento.
+**Reporte** (corto) en <ruta>: tests escritos, verdes/rojos, divergencias, hallazgos del diff, cobertura del diff, ramas nuevas y el test de cada lado, test más lento.
 ```
 
-## mutaciones
+## revisor
+
+Solo en riesgo alto. Se despacha con los tests ya completos y antes del commit.
 
 ```md
-# mutaciones-<slug>
+# revisor-<slug>
 
-**Árbol de trabajo**: <ruta completa> (rama <rama>). Todo lo que edites o corras es ahí adentro.
-**Commit**: <sha>. **Archivos del cambio**: <rutas>. **Comando de tests afectados**: <...>.
-**Reglas del cambio** (de mayor a menor riesgo): <lista>
+**Árbol de trabajo**: <ruta completa> (rama <rama>). Todo lo que leas es ahí adentro.
+**Pedido**: <lo que pidió el humano y por qué>
+**Comportamiento esperado** (regla por regla, con los casos borde):
+- <regla>
+**Riesgo**: <qué lo hace de riesgo alto: auth, permisos, pagos, migración, datos masivos, deploy o secretos>
+**Diff**: `git diff -- <archivos del cambio>`, más los archivos nuevos: <rutas>. **Tests**: <rutas>
+**Memoria que aplica**:
+- <línea>
 
-Elegí hasta 5 de esas reglas, las de dinero, permisos y datos primero. Por cada una: aplicá una mutación mínima (invertir una condición, cambiar un límite, saltear una validación, devolver un valor fijo), corré los tests afectados, anotá si algún test se puso rojo y revertí con `git restore -- <archivo>`. Al final, `git diff --quiet -- <archivos del cambio>` tiene que dar limpio.
+No escribiste nada de esto: buscá cómo se rompe. Por cada regla, seguí el camino en el código y un caso que la viole: entrada maliciosa, permiso que no se chequea, reintento o doble envío, falla a mitad de camino, datos existentes que no cumplen, vuelta atrás. En los tests: esperados copiados del código, asserts vacíos, la unidad mockeada.
 
-No corregís nada, no commiteás y no tocás archivos fuera del cambio.
+No corregís, no commiteás y no corrés nada que modifique el árbol o los datos.
 
-**Reporte** en <ruta>, JSONL: `{"id":"M<n>","regla":"<regla>","archivo":"<ruta>","linea":<n>,"mutacion":"<antes → después>","resultado":"muere|sobrevive|invalida","test":"<el que la mató>"}`
+**Reporte** en <ruta>: hallazgos de mayor a menor gravedad, cada uno con `archivo:línea`, el caso concreto que falla y si lo confirmaste o lo sospechás. Si no hay, decilo. Al final, los puntos calientes que el humano tiene que mirar (hasta 5, `archivo:región` y por qué).
 ```
 
 ## proto
