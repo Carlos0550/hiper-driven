@@ -12,6 +12,7 @@ Parte interna de `hd`. Leelo cuando `pr.sh vigilar` termina.
 | `SIN_CHECKS` | Sin CI no hay verde: el PR queda abierto y decide el humano. |
 | Otro | No fuerces nada (`--admin`, `-D`, `stash`): contá qué quedó y qué falta. |
 
+- Si hubo `ROJO`, actualizá `ci_rojos` en las métricas del registro.
 - El árbol se conserva hasta el merge; a una rama con PR abierto solo suben correcciones de la CI.
 - "No está listo" o "probalo antes de integrar" no se mergea hasta resolverse; lo que depende de eso espera.
 - Varios repos: cada uno con su rama, base y PR; se mergean cuando todos los del pedido están en verde.

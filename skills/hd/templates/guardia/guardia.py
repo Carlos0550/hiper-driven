@@ -5,7 +5,8 @@ Actúan solo con HD_AGENTE=1 en el entorno: el humano, que usa git a mano sin es
 
   guardia.py instalar          instala o actualiza los hooks de git del repo (pre-push, pre-rebase, reference-transaction)
   guardia.py estado            OK, o FALTA con lo que falta (hooks, HD_AGENTE, versión de git); sale con 1 si falta algo
-  guardia.py claude [<dir>]    en Claude Code: HD_AGENTE=1 y el hook PreToolUse en <dir>/.claude/settings.local.json
+  guardia.py claude [<dir>]    en Claude Code: HD_AGENTE=1, el hook PreToolUse y el aviso de avance al compactar
+                               o retomar, en <dir>/.claude/settings.local.json
 """
 import json
 import os
@@ -125,10 +126,25 @@ def faltantes(entorno=None):
     return falta
 
 
+def falta_aviso_de_avance():
+    """En Claude Code, si el proyecto se configuró con una guardia anterior, que no traía el hook SessionStart."""
+    if not os.environ.get("CLAUDECODE"):
+        return False
+    comun, _ = carpetas()
+    for raiz in (Path(git("rev-parse", "--show-toplevel")), comun.parent):
+        archivo = raiz / ".claude" / "settings.local.json"
+        if archivo.is_file() and "avance.py" in archivo.read_text(encoding="utf-8", errors="replace"):
+            return False
+    return True
+
+
 def cmd_estado(_):
     falta = faltantes()
     if not falta:
         print("OK: guardia activa")
+        if falta_aviso_de_avance():
+            print("AVISO: falta el hook que muestra el avance al compactar o retomar. Corré guardia.py claude; vale desde la próxima "
+                  "sesión y no frena el pedido.")
         return 0
     for f in falta:
         print(f"FALTA: {f}")
@@ -140,13 +156,15 @@ def cmd_claude(a):
     archivo = proyecto / ".claude" / "settings.local.json"
     datos = json.loads(archivo.read_text(encoding="utf-8")) if archivo.is_file() else {}
     datos.setdefault("env", {})["HD_AGENTE"] = "1"
-    comando = f'"{Path(sys.executable).as_posix()}" "{(AQUI / "claude-pretooluse.py").as_posix()}"'
-    previos = datos.setdefault("hooks", {}).setdefault("PreToolUse", [])
-    previos[:] = [g for g in previos if not any("claude-pretooluse.py" in h.get("command", "") for h in g.get("hooks", []))]
-    previos.append({"matcher": "Bash|PowerShell", "hooks": [{"type": "command", "command": comando}]})
+    for evento, matcher, script, resto in (("PreToolUse", "Bash|PowerShell", AQUI / "claude-pretooluse.py", ""),
+                                           ("SessionStart", "compact|resume", AQUI.parent / "avance.py", " hook")):
+        comando = f'"{Path(sys.executable).as_posix()}" "{script.as_posix()}"{resto}'
+        previos = datos.setdefault("hooks", {}).setdefault(evento, [])
+        previos[:] = [g for g in previos if not any(script.name in h.get("command", "") for h in g.get("hooks", []))]
+        previos.append({"matcher": matcher, "hooks": [{"type": "command", "command": comando}]})
     archivo.parent.mkdir(parents=True, exist_ok=True)
     archivo.write_text(json.dumps(datos, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Listo: {archivo}. Reiniciá la sesión de Claude Code para que tome HD_AGENTE=1 y el hook.")
+    print(f"Listo: {archivo}. Reiniciá la sesión de Claude Code para que tome HD_AGENTE=1 y los hooks.")
     try:
         git("-C", str(proyecto), "check-ignore", "-q", str(archivo))
     except Falla:

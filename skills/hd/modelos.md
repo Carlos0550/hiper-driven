@@ -19,7 +19,7 @@ No hay tabla fija: **qué modelo y con qué esfuerzo usa cada rol lo decide el h
 - **Tests y revisión** (`test-*`, `revisor-*`);
 - **Mecánico** (`research-*`).
 
-Para recomendar: lo mecánico, con el más barato que cumpla; implementación, el de mejor calidad/precio; tests y revisión, **uno distinto del que escribe el código**, si hay uno que rinda: dos modelos distintos no comparten los mismos puntos ciegos; si hay modelos de otro proveedor, decí para qué rol rinden y qué se arriesga.
+Para recomendar: lo mecánico, con el más barato que cumpla; en un pedido extenso el modelo más lento marca el ritmo, así que decí también cuál es más rápido; implementación, el de mejor calidad/precio; tests y revisión, **uno distinto del que escribe el código**, si hay uno que rinda: dos modelos distintos no comparten los mismos puntos ciegos; si hay modelos de otro proveedor, decí para qué rol rinden y qué se arriesga.
 
 La respuesta va a la memoria:
 

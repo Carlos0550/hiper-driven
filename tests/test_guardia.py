@@ -104,6 +104,18 @@ class Guardia(Temporal):
         self.assertEqual(datos["env"]["HD_AGENTE"], "1")
         self.assertEqual(len(datos["hooks"]["PreToolUse"]), 1)
         self.assertIn("claude-pretooluse.py", datos["hooks"]["PreToolUse"][0]["hooks"][0]["command"])
+        self.assertEqual(len(datos["hooks"]["SessionStart"]), 1)
+        self.assertEqual(datos["hooks"]["SessionStart"][0]["matcher"], "compact|resume")
+        self.assertTrue(datos["hooks"]["SessionStart"][0]["hooks"][0]["command"].endswith('/avance.py" hook'))
+
+    def test_estado_avisa_sin_frenar_si_falta_el_hook_de_avance_en_claude_code(self):
+        estado = [sys.executable, str(GUARDIA / "guardia.py"), "estado"]
+        r = correr(estado, self.r, HD_AGENTE="1", CLAUDECODE="1")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("AVISO", r.stdout)
+        self.assertNotIn("AVISO", correr(estado, self.r, HD_AGENTE="1", CLAUDECODE="").stdout)
+        correr([sys.executable, str(GUARDIA / "guardia.py"), "claude", str(self.r)], self.r)
+        self.assertNotIn("AVISO", correr(estado, self.r, HD_AGENTE="1", CLAUDECODE="1").stdout)
 
 
 if __name__ == "__main__":

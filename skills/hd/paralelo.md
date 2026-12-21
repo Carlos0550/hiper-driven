@@ -15,14 +15,14 @@ Todo pedido nuevo pasa primero por sus preguntas (Paso 1). Con eso claro, compar
 
 **Si falla una, o no estás seguro, va a la cola** y sale cuando **se mergeó** aquello a lo que espera, no antes: ni cuando se terminó ni cuando se abrió el PR. El orden de llegada no frena: el quinto pedido arranca aunque el cuarto esté esperando, si no choca con ninguno.
 
-**Tope: 3 pedidos en implementación a la vez**; los que solo esperan la CI no cuentan. Bajalo si la máquina no da. Decile al humano en una línea qué corre en paralelo, qué espera y a quién.
+**Tope: 3 devs a la vez** entre todos los pedidos (2 con `Local: chica`), contando las partes de los extensos; los que solo esperan la CI no cuentan. Decile al humano en una línea qué corre en paralelo, qué espera y a quién.
 
 ## Cómo corre en paralelo
 
 1. **Un árbol por pedido.** El checkout principal, si está libre (ningún pedido sin mergear lo usa); si no, un worktree al lado del repo: `git worktree add -b <rama> ../<repo>-hd/<slug> <rama base>`. Dos pedidos nunca comparten carpeta. No uses el aislamiento automático del harness: el dev y el test de un pedido tienen que ver el mismo árbol.
 2. **Prepará el worktree**: instalá las dependencias desde el lockfile y copiá los archivos de entorno **locales** ignorados por git que necesiten los tests. Nunca credenciales de producción, y nunca los commitees.
 3. **El orquestador conduce todos**: cada pedido tiene sus `dev-<slug>` y `test-<slug>` (el código no lo escribís vos, salvo el que ya habías empezado), con la ruta de su árbol en el brief. Los Pasos 2 a 6 corren completos para cada uno. Atendé al que avise; no mezcles diffs ni reportes de dos pedidos en una misma revisión.
-4. **Recursos compartidos**: si los tests usan una base de datos, un puerto o un servicio local, cada árbol usa el suyo. Si no se puede separar, los tests afectados y las mutaciones corren **de a un pedido por vez**. Las capturas, también.
+4. **Los comandos pesados, de a uno en toda la máquina** (`verificacion.md`): dos suites a la vez tardan más que una detrás de la otra. **Recursos compartidos**: si los tests usan una base de datos, un puerto o un servicio local, cada árbol usa el suyo. Si no se puede separar, los tests afectados y las mutaciones corren **de a un pedido por vez**. Las capturas, también.
 5. **Si en el camino se pisan** (un dev necesita un archivo del otro pedido, o aparece una migración en los dos): frená el más nuevo y dejá su árbol como está. Cuando el otro se mergee, traé la base con `git merge --autostash` y seguilo. Avisale al humano.
 6. **Los merges van de a uno.** Después de cada uno, los PR que siguen abiertos dan `BASE_AVANZO`: se actualizan y vuelven a pasar la CI.
 

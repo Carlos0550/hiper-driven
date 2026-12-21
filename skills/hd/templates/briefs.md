@@ -7,6 +7,7 @@
   y de las respuestas del humano va copiado, no referenciado.
   El de test va siempre (salvo en los triviales) y se escribe antes que el código.
   El de dev, solo si el código lo escribe un dev; el de revisor, solo en riesgo alto.
+  En un pedido extenso, uno de cada uno por parte (ver extenso.md), y todos citan el contrato común.
 -->
 
 ## dev
@@ -27,7 +28,7 @@
 - <línea>
 
 Reglas:
-- Podés correr el typecheck o el lint de tus archivos. No corrés tests ni servidores. No commiteás.
+- Una sola vez, al terminar: el lint de **tus archivos** y el typecheck, mirando solo los errores tuyos. Corregís y repetís solo si había errores. Nunca en el medio, ni el lint del proyecto entero. No corrés tests ni servidores. No commiteás.
 - No escribís tests: los escribe otro agente desde este mismo brief.
 - Comentarios: ninguno que diga *qué* hace el código; sí los de *por qué* (workaround, restricción externa, "no cambiar por X"). Los que ya están en el archivo no se tocan.
 - Un solo objetivo: sin refactors colados ni cambios fuera de tus archivos.
@@ -54,7 +55,7 @@ Reglas:
 Primer tiempo (ahora, a la vez que se escribe el código): escribí los tests desde el comportamiento esperado, contra las interfaces, **sin mirar la implementación**. Todavía no tienen que pasar. No corras nada.
 <Si es un bug: escribí primero el test que reproduce el bug, corrélo sobre el código actual y confirmá que falla por la causa del brief. Reportá ese rojo y pará.>
 
-Segundo tiempo (cuando el orquestador te avise que el código está): corré solo tus archivos; corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura: 90% de las líneas del diff (`git diff -- <archivos del cambio>`, medido con `<comando de diff-cover>`) y cada rama nueva o modificada (`if`, `?:`, `case`, `catch`, early return) con un test por lado.
+Segundo tiempo (cuando el orquestador te avise que el código está): corré solo el archivo que estás tocando, no todos en cada vuelta; todos los tuyos, con cobertura, una vez al final; el lint de tus archivos, una vez; el typecheck del proyecto, nunca (lo corre el orquestador). Corregí lo que esté mal en el test; si el código hace otra cosa que el brief, el test queda rojo y lo anotás `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`; completá la cobertura: 90% de las líneas del diff (`git diff -- <archivos del cambio>`, medido con `<comando de diff-cover>`) y cada rama nueva o modificada (`if`, `?:`, `case`, `catch`, early return) con un test por lado.
 
 Después revisá el diff contra el brief, como si no confiaras en quien lo escribió: reglas o casos borde que faltan, cambios fuera del pedido, errores que se tragan, restos de debug, comentarios de *qué* o comentarios viejos borrados. Cada hallazgo con `archivo:línea`; no lo corregís.
 

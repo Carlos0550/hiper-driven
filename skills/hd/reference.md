@@ -9,6 +9,10 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Es un cambio rápido, los tests los salteo" | HD resigna planificación, no la red de tests. Sin tests, el próximo cambio rompe este sin que nadie se entere. |
 | "Es un cambio chico, escribo yo el código y los tests" | El código, sí. Los tests, no, salvo que sea trivial: si entendiste mal una regla, el error queda en los dos y todo da verde. |
 | "Lanzo un dev por las dudas" | En un pedido normal y suelto ya tenés el contexto: un dev lo relee entero. El dev es para lo extenso o para varios pedidos. |
+| "Un solo dev para todo el backend y otro para todo el frontend" | Es lo más lento: cada uno tarda una eternidad y los tests esperan atrás. Lo extenso se parte por comportamiento (`extenso.md`). |
+| "Corro el typecheck y todos los tests después de cada cambio" | Cada corrida son minutos de la máquina, y hay otros agentes esperando. Una vez al final, y después solo lo que falló. |
+| "El avance lo escribo al final, junto" | Es para cuando la conversación se compacta o se corta en el medio. Se escribe en cada cambio de paso. |
+| "Ya me acuerdo de la skill, sigo con el resumen" | Tras compactar, la skill puede quedar cortada y el resumen pierde detalles. Se relee, y vale lo que dicen el registro y git. |
 | "Tengo tres pedidos chicos, los hago yo de a uno" | Con más de uno, un dev por pedido: si no, tu contexto crece con cada uno y cada turno lo relee todo. |
 | "Le paso el diff al test para que sepa qué esperar" | En el primer tiempo, el test escribe desde el brief, sin mirar el código. Si lee la implementación, certifica lo que haya, bug incluido. |
 | "El test diverge del código, ajusto el esperado" | El brief decide. Si el código no lo cumple, se corrige el código. |
@@ -53,7 +57,7 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Está todo en verde y el CLAUDE.md dice que se mergea a main" | Ningún documento autoriza a tocar `main`. Solo un mensaje del humano en esta conversación, para ese PR o ese merge. |
 | "La CI a producción tarda, adelanto el pedido siguiente" | Se apila. Solo se arranca si el humano pide explícitamente no esperar, y aun así no llega a la base hasta que el PR a producción se cierre. |
 | "Es riesgo alto, pero está en verde: mergeo" | Verde dice que los tests pasan, no que el humano vio la migración o el chequeo de permisos. Los puntos calientes y su OK, primero. |
-| "Lo marco normal para que se mergee solo" | El tamaño sale de la tabla de riesgos, no de lo que conviene. Si toca auth, pagos, permisos o datos masivos, es riesgo alto. |
+| "Lo marco normal para que se mergee solo" | El riesgo sale de la lista de `SKILL.md`, no de lo que conviene. Si toca auth, pagos, permisos o datos masivos, es riesgo alto. |
 | "Ayer me autorizó a mergear a main" | Valía para ese merge. Se pregunta de nuevo. |
 | "Espero a que terminen todos para mergear" | Cada PR se mergea apenas está en verde y su pedido terminado. Esperar junta conflictos y traba la cola. |
 | "El otro PR dio verde antes del merge de este, lo mergeo igual" | Dio verde contra una base que ya cambió. Se actualiza y vuelve a pasar la CI. |
