@@ -17,7 +17,7 @@
 **Alcance**: <archivos, módulos o repos>
 **Tamaño**: trivial | normal | riesgo alto
 **Riesgo**: bajo | medio | alto — <motivos de la tabla>
-**Código**: orquestador | dev — <motivo: extenso, otros pedidos en curso, lo pidió el humano>
+**Código**: orquestador | dev — <motivo: extenso (partes: <...>), otros pedidos en curso, lo pidió el humano>
 **Rama**: <rama> (desde <rama base> @ <sha>) — <checkout principal | worktree <ruta>>
 **Corre junto a**: <pedidos en paralelo y por qué no se pisan> | ninguno
 **Excepción asumida**: <si el cambio es grande o riesgoso, decilo acá>
@@ -31,6 +31,7 @@
 **Capturas**: no aplica | <ruta> — <n> vistas × <anchos> — hallazgos del script: <n> | no se pudo (<motivo>)
 **Suite completa (CI)**: en el PR de la rama | sin CI
 **Resultado**: <qué quedó hecho y qué no>
+**Tiempos**: <la línea `tiempos` de `avance.py ver <slug>`>
 **Métricas**: inicio=<YYYY-MM-DDTHH:MM>; fin=<YYYY-MM-DDTHH:MM>; tamaño=<trivial|normal|riesgo-alto>; codigo=<orquestador|dev>; rondas=<n>; preguntas=<n>; correcciones=<n>; mutaciones=<muertas>/<total>; ci_rojos=<n>; commits=<sha>,<sha>
 ```
 ```

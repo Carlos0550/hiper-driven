@@ -74,7 +74,7 @@ La respuesta va a la memoria: `[decidido] Suite <repo>: <runner> + <cobertura> �
 
 ## Tests afectados
 
-Es lo único que corre en local: los tests nuevos o modificados, los que cubren los archivos tocados y los de sus consumidores directos. El reporte de cobertura y las duraciones salen de esa misma corrida.
+Es lo único que corre en local: los tests nuevos o modificados, los que cubren los archivos tocados y los de sus consumidores directos. El reporte de cobertura y las duraciones salen de esa misma corrida. Con `Local: chica` en la memoria, los de los consumidores quedan para la CI, si corre en el PR de la rama de trabajo.
 
 **El 90% se mide sobre las líneas del diff, no sobre los archivos enteros.** Tocar una línea de un archivo viejo al 20% no obliga a testear el archivo: obliga a cubrir lo que cambió. Se mide con [diff-cover](https://github.com/Bachmann1234/diff_cover), que lee el reporte de cualquier runner:
 

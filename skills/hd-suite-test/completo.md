@@ -96,7 +96,7 @@ La estabilidad la prueba la CI, que es la segunda corrida, en otro orden y en ot
 ## Paso 6 — Entrega
 
 1. **`.hd/suite/estado.md`**: runner, comandos, CI, alcance, cobertura total y por módulo de núcleo, umbral de la CI, duración, tests lentos, exclusiones, fallos esperados y mutaciones vivas. Una entrada fija en la memoria que apunte ahí. Commit: `hd(suite): estado y mapa`.
-2. **Push, PR y vigilante**, como dice el Paso 6 de `hd`: PR de `test/suite` a la rama base, merge y limpieza cuando está en verde. Nunca a `main` sin la autorización explícita del humano.
+2. **Push, PR y vigilante**, como dicen los Pasos 5 y 6 de `hd`: PR de `test/suite` a la rama base, merge y limpieza cuando está en verde. Nunca a `main` sin la autorización explícita del humano.
 3. **Si la CI da distinto que en local**, buscá la causa: si es del entorno, se corrige el workflow; si un test depende del orden, del reloj o de la máquina, se corrige el test.
 4. **Entregá**, en este orden:
    - los hallazgos, con los que parecen bugs primero;

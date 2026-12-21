@@ -22,11 +22,14 @@ No hay modos para elegir. El tamaño del pedido decide cuántos agentes trabajan
 |---|---|---|
 | **Trivial** (un texto, un rename) | Orquestador | Los que ya existen |
 | **Normal**, uno solo | Orquestador | Un `test` |
-| **Normal**, extenso o con otros pedidos a la vez | Un `dev` por pedido | Un `test` por pedido |
+| **Extenso**, backend o frontend | Un `dev` por parte | Un `test` por parte |
+| **Varios pedidos** a la vez | Un `dev` por pedido | Un `test` por pedido |
 | **Riesgo alto** | Igual que en normal | Un `test`, un `revisor` y tu OK para mergear |
 
 - **En un pedido suelto, el orquestador escribe el código** porque ya investigó y habló con vos; un subagente tendría que leer todo de nuevo.
-- **Con varios pedidos, o uno extenso, va un dev por pedido**: si no, la sesión se alarga y cada turno relee todo lo anterior.
+- **Con varios pedidos, va un dev por pedido**: si no, la sesión se alarga y cada turno relee todo lo anterior.
+- **Lo extenso se parte por comportamiento** (un endpoint, una vista, un flujo) y las partes avanzan a la vez, con un contrato común. Un dev grande y después un test grande es la forma más lenta.
+- **Cada comando pesado corre una sola vez, y de a uno**: tests, lint y typecheck repetidos por varios agentes tardan más que escribir el código. Si tu PC tiene pocos recursos, `Local: chica` deja en la CI los tests de los consumidores y el lint del proyecto.
 - **Los tests los escribe siempre otro agente**, sin ver el código. Si los escribiera el mismo, un malentendido quedaría igual en los dos y todo daría verde. Conviene que use otro modelo.
 - **Si tu herramienta no lanza subagentes**, el orquestador hace las dos cosas, con los tests primero, y la entrega avisa que no hubo verificación independiente.
 
@@ -76,6 +79,10 @@ pedido
 ### El registro
 
 Cada pedido deja su registro: qué se pidió y en qué palabras, por qué, las preguntas, el alcance, el riesgo, los agentes, la revisión, los tests, las mutaciones y el resultado. El chat se pierde; el registro queda.
+
+### El avance
+
+Mientras un pedido está en curso, el orquestador anota en `.git/hd-avance/` en qué paso está, qué agentes corren y qué sigue (`avance.py`). Si la conversación se compacta o la retomás otro día, en Claude Code un hook se lo muestra solo y le pide releer la skill; en otro harness, lo mira al empezar. También mide cuánto llevó cada paso. Se borra al mergear.
 
 ### Métricas
 
@@ -142,14 +149,18 @@ hiper-driven/
 └── skills/                     # cada skill es autocontenida: copiás la carpeta y listo
     ├── hd/                     # El flujo
     │   ├── SKILL.md            # el núcleo: se carga en cada /hd
+    │   ├── memoria.md          # cómo se usa la memoria
+    │   ├── extenso.md          # partir un pedido grande, backend o frontend
     │   ├── paralelo.md         # varios pedidos a la vez y la cola
+    │   ├── verificacion.md     # tests, revisión y mutaciones; qué corre en local
+    │   ├── cierre.md           # qué hacer con lo que devuelve la CI
     │   ├── debug.md            # bugs: causa raíz y test de regresión antes que el fix
     │   ├── frontend.md         # prototipo y capturas
     │   ├── modelos.md          # qué modelo usa cada rol
     │   ├── produccion.md       # paso de la rama base a producción
     │   ├── memoria-md.md       # la memoria en .md, para proyectos sin base
     │   ├── reference.md        # atajos habituales y por qué no valen
-    │   └── templates/          # briefs, registro, entrega, memoria (hdm.py), mutaciones (mutar.py), capturas (inspeccion-visual.mjs), PR (pr.sh), guardia/
+    │   └── templates/          # briefs, registro, entrega, memoria (hdm.py), avance (avance.py), mutaciones (mutar.py), capturas (inspeccion-visual.mjs), PR (pr.sh), guardia/
     ├── hd-init-memory/         # Crea la Hiper-Driven-Memory del proyecto, a mano
     │   ├── SKILL.md
     │   └── templates/          # importador de los .md (importar.py)
@@ -171,7 +182,7 @@ Las skills usan el formato portable `SKILL.md` (frontmatter YAML + markdown), co
 
 **La guardia (obligatoria)**: la primera vez que corre `/hd` en un repo, instala los hooks de git con `python <skills>/hd/templates/guardia/guardia.py instalar` (quedan en `.git/`, no se versionan, y un hook que ya existía se sigue corriendo como `<hook>.local`). Los hooks solo actúan con `HD_AGENTE=1` en el entorno del agente: vos, usando git a mano, no te enterás.
 
-- **Claude Code**: `guardia.py claude` deja `HD_AGENTE=1` y el hook PreToolUse en `.claude/settings.local.json`; reiniciá la sesión.
+- **Claude Code**: `guardia.py claude` deja `HD_AGENTE=1`, el hook PreToolUse y el aviso de avance (SessionStart) en `.claude/settings.local.json`; reiniciá la sesión.
 - **Otro harness**: arrancá el agente con `HD_AGENTE=1` en el entorno.
 - **Con husky u otro gestor que usa `core.hooksPath` versionado**, el instalador no pisa nada. En cada hook (`pre-push`, `pre-rebase`, `reference-transaction`) sumá al principio, para `pre-push` y `reference-transaction`: `entrada=$(cat); if [ "$HD_AGENTE" = 1 ]; then printf '%s\n' "$entrada" | sh "$(git rev-parse --git-common-dir)/hd-guardia/<hook>" "$@" || exit 1; fi` (y usá `$entrada` en lugar de la entrada estándar en el resto del hook); para `pre-rebase`: `[ "$HD_AGENTE" = 1 ] && { sh "$(git rev-parse --git-common-dir)/hd-guardia/pre-rebase" || exit 1; }`. La lógica la copia `guardia.py instalar`.
 
@@ -179,7 +190,7 @@ Las skills usan el formato portable `SKILL.md` (frontmatter YAML + markdown), co
 
 ## Tests del framework
 
-`python -m unittest discover tests` (solo la biblioteca estándar, más git y bash). Cubren la memoria (`hdm.py`, incluido el merge entre ramas y la migración desde SQLite), el importador, la guardia, el hook de Claude Code, el script de mutaciones (`mutar.py`) y las puertas de `pr.sh`. La CI los corre en cada PR.
+`python -m unittest discover tests` (solo la biblioteca estándar, más git y bash). Cubren la memoria (`hdm.py`, incluido el merge entre ramas y la migración desde SQLite), el importador, la guardia, el hook de Claude Code, el avance (`avance.py`), el script de mutaciones (`mutar.py`) y las puertas de `pr.sh`. La CI los corre en cada PR.
 
 ## Contribuir
 
