@@ -84,15 +84,16 @@ def cmd_instalar(_):
     if version_git() < GIT_MINIMO:
         raise Falla(f"La guardia necesita git {'.'.join(map(str, GIT_MINIMO))} o más (reference-transaction).")
     comun, hooks = carpetas()
-    if hooks_versionados(hooks):
-        print(f"AVISO: core.hooksPath apunta a {hooks}, que está versionada (husky o similar). No se tocó nada.")
-        print("Sumá la guardia a esos hooks (ver la sección Guardia del README de HD) y corré guardia.py estado.")
-        return 2
     destino = comun / "hd-guardia"
     destino.mkdir(parents=True, exist_ok=True)
-    hooks.mkdir(parents=True, exist_ok=True)
     for hook in HOOKS:
         (destino / hook).write_text((AQUI / hook).read_text(encoding="utf-8").replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+    if hooks_versionados(hooks):
+        print(f"AVISO: core.hooksPath apunta a {hooks}, que está versionada (husky o similar). Los hooks no se tocaron;")
+        print(f"la lógica quedó en {destino}. Sumá la llamada a esos hooks (sección Guardia del README de HD) y corré guardia.py estado.")
+        return 2
+    hooks.mkdir(parents=True, exist_ok=True)
+    for hook in HOOKS:
         actual = hooks / hook
         if actual.is_file() and MARCA not in actual.read_text(encoding="utf-8", errors="replace"):
             previo = hooks / f"{hook}.local"
