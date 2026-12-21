@@ -12,7 +12,7 @@
 **Tests**: <n> nuevos/modificados — afectados <verdes>/<total> — cobertura del diff <n>% — test más lento <s>
 **Mutaciones**: <muertas>/<total> — vivas: <regla> | ninguna
 **Capturas**: <ruta> (<n> vistas) — hallazgos: <...> | no aplica | no se pudo (<motivo>)
-**PR y suite completa (CI)**: <link> — vigilando | espera tu autorización (main) | sin CI
+**PR y suite completa (CI)**: <link> — vigilando | riesgo alto: espera tu OK para mergear | espera tu autorización (main) | sin CI
 **Para probar**: <pasos exactos> | nada que probar
 **Asumido sin confirmar**: <lo que se dio por hecho o se decidió sin el humano, y qué cambiaría si no era así> | nada
 **En la cola**: <pedido> — espera a <pedido> | vacía

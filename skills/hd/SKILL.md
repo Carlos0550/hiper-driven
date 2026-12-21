@@ -199,15 +199,16 @@ Si los tests afectados no quedan en verde, **no está listo**: se entrega con el
 
 ## Paso 6 — Cierre de la rama
 
-Cada rama se cierra sola, apenas **su PR está en verde** en su último commit y **su pedido está terminado** (commiteado, mutaciones hechas, entregado, pusheado). No se le pregunta al humano.
+Cada rama se cierra sola, apenas **su PR está en verde** en su último commit y **su pedido está terminado** (commiteado, mutaciones hechas, entregado, pusheado). No se le pregunta al humano, **salvo en riesgo alto**: ahí el merge espera su OK.
 
-1. **PR**: `bash <carpeta de esta skill>/templates/pr.sh abrir <rama base> <rama> "<título>" <cuerpo.md>`, con qué cambió, los riesgos y la ruta del registro en el cuerpo. **Si la base es `main`, frená** y pedí autorización; con el sí, seguí `produccion.md`.
+1. **PR**: `bash <carpeta de esta skill>/templates/pr.sh abrir <rama base> <rama> "<título>" <cuerpo.md> <normal|riesgo-alto>`, con qué cambió, los riesgos y la ruta del registro en el cuerpo. `riesgo-alto` le pone la etiqueta `hd:riesgo-alto`, y sin el OK del humano `pr.sh cerrar` no mergea (los triviales y normales van como `normal`). **Si la base es `main`, frená** y pedí autorización; con el sí, seguí `produccion.md`.
 2. **Vigilante en segundo plano**: `bash <carpeta de esta skill>/templates/pr.sh vigilar <pr>`, uno por PR. Termina con una línea; sin polls ni turnos vacíos.
 3. **Según lo que devuelva**:
 
 | Resultado | Qué se hace |
 |---|---|
 | `VERDE` | El comando `cerrar` que imprime, desde el checkout principal: mergea, actualiza la base, quita el worktree y borra la rama. De a un cierre por vez. Después, mirá la cola. |
+| `VERDE_ESPERA_OK` | Riesgo alto: mandale al humano el link y **los puntos calientes del diff** (hasta 5 líneas, `archivo:región` y por qué importa: la migración, el chequeo de permisos, el cálculo de dinero) y esperá su OK. Con el OK, el comando `cerrar` que imprimió, con `--ok "<su respuesta textual>"`. Si pide cambios, van a la rama y se vuelve a vigilar. |
 | `ROJO` | Es del cambio hasta que se demuestre lo contrario: ese test en local, en la rama y en la base (worktree temporal). Si lo rompió el cambio, lo corrige el agente, push y vigilar de nuevo: **dos rondas** como mucho. Inestable: `gh run rerun <id> --failed`, una vez. Si ya fallaba en la base, decide el humano. |
 | `CONFLICTO` | `git merge <remote>/<rama base>` en la rama (nunca rebase), resolver, tests afectados, push, vigilar. Solo en la base de memoria: `hdm.py fusionar --git`. Si chocó código, no eran independientes: anotalo. Dos decisiones en conflicto: preguntá. |
 | `BASE_AVANZO` | Normal tras otro merge: `git fetch`, `git merge <remote>/<rama base>`, push, vigilar. |

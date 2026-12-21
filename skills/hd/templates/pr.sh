@@ -7,14 +7,17 @@ tope_min="${HD_TOPE_MIN:-120}"
 espera_checks="${HD_ESPERA_CHECKS:-5}"
 
 uso() {
-  echo "uso: pr.sh abrir <base> <rama> <título> <archivo del cuerpo> [pedido textual del humano]" >&2
+  echo "uso: pr.sh abrir <base> <rama> <título> <archivo del cuerpo> <normal|riesgo-alto> [pedido textual del humano]" >&2
   echo "     pr.sh vigilar <pr>" >&2
-  echo "     pr.sh cerrar <pr> <base> <sha> <sha-base>" >&2
+  echo "     pr.sh cerrar <pr> <base> <sha> <sha-base> [--ok <respuesta textual del humano>]" >&2
   echo "     pr.sh produccion <pr> <productiva> <sha> <sha-productiva> <pedido textual del humano> [borrar-rama]" >&2
   exit 2
 }
 
+etiqueta_riesgo="hd:riesgo-alto"
+
 campo() { gh pr view "$1" --json "$2" --jq ".$2" 2>/dev/null; }
+riesgo_alto() { gh pr view "$1" --json labels --jq '.labels[].name' 2>/dev/null | grep -qx "$etiqueta_riesgo"; }
 punta_base() { git ls-remote "$remoto" "refs/heads/$1" | cut -f1; }
 
 protegida() {
@@ -63,6 +66,8 @@ vigilar() {
         if [ -n "$sha" ] && [ "$sha" = "$sha_verde" ]; then
           if protegida "$base"; then
             echo "VERDE: pr.sh produccion $pr $base $sha $base_sha \"<pedido textual del humano>\""
+          elif riesgo_alto "$pr"; then
+            echo "VERDE_ESPERA_OK: riesgo alto, el merge espera el OK del humano: pr.sh cerrar $pr $base $sha $base_sha --ok \"<respuesta textual del humano>\""
           else
             echo "VERDE: pr.sh cerrar $pr $base $sha $base_sha"
           fi
@@ -82,7 +87,8 @@ vigilar() {
 }
 
 abrir() {
-  local base="$1" rama="$2" titulo="$3" cuerpo="$4" pedido="${5:-}"
+  local base="$1" rama="$2" titulo="$3" cuerpo="$4" riesgo="$5" pedido="${6:-}" etiquetas=()
+  case "$riesgo" in normal|riesgo-alto) ;; *) uso ;; esac
   [ -f "$cuerpo" ] || { echo "FRENADO: no existe el archivo del cuerpo $cuerpo"; exit 2; }
   if protegida "$rama"; then
     echo "FRENADO: $rama no es una rama de trabajo"
@@ -93,7 +99,12 @@ abrir() {
       ""|"<"*) echo "FRENADO: un PR a $base necesita el pedido textual del humano que lo autoriza"; exit 3 ;;
     esac
   fi
-  gh pr create --base "$base" --head "$rama" --title "$titulo" --body-file "$cuerpo" || { echo "PR_RECHAZADO"; exit 1; }
+  if [ "$riesgo" = "riesgo-alto" ]; then
+    gh label create "$etiqueta_riesgo" --color B60205 --description "HD: el merge espera el OK del humano" --force >/dev/null \
+      || { echo "FRENADO: no se pudo crear la etiqueta $etiqueta_riesgo"; exit 1; }
+    etiquetas=(--label "$etiqueta_riesgo")
+  fi
+  gh pr create --base "$base" --head "$rama" --title "$titulo" --body-file "$cuerpo" ${etiquetas[@]+"${etiquetas[@]}"} || { echo "PR_RECHAZADO"; exit 1; }
 }
 
 mergear() {
@@ -134,7 +145,7 @@ limpiar() {
 }
 
 cerrar() {
-  local pr="$1" base="$2" sha="$3" base_sha="$4"
+  local pr="$1" base="$2" sha="$3" base_sha="$4" ok="${5:-}"
   local base_real rama
   base_real="$(campo "$pr" baseRefName)"
   rama="$(campo "$pr" headRefName)"
@@ -143,6 +154,11 @@ cerrar() {
     exit 3
   fi
   [ "$base_real" = "$base" ] || { echo "FRENADO: el PR $pr no va a $base"; exit 3; }
+  if riesgo_alto "$pr"; then
+    case "$ok" in
+      ""|"<"*) echo "FRENADO: el PR $pr es de riesgo alto; el merge necesita el OK textual del humano (--ok)"; exit 3 ;;
+    esac
+  fi
   if [ -z "$rama" ] || [ "$rama" = "$base" ] || protegida "$rama"; then
     echo "FRENADO: el PR $pr no sale de una rama de trabajo"
     exit 3
@@ -176,9 +192,14 @@ produccion() {
 }
 
 case "${1:-}" in
-  abrir) { [ $# -eq 5 ] || [ $# -eq 6 ]; } || uso; abrir "$2" "$3" "$4" "$5" "${6:-}"; exit ;;
+  abrir) { [ $# -eq 6 ] || [ $# -eq 7 ]; } || uso; abrir "$2" "$3" "$4" "$5" "$6" "${7:-}"; exit ;;
   vigilar) [ $# -eq 2 ] || uso; vigilar "$2"; exit ;;
-  cerrar) [ $# -eq 5 ] || uso; cerrar "$2" "$3" "$4" "$5"; exit ;;
+  cerrar)
+    if [ $# -eq 5 ]; then cerrar "$2" "$3" "$4" "$5"
+    elif [ $# -eq 7 ] && [ "$6" = "--ok" ]; then cerrar "$2" "$3" "$4" "$5" "$7"
+    else uso
+    fi
+    exit ;;
   produccion) { [ $# -eq 6 ] || [ $# -eq 7 ]; } || uso; produccion "$2" "$3" "$4" "$5" "$6" "${7:-}"; exit ;;
   *) uso ;;
 esac
