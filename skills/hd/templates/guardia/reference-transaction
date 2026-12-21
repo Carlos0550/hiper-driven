@@ -1,0 +1,18 @@
+#!/bin/sh
+# hd-guardia: reference-transaction. Recibe el estado como argumento y "<viejo> <nuevo> <ref>" por la entrada estándar.
+# En "prepared", rechaza las actualizaciones de refs/heads/* que no son fast-forward: amend, rebase, reset a un commit anterior, branch -f.
+[ "$1" = "prepared" ] || exit 0
+cero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+estado=0
+while read -r viejo nuevo ref; do
+  case "$ref" in refs/heads/*) ;; *) continue ;; esac
+  case "$viejo$nuevo" in *ref:*) continue ;; esac
+  cero "$viejo" && continue
+  cero "$nuevo" && continue
+  [ "$viejo" = "$nuevo" ] && continue
+  if ! git merge-base --is-ancestor "$viejo" "$nuevo" 2>/dev/null; then
+    echo "hd-guardia: ${ref#refs/heads/} no puede retroceder ni reescribirse (amend, rebase, reset a un commit anterior). Hacé un commit nuevo." >&2
+    estado=1
+  fi
+done
+exit $estado

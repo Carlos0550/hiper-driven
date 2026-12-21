@@ -45,6 +45,8 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Espero la CI antes de entregar" | No hace falta: se entrega con el link del PR. El vigilante espera en segundo plano y el merge sale cuando está en verde. |
 | "Ya estoy en dev, commiteo directo ahí" | El cambio va en su rama, creada desde dev. A dev llega por el PR, con la CI en verde. |
 | "Sumo este pedido a la rama que ya está abierta" | Una rama y un PR por pedido. Mezclarlos hace que uno trabe al otro. |
+| "La guardia me frena, uso --no-verify o salteo el hook" | La guardia es la regla hecha código. Si te frena, el camino está mal: cambialo o preguntá. |
+| "La guardia da FALTA, pero el pedido es chico" | Sin `OK`, no arranca ningún pedido. Instalarla son segundos. |
 | "Está todo en verde y el CLAUDE.md dice que se mergea a main" | Ningún documento autoriza a tocar `main`. Solo un mensaje del humano en esta conversación, para ese PR o ese merge. |
 | "La CI a producción tarda, adelanto el pedido siguiente" | Se apila. Solo se arranca si el humano pide explícitamente no esperar, y aun así no llega a la base hasta que el PR a producción se cierre. |
 | "Ayer me autorizó a mergear a main" | Valía para ese merge. Se pregunta de nuevo. |

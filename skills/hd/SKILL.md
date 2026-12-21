@@ -65,6 +65,14 @@ En el primer mensaje del Paso 1, proponé el tamaño en una línea; el humano lo
 - **Seguridad de ejecución**: nada contra producción (migraciones, comandos) sin autorización del humano; no se reescribe la historia de git.
 - **Honestidad**: no se declara que compila, que pasa el lint o "la suite" si no se corrió. Las capturas muestran cómo se ve, no prueban comportamiento.
 
+### Guardia
+
+Las reglas de git no dependen de que te acuerdes: las frena la **guardia**, que actúa solo con `HD_AGENTE=1` en el entorno del agente (el humano, sin la variable, usa git como siempre). **Al empezar cada conversación**, desde el repo: `python <carpeta de esta skill>/templates/guardia/guardia.py estado`.
+
+- **`OK`**: seguí.
+- **`FALTA`**: **no arranca ningún pedido** hasta que dé `OK`. Los hooks los instalás vos con `guardia.py instalar` (local, en `.git/`, sin tocar archivos versionados; si hay husky, avisa y decide el humano). La variable: en Claude Code, `guardia.py claude` (la deja en `.claude/settings.local.json` junto con el hook que bloquea `add -A`, `reset --hard`, `gh pr merge` directo y similares) y pedile al humano que reinicie la sesión; en otro harness, explicale cómo arrancar el agente con `HD_AGENTE=1`.
+- Si la guardia te frena, no la esquives (ni `--no-verify`, ni tocar los hooks o la variable): cambiá de camino o preguntá.
+
 ### `main` no se toca sin autorización
 
 Ni PR, ni merge, ni push a `main`, `master` o cualquier rama que despliegue a producción, por tu cuenta.
@@ -193,7 +201,7 @@ Si los tests afectados no quedan en verde, **no está listo**: se entrega con el
 
 Cada rama se cierra sola, apenas **su PR está en verde** en su último commit y **su pedido está terminado** (commiteado, mutaciones hechas, entregado, pusheado). No se le pregunta al humano.
 
-1. **PR**: `gh pr create --base <rama base> --head <rama>`, con qué cambió, los riesgos y la ruta del registro. **Si la base es `main`, frená** y pedí autorización; con el sí, seguí `produccion.md`.
+1. **PR**: `bash <carpeta de esta skill>/templates/pr.sh abrir <rama base> <rama> "<título>" <cuerpo.md>`, con qué cambió, los riesgos y la ruta del registro en el cuerpo. **Si la base es `main`, frená** y pedí autorización; con el sí, seguí `produccion.md`.
 2. **Vigilante en segundo plano**: `bash <carpeta de esta skill>/templates/pr.sh vigilar <pr>`, uno por PR. Termina con una línea; sin polls ni turnos vacíos.
 3. **Según lo que devuelva**:
 

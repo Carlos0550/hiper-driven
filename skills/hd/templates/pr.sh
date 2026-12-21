@@ -7,7 +7,8 @@ tope_min="${HD_TOPE_MIN:-120}"
 espera_checks="${HD_ESPERA_CHECKS:-5}"
 
 uso() {
-  echo "uso: pr.sh vigilar <pr>" >&2
+  echo "uso: pr.sh abrir <base> <rama> <título> <archivo del cuerpo> [pedido textual del humano]" >&2
+  echo "     pr.sh vigilar <pr>" >&2
   echo "     pr.sh cerrar <pr> <base> <sha> <sha-base>" >&2
   echo "     pr.sh produccion <pr> <productiva> <sha> <sha-productiva> <pedido textual del humano> [borrar-rama]" >&2
   exit 2
@@ -78,6 +79,21 @@ vigilar() {
   done
   echo "TIEMPO_AGOTADO a los $tope_min minutos"
   exit 1
+}
+
+abrir() {
+  local base="$1" rama="$2" titulo="$3" cuerpo="$4" pedido="${5:-}"
+  [ -f "$cuerpo" ] || { echo "FRENADO: no existe el archivo del cuerpo $cuerpo"; exit 2; }
+  if protegida "$rama"; then
+    echo "FRENADO: $rama no es una rama de trabajo"
+    exit 3
+  fi
+  if protegida "$base"; then
+    case "$pedido" in
+      ""|"<"*) echo "FRENADO: un PR a $base necesita el pedido textual del humano que lo autoriza"; exit 3 ;;
+    esac
+  fi
+  gh pr create --base "$base" --head "$rama" --title "$titulo" --body-file "$cuerpo" || { echo "PR_RECHAZADO"; exit 1; }
 }
 
 mergear() {
@@ -160,6 +176,7 @@ produccion() {
 }
 
 case "${1:-}" in
+  abrir) { [ $# -eq 5 ] || [ $# -eq 6 ]; } || uso; abrir "$2" "$3" "$4" "$5" "${6:-}"; exit ;;
   vigilar) [ $# -eq 2 ] || uso; vigilar "$2"; exit ;;
   cerrar) [ $# -eq 5 ] || uso; cerrar "$2" "$3" "$4" "$5"; exit ;;
   produccion) { [ $# -eq 6 ] || [ $# -eq 7 ]; } || uso; produccion "$2" "$3" "$4" "$5" "$6" "${7:-}"; exit ;;
