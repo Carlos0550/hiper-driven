@@ -39,6 +39,8 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Creo que no se pisan, los largo en paralelo" | Si no estás seguro, va a la cola. Esperar cuesta minutos; desenredar dos ramas que chocan, mucho más. |
 | "El anterior ya está commiteado, el que depende de él puede salir de su rama" | Espera a que se mergee. Las ramas salen siempre de la base. |
 | "Son dos cambios chicos, van en la misma carpeta" | Un árbol por pedido. Compartirlo mezcla los diffs y las mutaciones de uno rompen los tests del otro. |
+| "Este archivo tiene comentarios viejos, los limpio de paso" | Los comentarios que ya existen no se tocan: es un cambio fuera del pedido y pierde conocimiento. |
+| "Explico con un comentario qué hace esta función" | Si hace falta explicar *qué* hace, el nombre está mal. Los comentarios son para el *por qué*. |
 | "Commiteo el código ahora y los tests después" | El commit del cambio lleva sus tests. |
 | "La suite tenía rojos antes, uno más no se nota" | Por eso se toma el baseline: un rojo nuevo es tuyo. |
 | "Corro la suite completa una vez, para estar seguro" | Son 20 a 50 minutos con la máquina tomada. En local, los afectados; la suite completa, en la CI. |

@@ -58,7 +58,7 @@ En el primer mensaje del Paso 1, proponé el tamaño en una línea; el humano lo
 
 - **Siempre se pregunta antes de implementar** (Paso 1), salvo en los triviales.
 - **La suite completa nunca corre en local**: puede tardar de 20 a 50 minutos. En local, los tests afectados; la suite completa, la CI en el PR.
-- **Ningún comentario en el código ni en los tests.** Lo que haya que explicar va al registro. Si un archivo tocado trae comentarios, se borran en ese cambio (salvo directivas de herramienta, shebang y licencia) y se anota.
+- **Comentarios, solo de *por qué*.** El código y los tests nuevos no llevan comentarios que digan *qué* hacen (eso lo dicen los nombres); sí los de *por qué*: un workaround, una restricción externa, un "no cambiar por X". **Los comentarios que ya existen no se tocan**: borrarlos mete ruido en el diff y pierde conocimiento.
 - **Cada pedido: su rama, su commit de código y tests, su registro y su PR.** Sin squash, amend, rebase, `reset --hard`, `checkout .`, `clean` ni `git add -A`.
 - **Todo queda anotado**, en el registro y en la memoria: qué se pidió, qué se respondió, qué se decidió y qué se hizo.
 - **Nada bloquea, salvo la falta de tests.** Entra cualquier cambio. Si es grande, riesgoso o mezcla objetivos, se registra el riesgo (`excepción asumida: <motivo>`) y se sigue; partirlo se propone una vez. Si el repo no tiene runner, cobertura o CI, se monta antes con `hd-suite-test` (modo infraestructura), nunca la suite entera.
@@ -177,7 +177,7 @@ Nada se commitea sin sus tests.
 
 1. **`test-<slug>`, segundo tiempo** (el mismo agente, con el dev terminado): corre sus archivos, corrige **el test** si está mal, y si el código hace otra cosa que el brief, queda rojo como `diverge <archivo:línea> — el brief dice <X>, el código hace <Y>`. Completa la cobertura: **90% de las líneas del diff** y **cada rama nueva o modificada** (`if`, `?:`, `case`, `catch`, early return) con un test por lado, con las reglas de `hd-suite-test` (un test por comportamiento, parametrizado, 3 s de objetivo y 5 de tope, sin red, `sleep` ni reloj real, mock del borde y no de la unidad, asserts que muerden).
 2. **Revisión del orquestador** (sos el revisor independiente): `git diff` con el brief al lado.
-   - El diff es exactamente el pedido: sin cambios fuera de alcance, refactors colados, restos de debug ni comentarios.
+   - El diff es exactamente el pedido: sin cambios fuera de alcance, refactors colados, restos de debug, comentarios de *qué* ni comentarios viejos borrados.
    - Cada regla tiene su test y **el esperado sale del brief**, no del código.
    - Ningún test pasa siempre (assert vacío o trivial, unidad mockeada, `try` que traga, test que no llama al cambio).
    - Las divergencias se resuelven a favor del brief: se corrige el código, nunca el esperado.

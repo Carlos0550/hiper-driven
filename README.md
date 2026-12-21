@@ -66,7 +66,7 @@ pedido
 - **Los que dependen de otro esperan en la cola** hasta que ese otro se mergee. Ante la duda, también esperan. El orden de llegada no frena: el quinto puede salir antes que el cuarto.
 - **Nada bloquea, salvo la falta de tests.** Entra cualquier cambio: un rename, un bug, una migración, una dependencia, una feature o un rediseño. Si es grande, riesgoso o mezcla objetivos, se registra el riesgo y se sigue. Si conviene partirlo, se te propone una vez.
 - **Seguridad de ejecución.** No se aplican migraciones ni comandos contra producción sin tu autorización, y no se reescribe la historia de git.
-- **Sin comentarios en el código ni en los tests.** Lo que haya que explicar va al registro.
+- **Comentarios, solo de *por qué*.** Lo nuevo no lleva comentarios que digan *qué* hace; sí los de *por qué* (un workaround, una restricción externa). Los que ya existen no se tocan.
 - **Honestidad en la entrega.** No dice que compila, que pasa el lint ni que "pasa la suite" si no lo corrió: en local corrieron los tests afectados, y la suite completa es lo que diga la CI. Las capturas muestran cómo se ve, no prueban el comportamiento.
 
 ### El registro

@@ -43,7 +43,7 @@ En el modo mínimo lo hace todo el orquestador, en el mismo orden. La suite comp
 ## Fase 4 — Implementación del fix
 
 1. **Test de regresión ANTES del fix, y el mismo test después.** La reproducción se escribe como test: falla hoy, pasa con el fix y se queda en la suite para que el bug no vuelva. Mismas reglas que `hd-suite-test`: un comportamiento, 5 s de tope, sin red real. Si no podés reproducirlo, o no entendiste la causa (volvé a la Fase 1) o es intermitente y necesitás más instrumentación, no un fix a ciegas.
-2. **Un solo cambio** que ataca la causa raíz. Nada de "ya que estoy" ni refactors colados. **Sin comentarios**: el fix no agrega ninguno y borra los del archivo que toca, salvo directivas de herramienta, shebang y licencia.
+2. **Un solo cambio** que ataca la causa raíz. Nada de "ya que estoy" ni refactors colados. **Comentarios**: el fix no agrega los que dicen *qué* hace el código; uno de *por qué* (la causa raíz no es obvia, un workaround) sí vale. Los que ya estaban no se tocan.
 3. **El fix no está listo hasta que build, lint, estándares y los tests afectados pasan limpios en la rama.** La suite completa la corre la CI en el PR.
 4. Si el fix **no funciona**: STOP y contá. Con menos de 3 intentos → volvé a Fase 1 con la información nueva. **3 o más fixes fallidos = problema de arquitectura**: frená, cuestioná los fundamentos y llevale el problema al humano. El cuarto fix sin esa conversación está prohibido.
 
