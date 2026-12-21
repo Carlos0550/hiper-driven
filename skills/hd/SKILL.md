@@ -15,7 +15,7 @@ El humano dirige las decisiones; la sesión (el **orquestador**) pregunta, inves
 |---|---|---|
 | **Trivial** | Orquestador | Los afectados que ya existen |
 | **Normal**, uno solo | Orquestador: ya tiene el contexto | `test-<slug>` |
-| **Normal, extenso** (más de un módulo o unos 8 archivos) **o con otros pedidos** en curso o en la cola | `dev-<slug>`, uno por pedido | `test-<slug>`, uno por pedido |
+| **Normal, extenso** (más de un módulo o unos 8 archivos) **o con otros pedidos** en curso o en la cola | `dev-<slug>`, uno por pedido | `test-<slug>` de cada uno |
 | **Riesgo alto** | Igual que en normal | `test-<slug>` y, antes del commit, `revisor-<slug>` |
 
 Si el humano pide otra cosa, vale para ese pedido. El que ya empezó termina como empezó, aunque crezca.
@@ -157,7 +157,7 @@ Al empezar, `contexto` (fijas y pedidos sin cerrar). En el Paso 2, `buscar "<pal
    - Ningún test pasa siempre (assert vacío o trivial, unidad mockeada, `try` que traga, test que no llama al cambio).
    - Las divergencias se resuelven a favor del brief: se corrige el código, nunca el esperado.
 
-   Lo que falle vuelve a quien lo escribió, en **una ronda**, con la lista concreta: los tests, siempre a `test-<slug>`. Un test viejo roto: si protegía una regla que el pedido cambia a propósito, se actualiza y se anota **comportamiento cambiado a pedido**; si no, el que está mal es el cambio.
+   Lo que falle vuelve a quien lo escribió, en **una ronda**, con la lista concreta. Un test viejo roto: si protegía una regla que el pedido cambia a propósito, se actualiza y se anota **comportamiento cambiado a pedido**; si no, el que está mal es el cambio.
 3. **Tests afectados** con cobertura y duraciones (los del cambio, los de los archivos tocados y los de sus consumidores): **verde** (salvo rojos del baseline con la misma firma), **90% de las líneas del diff** (diff-cover), **cada rama nueva o modificada** (`if`, `?:`, `case`, `catch`, early return) **con un test por lado**, **nada por encima de 5 s**.
 4. **Commit**: solo las rutas del cambio y sus tests, con la convención del repo o `<tipo>: <resumen>`. Anotá el SHA.
 5. **Mutaciones** sobre el commit. Controlan los tests, así que **las elegís vos, no quien los escribió**: hasta 5 reglas, las de dinero, permisos y datos primero, y una mutación mínima por regla, donde creas que ningún test se entera. `python <carpeta de esta skill>/templates/mutar.py --desde <trabajo>/mutaciones.jsonl -- <tests afectados>` las aplica, corre y revierte (formato: `mutar.py -h`). Cada una **muere**, **sobrevive** o es **inválida** (también si murió por no compilar: cambiala). Las sobrevivientes van a `test-<slug>` en una ronda (otro commit) y se re-aplican una vez; lo que siga vivo va al riesgo y a la entrega. Mientras, nadie más toca ese árbol.

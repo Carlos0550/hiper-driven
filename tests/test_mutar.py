@@ -40,6 +40,14 @@ class Mutar(Temporal):
         _, filas = self.mutar(*pares)
         self.assertEqual([f["resultado"] for f in filas], ["muere", "sobrevive"] * 3)
 
+    def test_cada_escritura_deja_una_fecha_mas_nueva_para_las_caches_que_la_comparan(self):
+        anotar = "import os; open('fechas', 'a').write(f\"{int(os.stat('venta.py').st_mtime)}\\n\")"
+        self.mutar(("'hola'", "'chau'"), ("'si'", "'ok'"), comando=("-c", anotar))
+        fechas = [int(f) for f in (self.proyecto / "fechas").read_text().split()]
+        fechas.append(int((self.proyecto / "venta.py").stat().st_mtime))
+        self.assertEqual(len(fechas), 4)
+        self.assertEqual(fechas, sorted(set(fechas)))
+
     def test_es_invalida_si_el_texto_no_aparece_una_sola_vez(self):
         r, filas = self.mutar(("return", "raise"), ("no existe", "x"), ("'hola'", "'hola'"))
         self.assertEqual([f["resultado"] for f in filas], ["invalida"] * 3)
