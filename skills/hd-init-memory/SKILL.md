@@ -5,12 +5,14 @@ description: "Crea la Hiper-Driven-Memory de un proyecto HD a partir de sus .md 
 
 # HD — `hd-init-memory`: crear la Hiper-Driven-Memory
 
-**Hiper-Driven-Memory** es la memoria persistente del proyecto, en SQLite. Reemplaza los `.md` de `.hd/` por dos archivos:
+**Hiper-Driven-Memory** es la memoria persistente del proyecto, en archivos JSONL de texto. Reemplaza los `.md` de `.hd/` por:
 
 | Archivo | Qué tiene | Cuándo cambia |
 |---|---|---|
-| `.hd/hiper-driven-memory.db` | La memoria viva: decisiones, reglas, hechos, cambios y el registro de cada pedido | En cada pedido |
-| `.hd/hiper-driven-memory-archivo.db` | Los `.md` que había, enteros y comprimidos | Nunca: se escribe una vez |
+| `.hd/memoria.jsonl` | La memoria viva: decisiones, reglas, hechos y cambios, como eventos que solo se agregan | En cada pedido |
+| `.hd/documentos.jsonl` | El registro de cada pedido y el estado de la suite, una línea por versión | En cada pedido |
+| `.hd/.gitattributes` | `merge=union`: dos ramas que anotan a la vez se mergean sin conflicto | Nunca |
+| `.hd/hiper-driven-memory-archivo.db` | Los `.md` que había, enteros y comprimidos (SQLite: se escribe una vez y nunca se mergea) | Nunca |
 
 - **Una base por proyecto.** No hay una base común: el trabajo y lo personal no se pueden mezclar.
 - **Solo entra lo que `hd` anota.** No guarda conversaciones, prompts ni comandos.
@@ -20,10 +22,10 @@ description: "Crea la Hiper-Driven-Memory de un proyecto HD a partir de sus .md 
 
 En lo que sigue, `importar.py` es `python <carpeta de esta skill>/templates/importar.py` y `hdm.py` es `python <carpeta de hd>/templates/hdm.py`.
 
-## Paso 1 — Dónde va la base
+## Paso 1 — Dónde va la memoria
 
 - **Un repo**: en su raíz. La base se versiona, así que la tiene cualquiera que lo clone.
-- **Una carpeta con varios repos del mismo sistema**: en la carpeta que los contiene, una sola para todos. Si esa carpeta no es un repo, la base queda solo en esta PC: avisalo.
+- **Una carpeta con varios repos del mismo sistema**: en la carpeta que los contiene, una sola para todos. Si esa carpeta no es un repo, la memoria queda solo en esta PC: avisalo.
 - **Nunca** en una carpeta que junte proyectos distintos.
 
 Si el humano ya dijo dónde, es ahí. Si hay más de una opción razonable, preguntale.
@@ -44,9 +46,11 @@ Si un documento sigue siendo documentación viva del producto (un spec enlazado 
 
 ## Paso 3 — Crear
 
-`importar.py crear <raíz>`, con las mismas opciones. **No borra nada.** Crea las dos bases y las verifica contra los `.md`. Si la verificación falla, pará y contalo.
+`importar.py crear <raíz>`, con las mismas opciones. **No borra nada.** Crea la memoria y el archivo histórico y los verifica contra los `.md`. Si la verificación falla, pará y contalo.
 
-Un proyecto sin `.md` también sirve: crea la base vacía.
+Un proyecto sin `.md` también sirve: crea la memoria vacía.
+
+Si el proyecto ya tiene la memoria vieja en SQLite (`.hd/hiper-driven-memory.db`), esta skill no corre: se pasa con `hdm.py migrar`.
 
 ## Paso 4 — Ponerla a punto
 
@@ -63,19 +67,19 @@ Un proyecto sin `.md` también sirve: crea la base vacía.
 - que quedan enteros en el archivo histórico y que `hdm.py exportar <carpeta>` los vuelve a sacar;
 - por separado, si también quiere borrar los otros archivos de `.hd/`. **Esos no se importan**: los que no tienen copia en git se pierden para siempre. Decí cuántos son.
 
-**Esperá un sí explícito para cada cosa.** Que haya pedido esta skill no es ese sí. Si dice que no, las bases quedan creadas y los `.md` también; `hd` usa la base.
+**Esperá un sí explícito para cada cosa.** Que haya pedido esta skill no es ese sí. Si dice que no, la memoria queda creada y los `.md` también; `hd` usa la memoria.
 
 Con el sí, en cada repo afectado creá la rama `chore/hd-memoria` como dice el Paso 2 de `hd`, y después:
 
 1. `importar.py borrar <raíz> --confirmado`, con `--otros` solo si aceptó lo segundo. Borra únicamente lo que es idéntico a lo importado.
-2. **Actualizá los archivos que nombraban lo borrado** (los listó el plan). Donde diga que la memoria está en un `.md`, ahora es "Hiper-Driven-Memory (`.hd/hiper-driven-memory.db`), con la skill `hd`". Los enlaces a un documento pasan a `hdm.py leer <ruta>`.
-3. Si `.gitignore` ignora la base (`*.db`), habilitala: `!.hd/hiper-driven-memory*.db`.
+2. **Actualizá los archivos que nombraban lo borrado** (los listó el plan). Donde diga que la memoria está en un `.md`, ahora es "Hiper-Driven-Memory (`.hd/memoria.jsonl`), con la skill `hd`". Los enlaces a un documento pasan a `hdm.py leer <ruta>`.
+3. Si `.gitignore` ignora la memoria (`*.jsonl`, `*.db` o `.hd/`), habilitala: `!.hd/*.jsonl`, `!.hd/.gitattributes` y `!.hd/hiper-driven-memory-archivo.db`.
 
 ## Paso 6 — Cierre
 
-1. `hdm.py estado` y una búsqueda desde una subcarpeta de cada repo: tienen que encontrar la base.
-2. **Commit** de las bases y los borrados, y PR a la rama base con el Paso 6 de `hd`. Nunca a `main` sin autorización explícita.
-3. Si la base no está en git, `hdm.py respaldar`: deja una copia en la carpeta personal, separada por proyecto.
-4. **Entregá**: dónde quedó la base y cuánto pesa, cuántas entradas y documentos tiene, qué se borró, qué quedó y el link del PR.
+1. `hdm.py estado` y una búsqueda desde una subcarpeta de cada repo: tienen que encontrar la memoria.
+2. **Commit** de `.hd/` y los borrados, y PR a la rama base con el Paso 6 de `hd`. Nunca a `main` sin autorización explícita.
+3. Si la memoria no está en git, `hdm.py respaldar`: deja una copia en la carpeta personal, separada por proyecto.
+4. **Entregá**: dónde quedó la memoria y cuánto pesa, cuántas entradas y documentos tiene, qué se borró, qué quedó y el link del PR.
 
-Las ramas viejas sin integrar todavía tienen los `.md`. Si una se mergea después, pueden volver: se borran de nuevo, y lo que tengan de nuevo se anota en la base.
+Las ramas viejas sin integrar todavía tienen los `.md`. Si una se mergea después, pueden volver: se borran de nuevo, y lo que tengan de nuevo se anota en la memoria.

@@ -75,17 +75,19 @@ Cada pedido deja su registro: qué se pidió y en qué palabras, por qué, las p
 
 ### La memoria: Hiper-Driven-Memory
 
-La memoria persistente del proyecto, en SQLite. La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**.
+La memoria persistente del proyecto, en archivos JSONL de texto. La escribe solo el orquestador, **el mismo turno en que pasa cada cosa**.
 
-- **Una base por proyecto**, en `.hd/hiper-driven-memory.db`. No hay una base común, así que el trabajo y lo personal no se mezclan. Se versiona con el repo: la tiene cualquiera que lo clone.
+- **Una por proyecto**, en `.hd/memoria.jsonl` y `.hd/documentos.jsonl`. No hay una memoria común, así que el trabajo y lo personal no se mezclan. Se versiona con el repo: la tiene cualquiera que lo clone, y se revisa en los PR como cualquier diff.
+- **Sin conflictos entre ramas**: cada cambio agrega líneas (`merge=union`), así que dos pedidos en paralelo que anotan a la vez se mergean solos.
+- **Lo vencido sale cuando querés**: dar de baja una entrada agrega una línea y deja de aparecer; `hdm.py compactar` la saca del archivo (queda en el historial de git).
 - **Guarda solo lo que importa**: tus decisiones, las reglas de negocio, los hechos verificados en el código, qué se cambió y el registro de cada pedido. Ni conversaciones ni comandos.
 - **Lee poco**: en cada conversación, las entradas fijas (8 KB como mucho). El resto se busca y vuelven las pocas que tienen que ver.
 - **Lo vencido no confunde**: una decisión nueva reemplaza a la anterior, que deja de aparecer.
 - **Sin servidor ni dependencias**: un script de Python con la biblioteca estándar.
 
-**Se crea con `/hd-init-memory`**, una vez por proyecto y solo a mano. Lee los `.md` de memoria, registros, briefs y reportes, los pasa a la base, verifica que no falte nada y, **con tu OK**, los borra. Quedan enteros en un archivo histórico aparte.
+**Se crea con `/hd-init-memory`**, una vez por proyecto y solo a mano. Lee los `.md` de memoria, registros, briefs y reportes, los pasa a la memoria, verifica que no falte nada y, **con tu OK**, los borra. Quedan enteros en un archivo histórico aparte.
 
-Si el proyecto no tiene la base, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
+Si el proyecto tenía la memoria vieja en SQLite, `hdm.py migrar` la pasa a JSONL. Si no tiene memoria, `/hd` no la crea: sigue con los `.md` de `.hd/` y te recomienda correr `/hd-init-memory`.
 
 ## La suite de tests: `hd-suite-test`
 

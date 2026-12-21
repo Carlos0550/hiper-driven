@@ -100,9 +100,10 @@ La escribe **solo el orquestador**, el mismo turno en que pasa cada cosa. Los su
 
 **Lo primero de cada conversación**: `python <carpeta de esta skill>/templates/hdm.py estado`.
 
-- **Muestra una base**: vale la tabla de abajo; no uses los `.md` de `.hd/` aunque haya.
-- **`SIN_BASE`**: seguí con `.md` como dice `memoria-md.md`. **No crees la base**: recomendale al humano `/hd-init-memory` al empezar y en la entrega, en una línea con el motivo. Si no la quiere, anotalo y no insistas.
-- **Falla** (sin Python, base dañada): decíselo. No sigas en `.md` si la base existe.
+- **Muestra la memoria** (`.hd/memoria.jsonl` y `.hd/documentos.jsonl`): vale la tabla de abajo; no uses los `.md` de `.hd/` aunque haya.
+- **`MIGRAR`**: el proyecto tiene la memoria vieja en SQLite. Proponé pasarla con `hdm.py migrar`, en su propia rama (`chore/hd-memoria-jsonl`), y corrélo con el OK del humano. Hasta entonces, no anotes.
+- **`SIN_BASE`**: seguí con `.md` como dice `memoria-md.md`. **No crees la memoria**: recomendale al humano `/hd-init-memory` al empezar y en la entrega, en una línea con el motivo. Si no la quiere, anotalo y no insistas.
+- **Falla** (sin Python, JSONL dañado): decíselo. No sigas en `.md` si la memoria existe.
 
 | Cuándo | `hdm.py` |
 |---|---|
@@ -112,8 +113,8 @@ La escribe **solo el orquestador**, el mismo turno en que pasa cada cosa. Los su
 | Algo dejó de valer | `{reemplaza: <id>}` en la línea nueva, `reemplazar <vieja> <nueva>` o `retirar <id>` |
 | Registro del pedido | `guardar pedidos/<YYYY-MM-DD-HHmm>-<slug> --estado en-curso / listo / no-listo` |
 | Ver pedidos o un registro | `pedidos`, `leer <ruta>` |
-| Conflicto de git en la base | `fusionar --git` y `git add` de la base |
-| Entrega, si la base no está en git | `respaldar` |
+| Entrega, si la memoria no está en git | `respaldar` |
+| `revisar` sugiere compactar | `compactar`, solo en la rama base y sin pedidos abiertos |
 
 ```md
 - [pedido] <slug>: <lo que pidió> — por qué: <motivo>
@@ -128,7 +129,8 @@ La escribe **solo el orquestador**, el mismo turno en que pasa cada cosa. Los su
 - **`{fija}`**: solo lo que vale para **cualquier** pedido (modelos, runner, CI, reglas generales, preferencias). Tope de 8 KB.
 - **Si `anotar` muestra una parecida** que la nueva deja sin efecto, reemplazala. Dos que se contradicen se resuelven con el código o el humano. Si una entrada contradice al código, gana el código.
 - **Sin resultados** no es que no esté: probá otras palabras y cargá el sinónimo (`sinonimos refund reembolso`).
-- **Cada pedido anota en la base de su árbol** (viaja en su rama). Si una decisión afecta a dos pedidos en curso, anotala en uno y pasala al brief de los dos. Si la base no está en git, usá la del checkout principal con `HDM_DB=<ruta>`.
+- **Cada pedido anota en la memoria de su árbol** (viaja en su rama; al mergear, git junta las líneas de los dos lados sin conflicto: `merge=union`). Si una decisión afecta a dos pedidos en curso, anotala en uno y pasala al brief de los dos. Si la memoria no está en git, usá la del checkout principal con `HDM_DB=<carpeta .hd>`.
+- **Dar de baja no borra**: `reemplazar` y `retirar` agregan una línea y la entrada deja de aparecer. Para sacarlas del archivo, `compactar` (siguen en el historial de git).
 - **Nunca** claves, tokens, contraseñas ni datos de clientes.
 - **`<trabajo>`** (briefs, reportes, prototipo, capturas) va fuera del repo: el scratchpad de la sesión o una carpeta temporal, una por pedido. Se borra al cerrar su PR.
 
@@ -210,7 +212,7 @@ Cada rama se cierra sola, apenas **su PR está en verde** en su último commit y
 | `VERDE` | El comando `cerrar` que imprime, desde el checkout principal: mergea, actualiza la base, quita el worktree y borra la rama. De a un cierre por vez. Después, mirá la cola. |
 | `VERDE_ESPERA_OK` | Riesgo alto: mandale al humano el link y **los puntos calientes del diff** (hasta 5 líneas, `archivo:región` y por qué importa: la migración, el chequeo de permisos, el cálculo de dinero) y esperá su OK. Con el OK, el comando `cerrar` que imprimió, con `--ok "<su respuesta textual>"`. Si pide cambios, van a la rama y se vuelve a vigilar. |
 | `ROJO` | Es del cambio hasta que se demuestre lo contrario: ese test en local, en la rama y en la base (worktree temporal). Si lo rompió el cambio, lo corrige el agente, push y vigilar de nuevo: **dos rondas** como mucho. Inestable: `gh run rerun <id> --failed`, una vez. Si ya fallaba en la base, decide el humano. |
-| `CONFLICTO` | `git merge <remote>/<rama base>` en la rama (nunca rebase), resolver, tests afectados, push, vigilar. Solo en la base de memoria: `hdm.py fusionar --git`. Si chocó código, no eran independientes: anotalo. Dos decisiones en conflicto: preguntá. |
+| `CONFLICTO` | `git merge <remote>/<rama base>` en la rama (nunca rebase), resolver, tests afectados, push, vigilar. En `.hd/*.jsonl` no debería pasar (`merge=union`); si pasa, conservá las líneas de los dos lados. Si chocó código, no eran independientes: anotalo. Dos decisiones en conflicto: preguntá. |
 | `BASE_AVANZO` | Normal tras otro merge: `git fetch`, `git merge <remote>/<rama base>`, push, vigilar. |
 | `SIN_CHECKS` | Sin CI no hay verde: el PR queda abierto y decide el humano. |
 | Otro | No fuerces nada (`--admin`, `-D`, `stash`): contá qué quedó y qué falta. |

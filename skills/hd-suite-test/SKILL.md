@@ -48,7 +48,7 @@ Si el proyecto usa **Hiper-Driven-Memory** (`hdm.py estado`, de la skill `hd`), 
 - `.hd/suite/estado.md` es el documento `suite/estado`: `hdm.py leer suite/estado` y `hdm.py guardar suite/estado`.
 - Los mapas, briefs, reportes y logs del modo completo van en `<trabajo>/suite/`. Al terminar, cada mapa se guarda como `suite/mapa/<área>`; lo demás se borra.
 
-Sin la base, todo va en `.hd/suite/`, como dicen los pasos.
+Sin Hiper-Driven-Memory, todo va en `.hd/suite/`, como dicen los pasos.
 
 ## Elegir el runner
 

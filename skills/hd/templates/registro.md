@@ -16,7 +16,7 @@
 **Rama**: <rama> (desde <rama base> @ <sha>) — <checkout principal | worktree <ruta>>
 **Corre junto a**: <pedidos en paralelo y por qué no se pisan> | ninguno
 **Excepción asumida**: <si el cambio es grande o riesgoso, decilo acá>
-**Suite**: existía (<runner>, baseline de afectados <verdes>/<total>, CI de la base <run> <verde | n rojos | sin corridas | sin CI>) | infraestructura montada con hd-suite-test, modo mínimo (<sha>)
+**Suite**: existía (<runner>, baseline de afectados <verdes>/<total>, CI de la base <run> <verde | n rojos | sin corridas | sin CI>) | infraestructura montada con hd-suite-test, modo infraestructura (<sha>)
 **Prototipo**: no aplica | no lo pidió | <ruta> — aprobado
 **Agentes**: <agente> (<modelo>) — <LISTO | TRABADO | ...>, uno por línea | ninguno (modo mínimo)
 **Revisión del orquestador**: <ok | n correcciones devueltas a <agente>: qué>
