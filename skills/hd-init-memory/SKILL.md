@@ -1,6 +1,6 @@
 ---
 name: hd-init-memory
-description: "Crea la Hiper-Driven-Memory de un proyecto: la memoria persistente de HD en SQLite, una base por proyecto. Lee los .md de memoria, registros, briefs y reportes, los pasa a la base, verifica que no falte nada y, con el OK explícito del humano, los borra. Solo la invoca el humano, a mano («/hd-init-memory»); hd la recomienda, pero nunca la corre."
+description: "Crea la Hiper-Driven-Memory de un proyecto HD a partir de sus .md de memoria y registros. Solo cuando el humano la invoca a mano con /hd-init-memory; hd la recomienda, pero nunca la corre."
 ---
 
 # HD — `hd-init-memory`: crear la Hiper-Driven-Memory

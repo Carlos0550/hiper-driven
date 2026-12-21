@@ -1,6 +1,6 @@
 ---
 name: hd-suite-test
-description: "Monta los tests automáticos de un repo en Hiper-driven (HD), sin tocar código de producción. Modo mínimo: lo usa hd antes del cambio cuando al repo le falta el runner, la medición de cobertura o la CI; instala solo lo que falta y deja el comando de tests afectados. Modo completo: solo cuando el humano lo pide a mano, para crear o completar la suite de un repo o de un workspace con varios repos, con agentes que mapean las reglas, las cubren y las prueban con mutaciones."
+description: "Monta los tests automáticos de un repo en Hiper-driven (HD), sin tocar producción. Modo infraestructura: lo carga hd cuando al repo le falta el runner, la cobertura o la CI. Modo completo: solo cuando el humano pide a mano crear o completar la suite de un repo o de varios."
 ---
 
 # HD — `hd-suite-test`
@@ -20,12 +20,12 @@ Monta los tests automáticos de un repo, para que arreglar o agregar algo no rom
 
 | Quién la invoca | Cuándo | Modo |
 |---|---|---|
-| **`hd`**, antes del cambio | falta el runner, la medición de cobertura o la CI | **mínimo**: este archivo |
+| **`hd`**, antes del cambio | falta el runner, la medición de cobertura o la CI | **infraestructura**: este archivo |
 | **El humano**, a mano | quiere crear o completar la suite del repo | **completo**: leé `completo.md` (en esta misma carpeta) y seguilo |
 
 **`hd` nunca corre el modo completo.** Que el repo tenga poca cobertura no dispara nada: en `hd`, el 90% se exige sobre lo que toca cada cambio.
 
-## Modo mínimo
+## Modo infraestructura
 
 Lo hace el orquestador de `hd`, sin subagentes y en pocos turnos, en la rama de trabajo que ya abrió `hd`. **Se instala solo lo que falta**; la configuración que el repo ya tiene no se cambia.
 
@@ -105,7 +105,7 @@ Con GitHub Actions, copiá `templates/hd-tests.yml` a `.github/workflows/` y com
 - **Corre solo en dos PR**: el de cada rama de trabajo a la rama base y el de la rama base a la productiva. Prueba la mezcla de las dos ramas, que es lo que queda después del merge.
 - **No corre en los push.** Un commit nuevo en el PR cancela la corrida vieja.
 - **Corre la suite completa** con cobertura y duraciones, y sube el reporte aunque falle.
-- **Umbral de cobertura**: ninguno después del modo mínimo; el que deja el modo completo, si corrió.
+- **Umbral de cobertura**: ninguno después del modo infraestructura; el que deja el modo completo, si corrió.
 - **Sin secretos de producción.**
 
 Cómo se lee, con `gh`:

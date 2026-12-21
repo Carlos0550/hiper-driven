@@ -27,7 +27,7 @@ No hace falta leer este archivo para correr la skill. Sirve cuando dudás si un 
 | "Toca frontend, armo el prototipo igual" | Solo si el humano lo pidió. Se pregunta; si dijo "nunca en este proyecto", no se vuelve a preguntar. |
 | "Abro todas las capturas para revisarlas" | Son para el humano. Mirás solo las vistas donde el script marcó algo: cada imagen se queda en tu contexto. |
 | "No pude levantar el front, me invento una descripción" | Se anota `Capturas: no se pudo — <motivo>` y se sigue. No es un freno, pero tampoco se finge. |
-| "El repo no tiene runner, para un cambio chico no vale la pena" | Se monta igual la infraestructura (modo mínimo), una vez: son unos minutos. Los cambios siguientes ya la tienen. |
+| "El repo no tiene runner, para un cambio chico no vale la pena" | Se monta igual la infraestructura (`hd-suite-test`, modo infraestructura), una vez: son unos minutos. Los cambios siguientes ya la tienen. |
 | "El repo está al 40%, monto la suite completa antes del cambio" | No. El 90% se exige sobre lo que toca el cambio. La suite entera es un pedido aparte del humano. |
 | "Un test con un loop de veinte llamadas cubre todo" | Y tarda minutos. Parametrizá: cada caso, su test, con 5 s de tope. |
 | "Rompí un test viejo, lo borro" | Si protegía una regla que el pedido cambia, se actualiza y se anota. Si no, el que está mal es el cambio. |

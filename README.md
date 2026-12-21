@@ -45,7 +45,7 @@ pedido
 | Paso | Qué hace |
 |---|---|
 | **1. Preguntas** | **Siempre, también si el pedido parece claro**: lo que entendió, lo que está asumiendo y lo que solo vos sabés o decidís: el porqué, el resultado buscado, la lógica de negocio, los casos borde. **Hasta 10 por pedido**, en rondas cortas, y también en el camino si al investigar aparece una duda. Si el pedido toca frontend, pregunta si querés un prototipo antes. Si faltan el runner o la CI, pregunta cuál usar. |
-| **2. Contexto y brief** | Crea la rama del pedido (`feat/…`, `fix/…`) desde tu rama. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo mínimo.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
+| **2. Contexto y brief** | Crea la rama del pedido (`feat/…`, `fix/…`) desde tu rama. Lee el código, las convenciones, git y la memoria; toma el baseline de los tests afectados y de la CI de la base; abre el registro y escribe los briefs. **Si no hay runner o CI, primero corre `hd-suite-test` en modo infraestructura.** Si pediste prototipo, un subagente lo arma y no se implementa hasta que lo apruebes. |
 | **3. Implementación** | Un `dev` implementa y un `test` escribe los tests a la vez, desde el comportamiento esperado del brief. Si es un bug, el orquestador encuentra la causa raíz (`debug.md`, dentro de `hd`) y el test que lo reproduce tiene que fallar antes de despachar el fix. |
 | **4. Tests y control** | El test corre y completa la cobertura. El orquestador revisa el diff contra el brief (alcance, tests que pasan siempre, esperados copiados del código) y corre los tests afectados: verde, 90% de lo tocado y nada por encima de 5 s. Commit con código y tests juntos. Después, hasta 5 **mutaciones de control**: si alguna sobrevive, el test escribe el que la mata. |
 | **5. Entrega** | Si cambió el frontend, **capturas** de las vistas tocadas en tres anchos, cuando se puede. Commitea registro y memoria, pushea la rama y te dice "probalo", "está listo" o "no está listo". |
@@ -93,7 +93,7 @@ Si el proyecto no tiene la base, `/hd` no la crea: sigue con los `.md` de `.hd/`
 
 Tiene dos modos:
 
-- **Mínimo**, el de `/hd`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
+- **Infraestructura**, el de `/hd`: cuando al repo le falta el runner, la medición de cobertura o la CI, `/hd` monta solo eso antes del cambio y deja el comando de tests afectados. No escribe la suite: cada cambio escribe sus tests.
 - **Completo**, solo a mano: crea o completa la suite de un repo, o de varios repos conectados.
 
 Cómo trabaja el completo:
@@ -130,16 +130,21 @@ hiper-driven/
 ├── LICENSE
 └── skills/                     # cada skill es autocontenida: copiás la carpeta y listo
     ├── hd/                     # El flujo, con sus dos modos: default (subagentes) y mínimo
-    │   ├── SKILL.md
+    │   ├── SKILL.md            # el núcleo: se carga en cada /hd
+    │   ├── minimo.md           # el modo mínimo
+    │   ├── paralelo.md         # varios pedidos a la vez y la cola
     │   ├── debug.md            # bugs: causa raíz y test de regresión antes que el fix
+    │   ├── frontend.md         # prototipo y capturas
+    │   ├── modelos.md          # qué modelo usa cada rol
+    │   ├── produccion.md       # paso de la rama base a producción
     │   ├── memoria-md.md       # la memoria en .md, para proyectos sin base
     │   ├── reference.md        # atajos habituales y por qué no valen
-    │   └── templates/          # briefs por rol, memoria (hdm.py), capturas (inspeccion-visual.mjs), cierre del PR (pr.sh)
+    │   └── templates/          # briefs, registro, entrega, memoria (hdm.py), capturas (inspeccion-visual.mjs), cierre del PR (pr.sh)
     ├── hd-init-memory/         # Crea la Hiper-Driven-Memory del proyecto, a mano
     │   ├── SKILL.md
     │   └── templates/          # importador de los .md (importar.py)
     └── hd-suite-test/          # Los tests automáticos del repo
-        ├── SKILL.md            # premisa, modo mínimo (lo usa hd), tests afectados y CI
+        ├── SKILL.md            # premisa, modo infraestructura (lo usa hd), tests afectados y CI
         ├── completo.md         # modo completo, a mano
         ├── reglas.md           # reglas de los tests, para los agentes del modo completo
         ├── reference.md        # atajos habituales y por qué no valen
